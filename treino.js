@@ -52,7 +52,7 @@ function previa() {
   const h = MU.hoje(), t = h.t, extra = '<button class="link so" data-a="ir" data-v="extras">Fazer um treino extra</button>';
   if (!MU.fila().length && !(h.estado === 'fazer')) return { azul: true, cheio: true, palco: { mus: h.mus, legenda: '' }, html: `<section class="chamada"><p class="em">${h.em}</p><h1 tabindex="-1">${h.nome}</h1><p>${h.sub}</p><button class="grande claro" data-a="${h.bt[0]}" data-v="${h.bt[1]}">${h.bt[2]}</button>${h.estado === 'livre' ? '' : extra}</section>` };
   const comecar = `<button class="grande" data-a="comecar" data-v="${t.id}">Começar treino</button>`;
-  if (t.etapas) return { azul: true, cheio: true, sobre: `<div class="alto"><h1 tabindex="-1">${t.nome}</h1></div>`, palco: { mus: h.mus, pisca: true, legenda: 'Pernas e fôlego' }, html: `<section class="painel"><ol class="lista curta">${t.etapas.map(([n, m]) => `<li><b>${n}</b><span class="num">${m} min</span></li>`).join('')}</ol></section>`, rodape: comecar };
+  if (t.etapas) return { azul: true, cheio: true, sobre: `<div class="alto"><h1 tabindex="-1">${t.nome}</h1></div>`, palco: { mus: h.mus, mov: t.id, pisca: true, legenda: 'Pernas e fôlego' }, html: `<section class="painel"><ol class="lista curta">${t.etapas.map(([n, m]) => `<li><b>${n}</b><span class="num">${m} min</span></li>`).join('')}</ol></section>`, rodape: comecar };
   const l = MU.fila(), i = lim(vendo ?? 0, 0, l.length - 1), e = l[i];
   if (h.feito) { // já treinou: os mesmos cartões, agora com o que foi feito em cada um
     const de = x => (h.feito.ex[x.id] || []).filter(Boolean), s = de(e);

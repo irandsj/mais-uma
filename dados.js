@@ -1,8 +1,8 @@
 // Exercícios e treinos de exemplo. Trocar aqui muda o aplicativo inteiro.
 // tipo: barra (conta a barra de 20 kg), halter (um em cada mão), maquina, corpo (sem carga).
-// mus: músculos principais, mus2: os que ajudam. boneco: já tem a demonstração em 3D.
+// mus: músculos principais, mus2: os que ajudam. O movimento de cada um está em movimentos.js.
 window.EXERCICIOS = {
-  supino: { nome: 'Supino com halteres', tipo: 'halter', passo: 2, boneco: true, mus: ['peito'], mus2: ['triceps', 'ombro'],
+  supino: { nome: 'Supino com halteres', tipo: 'halter', passo: 2, mus: ['peito'], mus2: ['triceps', 'ombro'],
     passos: ['Deite com cabeça, costas e quadril no banco. Pés firmes no chão.', 'Desça os halteres até a linha do peito, com os cotovelos na diagonal do corpo.', 'Empurre para cima sem bater um halter no outro.'],
     erro: 'Cotovelos abertos demais', correcao: 'Traga os cotovelos um pouco para perto do corpo.' },
   inclinado: { nome: 'Supino inclinado', tipo: 'halter', passo: 2, mus: ['peito'], mus2: ['ombro', 'triceps'],
@@ -17,7 +17,7 @@ window.EXERCICIOS = {
   testa: { nome: 'Tríceps testa', tipo: 'maquina', passo: 2.5, mus: ['triceps'], mus2: [],
     passos: ['Deite no banco segurando a barra acima do peito, com os braços esticados.', 'Dobre só os cotovelos e desça a barra na direção da testa.', 'Estique os braços de volta, sem mexer os ombros.'],
     erro: 'Cotovelos abrindo para os lados', correcao: 'Mantenha os cotovelos apontados para cima e na largura dos ombros.' },
-  remada: { nome: 'Remada curvada', tipo: 'barra', passo: 2.5, boneco: true, mus: ['costas'], mus2: ['trapezio', 'biceps'],
+  remada: { nome: 'Remada curvada', tipo: 'barra', passo: 2.5, mus: ['costas'], mus2: ['trapezio', 'biceps'],
     passos: ['Leve o quadril para trás e incline o tronco, com os joelhos pouco dobrados.', 'Mantenha as costas retas, do quadril até a cabeça.', 'Puxe a barra até a barriga, levando os cotovelos para trás.', 'Desça devagar até esticar os braços.'],
     erro: 'Costas arredondadas', correcao: 'Abra o peito antes de puxar. Se não conseguir manter, diminua a carga.' },
   puxada: { nome: 'Puxada na frente', tipo: 'maquina', passo: 5, mus: ['costas'], mus2: ['biceps'],
@@ -32,7 +32,7 @@ window.EXERCICIOS = {
   martelo: { nome: 'Rosca martelo', tipo: 'halter', passo: 1, mus: ['biceps', 'antebraco'], mus2: [],
     passos: ['Em pé, com as palmas das mãos viradas uma para a outra.', 'Suba os halteres sem girar as mãos.', 'Desça devagar até esticar os braços.'],
     erro: 'Cotovelos indo para a frente', correcao: 'Deixe os cotovelos parados ao lado do corpo.' },
-  agachamento: { nome: 'Agachamento livre', tipo: 'barra', passo: 2.5, boneco: true, mus: ['quadriceps', 'gluteo'], mus2: ['posterior', 'lombar'],
+  agachamento: { nome: 'Agachamento livre', tipo: 'barra', passo: 2.5, mus: ['quadriceps', 'gluteo'], mus2: ['posterior', 'lombar'],
     passos: ['Apoie a barra na parte de cima das costas. Pés na largura dos ombros, com as pontas um pouco para fora.', 'Desça levando o quadril para trás e para baixo, com o peito aberto.', 'Deixe os joelhos na direção das pontas dos pés e os calcanhares no chão.', 'Suba empurrando o chão com o pé inteiro.'],
     erro: 'Joelhos caindo para dentro', correcao: 'Pense em afastar o chão com os pés. Se continuar, diminua a carga.' },
   leg: { nome: 'Leg press', tipo: 'maquina', passo: 10, mus: ['quadriceps', 'gluteo'], mus2: ['posterior'],
@@ -47,7 +47,7 @@ window.EXERCICIOS = {
   panturrilha: { nome: 'Panturrilha em pé', tipo: 'maquina', passo: 5, mus: ['panturrilha'], mus2: [],
     passos: ['Apoie a ponta dos pés no degrau, com os calcanhares para fora.', 'Suba o máximo que conseguir e segure um segundo.', 'Desça até sentir a panturrilha esticar.'],
     erro: 'Subir só um pouquinho', correcao: 'Diminua a carga e faça o movimento inteiro.' },
-  elevacao: { nome: 'Elevação lateral', tipo: 'halter', passo: 1, boneco: true, mus: ['ombro'], mus2: ['trapezio'],
+  elevacao: { nome: 'Elevação lateral', tipo: 'halter', passo: 1, mus: ['ombro'], mus2: ['trapezio'],
     passos: ['Em pé, com um halter em cada mão e os cotovelos levemente dobrados.', 'Suba os braços para os lados até a altura dos ombros.', 'Desça devagar, sem deixar o peso cair.'],
     erro: 'Braços acima dos ombros', correcao: 'Pare na altura dos ombros. Se precisar de embalo, use menos peso.' },
   desenvolvimento: { nome: 'Desenvolvimento com halteres', tipo: 'halter', passo: 2, mus: ['ombro'], mus2: ['triceps', 'trapezio'],
@@ -60,7 +60,7 @@ window.EXERCICIOS = {
     passos: ['Deite de costas, com os joelhos dobrados e os pés no chão.', 'Tire os ombros do chão, levando as costelas na direção do quadril.', 'Desça devagar, sem relaxar a barriga.'],
     erro: 'Puxar o pescoço com as mãos', correcao: 'Cruze os braços no peito e olhe para o teto.' },
   pernas: { nome: 'Elevação de pernas', tipo: 'corpo', mus: ['abdomen'], mus2: [],
-    passos: ['Deite de costas, com as mãos embaixo do quadril.', 'Suba as pernas juntas até ficarem apontadas para cima.', 'Desça até perto do chão, sem encostar os pés.'],
+    passos: ['Deite de costas, com as mãos no chão, ao lado do quadril.', 'Suba as pernas juntas até ficarem apontadas para cima.', 'Desça até perto do chão, sem encostar os pés.'],
     erro: 'Lombar saindo do chão', correcao: 'Dobre um pouco os joelhos ou desça menos.' },
   livre: { nome: 'Agachamento sem peso', tipo: 'corpo', mus: ['quadriceps', 'gluteo'], mus2: ['posterior'],
     passos: ['Fique em pé, com os pés na largura dos ombros.', 'Desça como se fosse sentar em uma cadeira.', 'Suba empurrando o chão com o pé inteiro.'],
