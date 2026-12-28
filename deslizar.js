@@ -54,7 +54,7 @@
   const alvoAtual = () => lado && !lado.nada && Math.abs(x) > largura() / 2 ? -lado.d * largura() : 0;
 
   app.addEventListener('pointerdown', e => {
-    if (dedo || e.button || folha.open) return largarToque();
+    if (dedo || e.button || folha.open || MU.perto.aberto) return largarToque();
     engole = false; apertar(e);
     if (e.target.closest('#pe')) { if (quadroRaf) pousar(alvoAtual()); return; }
     if (quadroRaf) { cancelAnimationFrame(quadroRaf); quadroRaf = 0; dedo = { id: e.pointerId, x0: e.clientX, base: x, pontos: [], solto: true }; app.setPointerCapture(e.pointerId); engole = true; return; }
@@ -74,6 +74,8 @@
     dedo.pontos.push([e.timeStamp, e.clientX]); while (dedo.pontos.length > 2 && e.timeStamp - dedo.pontos[0][0] > 90) dedo.pontos.shift();
     por();
   });
+  // um segundo dedo no boneco: quem manda agora é a pinça (perto.js), a não ser que a página já esteja andando
+  MU.largarDedo = () => { if (dedo?.solto || quadroRaf || MU.arrastando) return false; dedo = null; largarToque(); return true; };
   function soltar(e) {
     if (e.type === 'pointercancel') largarToque(); else delete quadro.dataset.toque;
     if (!dedo || e.pointerId !== dedo.id) return;
@@ -87,7 +89,7 @@
   app.addEventListener('pointerup', soltar); app.addEventListener('pointercancel', soltar);
   app.addEventListener('click', e => { if (engole) { engole = false; e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.ctrlKey || e.altKey || e.metaKey || folha.open || dedo || quadroRaf || app.dataset.abas !== '1' || e.target.closest?.('input, select')) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.ctrlKey || e.altKey || e.metaKey || folha.open || MU.perto.aberto || dedo || quadroRaf || app.dataset.abas !== '1' || e.target.closest?.('input, select')) return;
     const d = e.key === 'ArrowRight' ? 1 : -1; if (MU.temPasso()) { e.preventDefault(); return MU.passo(d); }
     const p = MU.vizinha(d); if (p) { e.preventDefault(); p.vai(); desenhar({ foco: true }); }
   });

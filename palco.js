@@ -22,13 +22,15 @@ MU.palco = (() => {
 
   // p: { ex, kg } para um exercício, { mus, mov } para outro movimento (caminhada), ou { mus } para o boneco em pé. pisca, legenda e como são opcionais. null esconde
   function mostrar(p) {
+    if (!p) MU.perto.fechar(true);
     caixa.hidden = !p; if (!p) { fig?.parar(true); return; }
     const e = p.ex && EX[p.ex], mus = e ? e.mus : p.mus, mus2 = e ? e.mus2 : [], em3d = S.config.boneco && (criar(), fig), qual = p.ex || p.mov, move = !!(em3d && fig.tem(qual)), calmo = MU.calmo.matches;
     const pisca = !!p.pisca && !calmo, nova = JSON.stringify([qual, mus, pisca, !!em3d]);
     legenda = p.legenda ?? (e ? `${nomes(e.mus)}${e.mus2.length ? `, com ajuda de ${minuscula(nomes(e.mus2))}` : ''}` : '');
     const perto = !move && mus.length && !mus.some(m => PERNAS.includes(m)) ? 46 : undefined; // em pé, sem perna no treino: do joelho para cima
+    if (!em3d || nova !== chave) MU.perto.fechar(true);
     caixa.dataset.modo = em3d ? '3d' : 'mapa'; caixa.dataset.corta = perto ? 1 : 0; mapa.hidden = !!em3d; tela3d.hidden = !em3d; mapa.classList.toggle('pisca', pisca);
-    $('b-como').hidden = !p.como; $('b-erro').hidden = !(move && e); $('b-pausa').hidden = !move; $('b-girar').hidden = !em3d;
+    $('b-como').hidden = !p.como; $('b-erro').hidden = !(move && e); $('b-pausa').hidden = !move; $('b-girar').hidden = $('b-perto').hidden = !em3d;
     if (!em3d) { fig?.parar(true); erro(false); if (nova !== chave) mapa.innerHTML = window.CORPO.inteiro(mus, mus2); mapa.setAttribute('aria-label', `Desenho do corpo${mus.length ? ` com ${minuscula(nomes(mus))} em destaque` : ''}`); chave = nova; escrever(legenda); return; }
     fig.parar(false); fig.girar(!!p.girar);
     if (nova !== chave) {
@@ -43,6 +45,6 @@ MU.palco = (() => {
   $('b-erro').addEventListener('click', () => erro(!errando));
   $('b-pausa').addEventListener('click', () => tocar(!tocando));
   $('b-girar').addEventListener('click', () => fig?.virar());
-  botao('b-como', 'ajuda', 'Como fazer'); botao('b-erro', 'alerta', 'Erro comum'); botao('b-girar', 'girar', 'Virar'); tocar(tocando);
-  return { mostrar, carga, copiar: () => fig && !tela3d.hidden && !caixa.hidden ? fig.copiar() : null };
+  botao('b-como', 'ajuda', 'Como fazer'); botao('b-erro', 'alerta', 'Erro comum'); botao('b-girar', 'girar', 'Virar'); botao('b-perto', 'lupa', 'Ver de perto'); botao('b-sair', 'x', 'Fechar'); tocar(tocando);
+  return { mostrar, carga, figura: () => fig && !tela3d.hidden && !caixa.hidden ? fig : null, copiar: () => fig && !tela3d.hidden && !caixa.hidden ? fig.copiar() : null };
 })();

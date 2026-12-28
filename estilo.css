@@ -41,7 +41,7 @@ h1:focus, h2:focus, #tela:focus { outline: none; }
 #app[data-cheio="1"] #pe { background: var(--papel); backdrop-filter: none; }
 /* página cheia: tudo cabe sem rolar, e o boneco fica com o espaço que sobra */
 #quadro[data-cheio="1"] { bottom: var(--abas, 60px); overflow-y: auto; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
-#quadro[data-cheio="1"] #palco { flex: 1 0 var(--minimo, 190px); height: auto; }
+#quadro[data-cheio="1"] :is(#palco, #vaga) { flex: 1 0 var(--minimo, 190px); height: auto; }
 #quadro[data-cheio="1"] #tela { flex: none; overflow: visible; padding: 0; }
 #quadro[data-cheio="1"] #rodape { position: sticky; inset: auto auto 0; background: var(--papel); backdrop-filter: none; }
 #abas { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linha); }
@@ -160,7 +160,7 @@ input[type=checkbox]:checked::after { transform: translateX(20px); }
 .faixa span { flex: 1; } .faixa .link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- palco: o boneco */
-#palco { flex: none; position: relative; height: clamp(230px, 37dvh, 340px); background: var(--azul); color: #fff; overflow: hidden; }
+#palco, #vaga { flex: none; position: relative; height: clamp(230px, 37dvh, 340px); background: var(--azul); color: #fff; overflow: hidden; }
 #boneco { position: absolute; inset: 0; width: 100%; height: 100%; }
 #quadro[data-tela=inicio] #boneco { mask-image: linear-gradient(#000 calc(100% - 28px), #0000); }
 #quadro #palco[data-corta="1"] #boneco { mask-image: linear-gradient(#000 calc(100% - 120px), #0000 calc(100% - 6px)); }
@@ -170,9 +170,28 @@ input[type=checkbox]:checked::after { transform: translateX(20px); }
 @keyframes pisca { to { opacity: .25; } }
 #fase { position: absolute; inset: 0 16px auto; color: #dbe3ff; font-weight: 560; line-height: 1.35; pointer-events: none; }
 #controles { position: absolute; left: 6px; bottom: 6px; display: grid; }
-#controles button { width: 44px; height: 44px; display: grid; place-items: center; color: #c9d4ff; transition: transform 140ms var(--sai); }
-#controles .ic { box-sizing: content-box; width: 22px; height: 22px; padding: 5px; border-radius: 50%; }
-#controles button:active { transform: scale(.94); color: #fff; }
+#controles button, #b-perto, #b-sair { width: 44px; height: 44px; display: grid; place-items: center; color: #c9d4ff; transition: transform 140ms var(--sai); }
+:is(#controles, #b-perto, #b-sair) .ic { box-sizing: content-box; width: 22px; height: 22px; padding: 5px; border-radius: 50%; }
+:is(#controles button, #b-perto, #b-sair):active { transform: scale(.94); color: #fff; }
+#b-perto { position: absolute; right: 6px; bottom: 6px; }
+#b-perto .ic { background: #0b1f6e99; color: #fff; }
+/* ver de perto: o palco ocupa a tela toda (perto.js); #vaga guarda o lugar dele na página */
+#b-sair, #dica { display: none; position: absolute; }
+#quadro #palco[data-perto] { position: fixed; z-index: 6; height: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+#quadro #palco[data-perto]:focus { outline: none; }
+#quadro #palco[data-perto]:active { cursor: grabbing; }
+#quadro #palco[data-perto] * { touch-action: none; }
+#quadro #palco[data-perto] #boneco { height: 100% !important; margin: 0 !important; mask-image: none !important; }
+#palco[data-perto] :is(#b-perto, #b-como) { display: none; }
+#palco[data-perto] #b-sair { display: grid; right: 6px; top: calc(var(--cima) + 6px); width: 48px; height: 48px; color: #fff; }
+/* o corpo cinza pode passar por trás de tudo: cada peça leva o próprio fundo */
+#palco[data-perto] :is(#controles button:not([aria-pressed="true"]), #b-sair) .ic { background: #0b1f6e; }
+#palco[data-perto] #controles button:not([aria-pressed="true"]) { color: #fff; }
+#palco[data-perto] #fase { inset: calc(var(--cima) + 13px) auto auto 12px; max-width: calc(100% - 78px); padding: 5px 12px; border-radius: 12px; background: #0b1f6e; }
+#palco[data-perto] #fase:empty { display: none; }
+#palco[data-perto] #controles { bottom: calc(var(--baixo) + 10px); }
+#palco[data-perto] #dica { display: block; left: 58px; right: 16px; bottom: calc(var(--baixo) + 16px); width: fit-content; margin: 0 auto; padding: 9px 14px; border-radius: 14px; background: #0b1f6e; color: #fff; line-height: 1.35; pointer-events: none; transition: opacity 200ms ease; }
+#palco[data-perto] #dica[data-some] { opacity: 0; }
 #b-erro[aria-pressed=true] .ic { background: var(--amarelo); color: var(--tinta-amarelo); }
 #palco::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(to left, #0b1f6e66, #0b1f6e00 38%); transition: opacity 160ms ease; }
 #quadro[data-toque] #palco::after { opacity: 1; transition-duration: 60ms; } #quadro[data-toque="-1"] #palco::after { background: linear-gradient(to right, #0b1f6e66, #0b1f6e00 38%); }
@@ -308,7 +327,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; } :
 @media (hover: hover) and (pointer: fine) { button.linha:hover { background: var(--campo); box-shadow: -8px 0 var(--campo), 8px 0 var(--campo); } .linha.hoje:hover { background: var(--hoje); box-shadow: -8px 0 var(--hoje), 8px 0 var(--hoje); } .grande:hover { filter: brightness(1.06); } }
 @media (max-height: 700px) { .chamada h1 { font-size: 1.75rem; } .painel { padding-top: 12px; gap: 10px; } .passo button { height: 48px; } .series :is(span, button) { height: 46px; } }
 @media (max-height: 760px) { #quadro:not([data-tela=inicio]) #palco[data-modo="3d"] #boneco { height: calc(100% - 20px); margin-top: 20px; } } /* a frase do movimento fica acima da cabeça */
-@media (max-height: 640px) { #palco { height: 200px; } .relogio { font-size: 5rem; } .pausa { gap: 14px; padding-top: 12px; } }
+@media (max-height: 640px) { #palco, #vaga { height: 200px; } .relogio { font-size: 5rem; } .pausa { gap: 14px; padding-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { #folha, #folha[open] { transform: none; opacity: 1; transition: opacity 160ms ease; } #aviso { transform: none; } * { transition-property: opacity, background-color !important; } #mapa.pisca .m1 { animation: none; } }
 @media (prefers-reduced-transparency: reduce) { #pe, #rodape, .barra { background: var(--papel); backdrop-filter: none; } }
 .humor { margin-top: 16px; } .humor h2 { margin-bottom: 12px; }
