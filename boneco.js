@@ -82,7 +82,7 @@ void main(){
   vec4 e = modelViewMatrix*vec4(m, 1.); vP = e.xyz; vN = normalMatrix*n; vR = m; vE = ext; vF = fib.x; vD = d; vK = k; gl_Position = projectionMatrix*e;
 }`;
 const COMUM = `
-varying vec3 vN, vP, vR, vO; varying vec4 vE; varying float vF, vD, vK, vC; uniform float tempo, pulso, estilo, fibra; uniform vec3 quente, quente2;
+varying vec3 vN, vP, vR, vO; varying vec4 vE; varying float vF, vD, vK, vC; uniform float tempo, pulso, estilo, fibra, divisa; uniform vec3 quente, quente2;
 float hs(float n){ return fract(sin(n*127.1)*43758.5453); }
 float ru(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(hs(i), hs(i+1.), f); }
 float r3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float n = dot(i, vec3(1., 57., 113.)); return mix(mix(mix(hs(n), hs(n+1.), f.x), mix(hs(n+57.), hs(n+58.), f.x), f.y), mix(mix(hs(n+113.), hs(n+114.), f.x), mix(hs(n+170.), hs(n+171.), f.x), f.y), f.z); }
@@ -95,7 +95,7 @@ Pt ponto(){
   float miolo = smoothstep(.02, .30, vE.x)*(1.-smoothstep(.1, .8, vC))*(1.-smoothstep(.9, 2.2, w))*mix(1., .0, smoothstep(-.15, .75, vE.w)); q.rel = (1.-q.olho)*miolo*mix(1., .15, q.sh*(1.-q.lit));
   vec3 f = feixe(vF, w); q.fio = f.x*.55+f.y*.45; float h = (f.x*.11+f.y*.026)*q.rel*fibra;
   vec3 sx = dFdx(vP), sy = dFdy(vP), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 g = sign(det)*(dFdx(h)*r1+dFdy(h)*r2); q.n = normalize(abs(det)*n-g*1.0); if (dot(q.n, v) < 0.) q.n = n;
-  q.fr = 1.-clamp(dot(n, v), 0., 1.); float lb = max(.085, fwidth(vE.x)*.9); q.sulco = (exp(-pow(vE.x/lb, 2.))+.45*exp(-pow(vE.x/.30, 2.)))*(1.-smoothstep(.1, .8, vC))*(1.-smoothstep(.35, 1.1, vE.w)); q.linha = q.sulco*(1.-q.sh*(1.-q.lit)); return q; }
+  q.fr = 1.-clamp(dot(n, v), 0., 1.); float lb = max(.085, fwidth(vE.x)*.9); q.sulco = mix(.55*exp(-pow(vE.x/.42, 2.)), exp(-pow(vE.x/lb, 2.))+.45*exp(-pow(vE.x/.30, 2.)), divisa)*(1.-smoothstep(.1, .8, vC))*(1.-smoothstep(.35, 1.1, vE.w)); q.linha = q.sulco*(1.-q.sh*(1.-q.lit)); return q; }
 float luzK(Pt q){ return q.lit*smoothstep(0., .45, q.k*pulso); }
 vec3 iris(Pt q, vec3 br, vec3 ir, vec3 pu){ float g = vF*3.2, w = fwidth(g)+.6; vec3 c = mix(ir, br, smoothstep(31.-w, 31.+w, g)); c *= 1.-.45*exp(-pow((g-31.)/2.8, 2.)); c = mix(pu, c, smoothstep(13.-w, 13.+w, g)); vec3 h = normalize(q.v+normalize(vec3(-.5, .8, .6))); return c*(.45+.6*clamp(dot(q.n, normalize(vec3(-.2, .5, .8))), 0., 1.))+vec3(.9)*pow(max(dot(q.n, h), 0.), 160.); }
 vec3 fogo(Pt q){ float x = clamp(.30+.75*pow(max(dot(q.n, q.v), 0.), 1.4), 0., 1.2); vec3 c = mix(quente2, quente, x); c = mix(c, vec3(1., .84, .58), pow(q.fio, 4.)*.40*q.rel*x); return c*(1.-.55*(1.-q.fio)*q.rel)*(1.-.45*q.linha)*mix(vec3(.50, .36, .40), vec3(1.), clamp(q.k*pulso*1.5-.5, 0., 1.)); }
@@ -149,7 +149,7 @@ window.Boneco = { MOV: {}, Pose, anilhas, D, conta: { I, mm, mv, so, su, ve, po,
   const R = new T.WebGLRenderer({ canvas: tela, antialias: true, alpha: true, preserveDrawingBuffer: !!op.guardar }); R.setClearColor(0, 0);
   const cena = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, 20, 4000), mundo = new T.Group(), vira = new T.Group(); mundo.rotation.x = -Math.PI/2; vira.add(mundo); cena.add(vira);
   cena.add(new T.HemisphereLight(0xe4ecff, 0x2a3a78, 1.5)); const sol = new T.DirectionalLight(0xffffff, 2.7); sol.position.set(-140, 220, 230); cena.add(sol); const con = new T.DirectionalLight(0x86a8ff, 1.6); con.position.set(200, 90, -160); cena.add(con);
-  const B = new Float32Array(NB*12), L = new Float32Array(16), U = { B: { value: B }, L: { value: L }, casca: { value: 0 }, flexa: { value: 0 }, tempo: { value: 0 }, pulso: { value: 1 }, estilo: { value: 0 }, fibra: { value: 1 }, quente: { value: new T.Color() }, quente2: { value: new T.Color() }, forca: { value: 1 } };
+  const B = new Float32Array(NB*12), L = new Float32Array(16), U = { B: { value: B }, L: { value: L }, casca: { value: 0 }, flexa: { value: 0 }, tempo: { value: 0 }, pulso: { value: 1 }, estilo: { value: 0 }, fibra: { value: 1 }, divisa: { value: .15 }, quente: { value: new T.Color() }, quente2: { value: new T.Color() }, forca: { value: 1 } };
   U.quente.value.setRGB(1, .36, .07); U.quente2.value.setRGB(.46, .035, .02); const g = malha(), faz = (m, o) => { const x = new T.Mesh(g, m); x.frustumCulled = false; x.renderOrder = o; mundo.add(x); return x; };
   faz(material(U, CORPO, {}), 2); const U2 = { ...U, casca: { value: 2.0 }, forca: { value: .30 } }, hm = material(U2, HALO, { transparent: true, depthWrite: false, blending: 2 }, 'uniform float forca;\n'); hm.customProgramCacheKey = () => 'halo'; faz(hm, 4);
   // sombra macia no chão: cada parte do corpo escurece o chão, mais forte quanto mais perto dele
