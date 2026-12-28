@@ -1,4 +1,4 @@
-// A aba Treino: um exercício por tela, passando para o lado. Séries, descanso, cardio e resumo. No fim do arquivo, a partida do aplicativo.
+// A aba Treino: um exercício por tela. Um toque na tela passa para o próximo, como nos stories. Séries, descanso, cardio e resumo. No fim do arquivo, a partida do aplicativo.
 {
 const { S, EX, $, app, tela, lim, fmt, relogio, minuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
 const ANILHAS = [25, 20, 15, 10, 5, 2.5, 1.25], HUMOR = ['Leve', 'Na medida', 'Pesado'];
@@ -42,7 +42,9 @@ MU.aoTrocarAba = () => { vendo = null; $('aviso').classList.remove('on'); };
 paginas.hoje = () => S.treino ? ({ serie: exercicio, descanso: vendo == null ? descanso : exercicio, cardio, fim })[S.treino.fase]() : previa();
 // marcas no alto, como nos stories: uma por exercício, cheia conforme as séries feitas
 const fatias = (l, i, cheia) => `<div class="fatias" aria-hidden="true">${l.map((e, k) => `<span class="${k === i ? 'eh' : ''}"><i style="transform:scaleX(${cheia(e)})"></i></span>`).join('')}</div>`;
-const alto = (l, i, nome, cheia) => `${fatias(l, i, cheia)}<div class="alto"><h1 tabindex="-1">${nome}</h1><button id="onde" data-a="lista" aria-label="${i + 1} de ${l.length}. Ver todos os exercícios">${i + 1} de ${l.length}${ic('lista')}</button></div>`;
+// quem usa teclado ou leitor de tela passa pelos botões; eles só aparecem com o foco
+const passa = (l, i, d) => `<button class="passa" data-a="passo" data-v="${d}">${d < 0 ? 'Exercício anterior' : 'Próximo exercício'}${l[i + d] ? `: ${minuscula(l[i + d].nome)}` : ''}</button>`;
+const alto = (l, i, nome, cheia) => `${fatias(l, i, cheia)}<div class="alto"><h1 tabindex="-1">${nome}</h1>${passa(l, i, -1)}${passa(l, i, 1)}<button id="onde" data-a="lista" aria-label="${i + 1} de ${l.length}. Ver todos os exercícios">${i + 1} de ${l.length}${ic('lista')}</button></div>`;
 const progresso = e => lim(feitas(e).length / alvo(e), 0, 1);
 
 // antes de começar: dá para passar por todos os exercícios de hoje
@@ -60,7 +62,7 @@ function previa() {
   const ant = anterior(e.id), kg = ant?.[0] ?? e.combinado;
   return { fase: 'previa', azul: true, cheio: true, sobre: alto(l, i, e.nome, () => 0), palco: { ex: e.id, kg, pisca: true, como: true }, html: `
     <section class="painel"><div class="numeros"><p><b>${e.series}</b>séries</p><p><b>${e.reps}</b>repetições</p>${e.tipo === 'corpo' ? '<p><b>Livre</b>peso do corpo</p>' : `<p><b>${fmt(kg)} kg</b>${ant ? 'da última vez' : 'combinado'}</p>`}</div>
-    <p class="nota meio">${i < l.length - 1 ? `Passe para o lado: ${minuscula(l[i + 1].nome)}` : 'Este é o último exercício de hoje'}</p></section>`, rodape: comecar };
+    <p class="nota meio">${i < l.length - 1 ? `Toque na tela para ver o próximo: ${minuscula(l[i + 1].nome)}` : 'Este é o último exercício de hoje'}</p></section>`, rodape: comecar };
 }
 function exercicio() {
   const T = S.treino, l = itens(), k = naTela(), e = l[k], f = feitas(e), n = f.length, kg = cargaDe(e), ant = anterior(e.id, n), resta = pendente(l), ha = falta(e);
@@ -86,20 +88,24 @@ function descanso() {
     rodape: '<button class="grande" data-a="pularDescanso">Pular descanso</button>' };
 }
 
-// o que tem do lado, para o dedo que arrasta: outro exercício ou a aba vizinha. null é a ponta
 // os exercícios que dá para passar na aba Treino antes de começar ou depois de terminar
 MU.fila = () => { const h = MU.hoje(); return (h.estado === 'fazer' || h.estado === 'feito') && !h.t.etapas ? itensDe(h.t) : []; };
+// tocar na tela, como nos stories: vai para o exercício seguinte ou volta para o anterior
+const naFila = () => topo() !== 'hoje' ? [] : !S.treino ? MU.fila() : ['serie', 'descanso'].includes(S.treino.fase) ? itens() : [];
+MU.temPasso = () => naFila().length > 0;
 MU.passo = d => {
-  const abas = MU.ABAS, a = topo(), k = abas.indexOf(a); if (S.pilha.length > 1 || k < 0 || S.treino?.fase === 'fim' && a === 'hoje') return null;
-  const antes = { a, vendo, i: S.treino?.i }, volta = () => { S.pilha = [antes.a]; vendo = antes.vendo; if (S.treino) S.treino.i = antes.i; };
-  if (a === 'hoje') {
-    const l = S.treino ? (S.treino.fase === 'cardio' ? [] : itens()) : MU.fila(), j = (S.treino ? naTela() : vendo ?? 0) + d;
-    if (j >= 0 && j < l.length) return { volta, vai() { if (S.treino && S.treino.fase !== 'descanso') S.treino.i = j; else vendo = S.treino && j === S.treino.i ? null : j; } };
-  }
-  const outra = abas[k + d]; if (!outra) return null;
-  return { volta, vai() {
-    S.pilha = [outra]; vendo = null; if (outra !== 'hoje' || S.treino) return;
-    if (d < 0 && MU.fila().length) vendo = MU.fila().length - 1; // vindo da Trilha, entra pelo último
+  const l = naFila(), T = S.treino, j = (T ? naTela() : vendo ?? 0) + d; if (!l.length) return;
+  if (j < 0 || j >= l.length) return avisar(d < 0 ? 'Este é o primeiro exercício' : 'Este é o último exercício');
+  if (T && T.fase === 'serie') T.i = j; else vendo = T && j === T.i ? null : j;
+  $('aviso').classList.remove('on'); desenhar(); tela.scrollTop = MU.quadro.scrollTop = 0; MU.travar(0);
+};
+acoes.passo = v => MU.passo(+v);
+// arrastar para o lado troca de aba. null é a ponta; no resumo também não sai, porque ele ainda não foi salvo
+MU.vizinha = d => {
+  const a = topo(), outra = MU.ABAS[MU.ABAS.indexOf(a) + d]; if (!outra || a === 'hoje' && S.treino?.fase === 'fim') return null;
+  const olhava = vendo;
+  return { vai() { S.pilha = [outra]; vendo = null; }, volta() {
+    S.pilha = [a]; if (S.treino?.fase === 'serie') { if (olhava != null) S.treino.i = olhava; } else vendo = olhava; // o descanso pode ter acabado durante o arrasto
   } };
 };
 

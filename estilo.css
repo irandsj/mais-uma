@@ -163,16 +163,18 @@ input[type=checkbox]:checked::after { transform: translateX(20px); }
 #palco { flex: none; position: relative; height: clamp(230px, 37dvh, 340px); background: var(--azul); color: #fff; overflow: hidden; }
 #boneco { position: absolute; inset: 0; width: 100%; height: 100%; }
 #quadro[data-tela=inicio] #boneco { mask-image: linear-gradient(#000 calc(100% - 28px), #0000); }
-#mapa { position: absolute; inset: 40px 72px 12px; display: grid; place-items: center; }
+#mapa { position: absolute; inset: 40px 56px 12px; display: grid; place-items: center; }
 #mapa .corpo { height: 100%; max-width: 100%; }
 #mapa.pisca .m1 { animation: pisca 1.1s ease-in-out infinite alternate; }
 @keyframes pisca { to { opacity: .25; } }
-#fase { position: absolute; inset: 0 84px auto 16px; color: #dbe3ff; font-weight: 560; line-height: 1.35; pointer-events: none; }
-#controles { position: absolute; right: 8px; bottom: 12px; display: grid; gap: 6px; }
-#controles button { width: 72px; display: grid; justify-items: center; gap: 3px; font-size: .8125rem; font-weight: 580; line-height: 1.2; text-align: center; transition: transform 140ms var(--sai); }
-#controles .ic { box-sizing: content-box; padding: 11px; border-radius: 50%; background: #16349f; }
-#controles button:active { transform: scale(.95); }
+#fase { position: absolute; inset: 0 16px auto; color: #dbe3ff; font-weight: 560; line-height: 1.35; pointer-events: none; }
+#controles { position: absolute; left: 6px; bottom: 6px; display: grid; }
+#controles button { width: 44px; height: 44px; display: grid; place-items: center; color: #c9d4ff; transition: transform 140ms var(--sai); }
+#controles .ic { box-sizing: content-box; width: 22px; height: 22px; padding: 5px; border-radius: 50%; }
+#controles button:active { transform: scale(.94); color: #fff; }
 #b-erro[aria-pressed=true] .ic { background: var(--amarelo); color: var(--tinta-amarelo); }
+#palco::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(to left, #0b1f6e66, #0b1f6e00 38%); transition: opacity 160ms ease; }
+#quadro[data-toque] #palco::after { opacity: 1; transition-duration: 60ms; } #quadro[data-toque="-1"] #palco::after { background: linear-gradient(to right, #0b1f6e66, #0b1f6e00 38%); }
 #marca { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--amarelo); pointer-events: none; }
 #quadro[data-topo=azul] :is(#sobre, #palco, .chamada) :focus-visible, .heroi :focus-visible, #andamento:focus-visible { outline-color: var(--amarelo); }
 
@@ -180,10 +182,11 @@ input[type=checkbox]:checked::after { transform: translateX(20px); }
 .fatias { display: flex; gap: 4px; padding: 10px 16px 0; }
 .fatias span { flex: 1; height: 4px; border-radius: 2px; background: #ffffff4d; overflow: hidden; } .fatias .eh { box-shadow: 0 0 0 1.5px #fff; }
 .fatias i { display: block; height: 100%; background: #fff; transform-origin: left; }
-.alto { display: flex; align-items: center; gap: 12px; padding: 6px 8px 2px 16px; min-height: 52px; }
+.alto { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 8px 2px 16px; min-height: 52px; }
 .alto h1 { flex: 1; min-width: 0; font-size: 1.5rem; line-height: 1.15; } #quadro[data-topo=azul] .alto { color: #fff; }
 #onde { display: flex; align-items: center; gap: 8px; min-height: 44px; flex: none; padding: 0 12px; border-radius: 12px; background: #16349f; color: #fff; font-weight: 620; font-variant-numeric: tabular-nums; }
 #onde .ic { width: 20px; height: 20px; }
+.passa { position: absolute; left: 16px; top: calc(100% + 4px); z-index: 2; min-height: 44px; max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 12px; background: #16349f; color: #fff; font-weight: 620; } .passa:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .painel { padding: 16px 16px 8px; display: grid; gap: 12px; background: var(--papel); border-radius: 20px 20px 0 0; -webkit-user-select: text; user-select: text; }
 #quadro .painel .em { justify-content: flex-start; } .em.feito { color: var(--certo); font-weight: 620; }
 .marcas { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; } .marcas li { display: grid; gap: 1px; padding: 9px 12px; border-radius: 12px; background: var(--campo); font-variant-numeric: tabular-nums; } .marcas small { color: var(--fraco); } .marcas b { font-size: 1.0625rem; }
@@ -302,8 +305,8 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; } :
 @media (max-width: 480px) { body { background: var(--papel); } }
 @media (min-width: 520px) and (min-height: 700px) { #app { height: calc(100dvh - 32px); margin-top: 16px; border-radius: 24px; } #folha { margin-bottom: 16px; border-radius: 20px 20px 24px 24px; } }
 @media (hover: hover) and (pointer: fine) { button.linha:hover { background: var(--campo); box-shadow: -8px 0 var(--campo), 8px 0 var(--campo); } .linha.hoje:hover { background: var(--hoje); box-shadow: -8px 0 var(--hoje), 8px 0 var(--hoje); } .grande:hover { filter: brightness(1.06); } }
-@media (max-height: 700px) { #controles span { display: none; } #controles button { width: 52px; } #fase { right: 68px; } .chamada h1 { font-size: 1.75rem; } .painel { padding-top: 12px; gap: 10px; } .passo button { height: 48px; } .series :is(span, button) { height: 46px; } }
-@media (max-height: 640px) { #palco { height: 200px; } .relogio { font-size: 5rem; } .pausa { gap: 14px; padding-top: 12px; } }
+@media (max-height: 700px) { .chamada h1 { font-size: 1.75rem; } .painel { padding-top: 12px; gap: 10px; } .passo button { height: 48px; } .series :is(span, button) { height: 46px; } }
+@media (max-height: 640px) { #palco { height: 200px; } #fase { left: 56px; } .relogio { font-size: 5rem; } .pausa { gap: 14px; padding-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { #folha, #folha[open] { transform: none; opacity: 1; transition: opacity 160ms ease; } #aviso { transform: none; } * { transition-property: opacity, background-color !important; } #mapa.pisca .m1 { animation: none; } }
 @media (prefers-reduced-transparency: reduce) { #pe, #rodape, .barra { background: var(--papel); backdrop-filter: none; } }
 .humor { margin-top: 16px; } .humor h2 { margin-bottom: 12px; }

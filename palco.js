@@ -15,7 +15,7 @@ MU.palco = (() => {
   }
   function tocar(v) { tocando = v; fig?.tocar(v); botao('b-pausa', v ? 'pausa' : 'toca', v ? 'Pausar' : 'Mover'); }
   function erro(v) { errando = v; fig?.erro(v); if (v) tocar(true); $('b-erro').setAttribute('aria-pressed', v); caixa.dataset.erro = v ? 1 : 0; marca.hidden = !v; }
-  function botao(id, icone, nome) { $(id).innerHTML = `${ic(icone)}<span>${nome}</span>`; }
+  function botao(id, icone, nome) { const b = $(id); b.innerHTML = ic(icone); b.title = nome; b.setAttribute('aria-label', nome); }
   const pintura = (mus, mus2) => { const a = {}; for (const [l, v] of [[mus2, .5], [mus, 1]]) for (const m of l) for (const k of NA_FIGURA[m] || [m]) a[k] = v; return a; };
   // de que lado olhar: começa pelo lado do primeiro músculo e, se tem dos dois, vai alternando
   function giros(mus) { const l = [...new Set(mus.map(m => ATRAS.includes(m)))]; return (l.length ? l : [false]).map(tras => tras ? Math.PI + FRENTE : FRENTE); }
