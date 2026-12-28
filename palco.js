@@ -2,7 +2,7 @@
 MU.palco = (() => {
   const { $, S, EX, ic, minuscula, nomes } = MU, caixa = $('palco'), tela3d = $('boneco'), mapa = $('mapa'), marca = $('marca');
   let fig, atual = null, chave = '', kgAtual = -1, errando = false, tocando = !MU.calmo.matches, legenda = '', escrito = '';
-  const FRENTE = .36, NA_FIGURA = { abdomen: ['abdomen', 'obliquo'] }, ATRAS = ['costas', 'triceps', 'lombar', 'gluteo', 'posterior', 'trapezio', 'panturrilha'];
+  const FRENTE = .36, NA_FIGURA = { abdomen: ['abdomen', 'obliquo'] }, ATRAS = ['costas', 'triceps', 'lombar', 'gluteo', 'posterior', 'trapezio', 'panturrilha'], PERNAS = ['quadriceps', 'posterior', 'gluteo', 'panturrilha'];
 
   function criar() {
     if (fig !== undefined) return;
@@ -10,7 +10,7 @@ MU.palco = (() => {
   }
   function escrever(t) { if (t !== escrito) { escrito = t; $('fase').textContent = t; } }
   function aoMudar(q) {
-    if (errando) marca.style.transform = `translate(${tela3d.offsetLeft + q.x * tela3d.clientWidth}px,${q.y * tela3d.clientHeight}px)`;
+    if (errando) marca.style.transform = `translate(${tela3d.offsetLeft + q.x * tela3d.clientWidth}px,${tela3d.offsetTop + q.y * tela3d.clientHeight}px)`;
     escrever(errando ? EX[atual.ex].erro : q.fase || legenda);
   }
   function tocar(v) { tocando = v; fig?.tocar(v); botao('b-pausa', v ? 'pausa' : 'toca', v ? 'Pausar' : 'Mover'); }
@@ -26,13 +26,14 @@ MU.palco = (() => {
     const e = p.ex && EX[p.ex], mus = e ? e.mus : p.mus, mus2 = e ? e.mus2 : [], em3d = S.config.boneco && (criar(), fig), qual = p.ex || p.mov, move = !!(em3d && fig.tem(qual)), calmo = MU.calmo.matches;
     const pisca = !!p.pisca && !calmo, nova = JSON.stringify([qual, mus, pisca, !!em3d]);
     legenda = p.legenda ?? (e ? `${nomes(e.mus)}${e.mus2.length ? `, com ajuda de ${minuscula(nomes(e.mus2))}` : ''}` : '');
-    caixa.dataset.modo = em3d ? '3d' : 'mapa'; mapa.hidden = !!em3d; tela3d.hidden = !em3d; mapa.classList.toggle('pisca', pisca);
+    const perto = !move && mus.length && !mus.some(m => PERNAS.includes(m)) ? 46 : undefined; // em pé, sem perna no treino: do joelho para cima
+    caixa.dataset.modo = em3d ? '3d' : 'mapa'; caixa.dataset.corta = perto ? 1 : 0; mapa.hidden = !!em3d; tela3d.hidden = !em3d; mapa.classList.toggle('pisca', pisca);
     $('b-como').hidden = !p.como; $('b-erro').hidden = !(move && e); $('b-pausa').hidden = !move; $('b-girar').hidden = !em3d;
     if (!em3d) { fig?.parar(true); erro(false); if (nova !== chave) mapa.innerHTML = window.CORPO.inteiro(mus, mus2); mapa.setAttribute('aria-label', `Desenho do corpo${mus.length ? ` com ${minuscula(nomes(mus))} em destaque` : ''}`); chave = nova; escrever(legenda); return; }
     fig.parar(false); fig.girar(!!p.girar);
     if (nova !== chave) {
       chave = nova; atual = p; erro(false); fig.tocar(move ? tocando : !calmo);
-      fig.usar(move ? { id: qual, kg: p.kg || 0, alvo: pintura(mus, mus2), pisca } : { alvo: pintura(mus, mus2), giros: giros(mus), pisca, folga: e ? 0 : 28 });
+      fig.usar(move ? { id: qual, kg: p.kg || 0, alvo: pintura(mus, mus2), pisca } : { alvo: pintura(mus, mus2), giros: giros(mus), pisca, perto, folga: e || perto ? 0 : 20 });
       tela3d.setAttribute('aria-label', move ? `Boneco 3D fazendo ${e ? minuscula(e.nome) : 'o treino'}` : `Boneco 3D em pé${mus.length ? ` com ${minuscula(nomes(mus))} em destaque` : ''}`);
       if (!move) escrever(legenda);
     } else if (move && kgAtual !== p.kg) fig.carga(p.kg || 0);

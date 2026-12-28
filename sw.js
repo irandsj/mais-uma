@@ -1,7 +1,7 @@
 // Deixa o app abrir sem internet depois da primeira visita (iPhone e navegador).
 // Cada versão é guardada inteira e usada inteira, para nunca misturar arquivos de duas versões. A nova é baixada por trás; quando está inteira, a página pede a troca e recarrega sozinha (ver instalar.js).
 // Mudou qualquer arquivo do app? Trocar o nome em COPIA, senão ninguém recebe a mudança.
-const COPIA = 'mais-uma-v0.7-f32765e5';
+const COPIA = 'mais-uma-v0.8-c85731d5';
 // Até a primeira 0.6, a página não sabia pedir a troca e o F5 ficava preso na versão velha. Quem ainda tem uma dessas cópias é trocado por aqui.
 const presa = l => l.some(n => /^mais-uma-\d/.test(n));
 const ARQUIVOS = ['./', 'estilo.css', 'three.js', 'boneco-dados.js', 'boneco.js', 'movimentos.js', 'figura.js', 'dados.js', 'corpo.js', 'base.js', 'palco.js', 'acesso.js', 'telas.js', 'deslizar.js', 'treino.js', 'instalar.js', 'manifest.webmanifest', 'icones/iphone-180.png', 'icones/icone-192.png'];
