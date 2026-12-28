@@ -66,6 +66,11 @@ function malha() {
   const pos = new Float32Array(n*3), nor = new Float32Array(n*3), oss = new Float32Array(n*4), pes = new Float32Array(n*4), mus = new Float32Array(n*4), ext = new Float32Array(n*4), fib = new Float32Array(n*2);
   for (let i = 0; i < n; i++) { const o = i*S, h = o/2; for (let k = 0; k < 3; k++) { pos[i*3+k] = i2[h+k]/150; nor[i*3+k] = i1[o+8+k]/127; } fib[i*2] = i2[h+3]/800; fib[i*2+1] = i1[o+11]/127; for (let k = 0; k < 4; k++) { oss[i*4+k] = u1[o+12+k]; pes[i*4+k] = u1[o+16+k]/255; }
     mus[i*4] = i1[o+20]; mus[i*4+1] = i1[o+21]; mus[i*4+2] = i1[o+22]/25; mus[i*4+3] = i1[o+23]/25; ext[i*4] = i1[o+24]/50; ext[i*4+1] = i1[o+25]/30; ext[i*4+2] = i1[o+26]/127; ext[i*4+3] = i1[o+27]/40; }
+  // A parte de dentro da coxa não veio marcada do Blender: é a faixa entre a frente e a parte de trás, da virilha até perto do joelho.
+  let AD = D.grupos.indexOf('adutores'); if (AD < 0) AD = D.grupos.push('adutores')-1;
+  for (let i = 0; i < n; i++) { const x = pos[i*3], y = pos[i*3+1], z = pos[i*3+2]; if (z < 48 || z > 90 || Math.abs(x) > 14) continue;
+    const k = i*4, s1 = mus[k+2], s2 = mus[k+3], d = Math.max(Math.abs(y)-(2.2+(z-52)*.22), (z-77)*.7, (52-z)*.7, (nor[i*3]*Math.sign(x)+.2)*5, -s1, -s2); if (d >= s2 && d >= s1 || d > 4) continue;
+    if (s1 <= s2) { mus[k+1] = AD; mus[k+3] = d; } else { mus[k] = AD; mus[k+2] = d; } }
   const A = (k, a, t) => g.setAttribute(k, new T.BufferAttribute(a, t)); A('position', pos, 3); A('normal', nor, 3); A('oss', oss, 4); A('pes', pes, 4); A('mus', mus, 4); A('ext', ext, 4); A('fib', fib, 2);
   const q = new Uint16Array(bin(D.f)), m = q.length/4, t = new Uint16Array(m*6); for (let i = 0; i < m; i++) { const a = q[i*4], b_ = q[i*4+1], c = q[i*4+2], d = q[i*4+3]; t.set([a, b_, c, a, c, d], i*6); } g.setIndex(new T.BufferAttribute(t, 1)); return g;
 }

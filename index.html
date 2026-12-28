@@ -17,8 +17,8 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<div id="app">
-  <div id="quadro" data-tela="entrar" data-topo="papel">
+<div id="app" data-fora="1">
+  <div id="quadro" data-tela="comeco" data-topo="papel" data-fora="1">
     <div id="cima"></div>
     <div id="sobre"></div>
     <section id="palco" aria-label="Boneco com os músculos do treino" hidden>
@@ -35,7 +35,7 @@
   </div>
   <div id="pe">
     <button id="andamento" data-a="aba" data-v="hoje" hidden><span id="andamento-txt"></span><span class="volta">Voltar ao treino</span></button>
-    <nav id="abas" aria-label="Telas principais"><button data-a="aba" data-v="inicio">Início</button><button data-a="aba" data-v="hoje">Treino<i id="conta" hidden></i></button><button data-a="aba" data-v="trilha">Trilha</button><button data-a="aba" data-v="perfil">Perfil</button></nav>
+    <nav id="abas" aria-label="Telas principais"><button data-a="aba" data-v="inicio">Início</button><button data-a="aba" data-v="hoje">Treino<i id="conta" hidden></i></button><button data-a="aba" data-v="trilha">Trilha</button><button data-a="aba" data-v="perfil">Perfil</button><button data-a="aba" data-v="alunos">Alunos</button><button data-a="aba" data-v="pool">Exercícios</button><button data-a="aba" data-v="eu">Perfil</button></nav>
   </div>
   <p id="aviso" role="status"></p>
 </div>
@@ -45,14 +45,18 @@
 <script src="boneco-dados.js"></script>
 <script src="boneco.js"></script>
 <script src="movimentos.js"></script>
+<script src="movimentos-mais.js"></script>
+<script src="movimentos-novos.js"></script>
 <script src="figura.js"></script>
 <script src="dados.js"></script>
+<script src="dados-mais.js"></script>
 <script src="corpo.js"></script>
 <script src="base.js"></script>
 <script src="palco.js"></script>
 <script src="perto.js"></script>
 <script src="acesso.js"></script>
 <script src="telas.js"></script>
+<script src="treinador.js"></script>
 <script src="deslizar.js"></script>
 <script src="treino.js"></script>
 </body>

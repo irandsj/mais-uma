@@ -1,6 +1,7 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.9';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.10';
+  const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
   const fmt = (v, casas = 2) => v.toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -24,27 +25,43 @@ window.MU = (() => {
   const itensDe = t => (t.itens || []).map(([id, series, reps, descanso, kg]) => ({ ...EX[id], id, series, reps, descanso, combinado: kg }));
   const nomes = l => l.map(m => window.MUSCULOS[m]).reduce((t, n, i) => !i ? n : `${t}${i === l.length - 1 ? ' e ' : ', '}${minuscula(n)}`, '');
   const musculosDe = t => t.itens ? [...new Set(itensDe(t).flatMap(e => e.mus))] : ['quadriceps', 'panturrilha', 'gluteo'];
-  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.round(itensDe(t).reduce((s, e) => s + e.series * (45 + e.descanso) + 120, 0) / 300) * 5;
-  const resumoDe = t => t.etapas ? `Cardio, ${minutosDe(t)} min` : `${t.itens.length} exercícios, uns ${minutosDe(t)} min`;
-  const letraDe = t => { const i = TR.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : 'ABCDEFGH'[i]; }; // os treinos da ficha são A, B, C...
+  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.max(5, Math.round(itensDe(t).reduce((s, e) => s + e.series * ((e.un === 'min' ? e.reps * 60 : e.un === 'seg' ? e.reps : 45) + e.descanso) + 120, 0) / 300) * 5);
+  const resumoDe = t => t.etapas ? `Cardio, ${minutosDe(t)} min` : `${quantos(t.itens.length, 'exercício', 'exercícios')}, uns ${minutosDe(t)} min`;
+  const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const letraDe = t => { const i = TR.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : LETRAS[i] || i + 1; }; // os treinos da ficha são A, B, C...
+  // o treino de um registro antigo pode ter saído da ficha: aí ele é remontado pelo que foi anotado
+  const treinoFeito = h => { const ex = Object.entries(h.ex || {}).filter(([id]) => EX[id]); return treinoDe(h.id) || { id: h.id, nome: h.nome || 'Treino antigo', grupo: 'antigo', ...(ex.length ? { itens: ex.map(([id, s]) => [id, s.length, s.find(Boolean)?.[1] || 0, 60, s.find(Boolean)?.[0] || 0]) } : { etapas: [['Cardio', h.min]] }) }; };
   const volume = (id, series) => series.reduce((s, x) => s + (x ? x[0] * x[1] * (EX[id].tipo === 'halter' ? 2 : 1) : 0), 0); // halter: um em cada mão
+
+  // o que se conta em cada série: repetições, segundos (prancha) ou minutos (esteira)
+  const UNIDADES = { rep: ['repetição', 'repetições', '', 1, 100], seg: ['segundo', 'segundos', ' s', 5, 600], min: ['minuto', 'minutos', ' min', 1, 180] };
+  const unDe = e => { const [um, mais, curto, passo, max] = UNIDADES[e.un] || UNIDADES.rep; return { um, mais, curto, passo, max }; };
+  const contagem = (e, n) => quantos(n, unDe(e).um, unDe(e).mais);
+  const serieTxt = (e, s) => e.tipo === 'corpo' ? contagem(e, s[1]) : `${fmt(s[0])} kg × ${s[1]}`;
+  const seriesTxt = e => `${quantos(e.series, 'série', 'séries')} de ${e.un ? contagem(e, e.reps) : e.reps}`;
 
   // ---------- dados guardados
   function exemplos() {
     const h = [];
     for (let d = 1; d <= 68; d++) {
-      const data = somaDias(zero(Date.now()), -d), t = treinoDe(window.AGENDA[data.getDay()]); if (!t || (d * 7 + 3) % 11 === 0 || d > 27 && d % 5 === 0) continue;
+      const data = somaDias(zero(Date.now()), -d), t = BASE.treinos.find(x => x.id === BASE.agenda[data.getDay()]); if (!t || (d * 7 + 3) % 11 === 0 || d > 27 && d % 5 === 0) continue;
       data.setHours(18, 10 + d % 4 * 9); const ex = {};
       for (const e of itensDe(t)) { const kg = Math.max(0, e.combinado - (e.passo || 0) * Math.min(3, Math.ceil(d / 21))); ex[e.id] = Array.from({ length: e.series }, (_, i) => [kg, e.reps - (i === e.series - 1 ? d % 3 : 0)]); }
-      h.push({ data: +data, id: t.id, min: minutosDe(t) + (t.itens ? d % 5 * 2 - 3 : 0), ex, exemplo: true });
+      h.push({ data: +data, id: t.id, nome: t.nome, min: minutosDe(t) + (t.itens ? d % 5 * 2 - 3 : 0), ex, exemplo: true });
     }
     return h;
   }
+  // Um aplicativo só para os dois. "papel" diz quem está usando; o personal monta a ficha de cada aluno em "alunos".
+  // Os registros da raiz (histórico, pesos, agenda...) são sempre de um aluno só, o de S.aluno; os dos outros ficam em "guardados".
+  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino'];
+  const fimDoMesQueVem = () => iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0));
+  const SEM_DIAS = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
   const novo = () => ({
-    v: 4, pilha: ['inicio'], personal: null, treino: null, // sem personal, só a tela da senha aparece
+    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, // sem papel, só as telas de entrada aparecem
+    treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem() }], guardados: {},
     vistos: [], saude: { r: {}, data: 0 },
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
-    perfil: { nome: '', objetivo: '' }, agenda: { ...window.AGENDA }, ficha: { ate: iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0)) }, // vale até o fim do mês que vem
+    perfil: { nome: '', objetivo: '' }, agenda: { ...BASE.agenda }, ficha: { ate: fimDoMesQueVem() },
     historico: exemplos(), pesos: [82.6, 82.3, 82.4, 81.9, 81.6, 81.7, 81.1, 80.8].map((kg, i) => ({ data: +somaDias(zero(Date.now()), -7 * (7 - i) - 1), kg, exemplo: true })),
     medidas: [[60, 90, 101, 33.5, 56], [31, 88.5, 100, 34, 56.5], [3, 87, 99.5, 34.5, 57.5]].map(([d, cintura, quadril, braco, coxa]) => ({ data: +somaDias(zero(Date.now()), -d), cintura, quadril, braco, coxa, exemplo: true }))
   });
@@ -55,23 +72,46 @@ window.MU = (() => {
     if (tinha(d.historico)) S.historico = [...meus, ...n.historico.filter(h => !dias.has(iso(h.data)))].sort((a, b) => b.data - a.data);
     if (!tinha(d.historico) && !tinha(d.pesos)) S.medidas = [];
   }
-  const trocarTudo = d => { for (const k in S) delete S[k]; const n = novo(); Object.assign(S, n, d); S.config = { ...n.config, ...d.config }; S.perfil = { ...n.perfil, ...d.perfil }; delete S.perfil.personal; delete S.perfil.zap; S.agenda = { ...n.agenda, ...d.agenda }; if (d.historico && !d.v) deAntes(n, d); if (!Array.isArray(S.pilha) || !S.pilha.length) S.pilha = ['inicio']; if (S.treino && !treinoDe(S.treino.id)) S.treino = null; };
+  const alunoDe = id => S.alunos.find(a => a.id === id);
+  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null });
+  // outro aluno entra neste celular: guarda os registros de quem estava e traz os dele
+  function trocarAluno(id) {
+    if (S.aluno === id) return;
+    if (alunoDe(S.aluno)) S.guardados[S.aluno] = Object.fromEntries(DELE.map(k => [k, S[k]]));
+    Object.assign(S, branco(alunoDe(id)), S.guardados[id]); delete S.guardados[id]; S.aluno = id;
+  }
+  // põe em uso a ficha que o personal montou para o aluno que entrou
+  const molde = t => JSON.stringify(t.itens || t.etapas);
+  function sincronizar() {
+    const a = S.papel === 'aluno' && alunoDe(S.aluno); S.personal = null; if (!a) { if (S.papel === 'aluno') S.papel = null; return; }
+    S.personal = S.treinador ? { ...S.treinador } : { ...MU.PERSONAL_EXEMPLO };
+    // os nomes escritos pelo personal entram direto no HTML das telas do aluno: já vão escapados daqui
+    TR.splice(0, TR.length, ...copia(a.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: t.itens.filter(i => EX[i[0]]) }) })).filter(t => (t.itens || t.etapas).length));
+    const dias = JSON.stringify(a.agenda); if (S.ficha.dias !== dias) S.agenda = { ...a.agenda }; S.ficha = { ate: a.ate, desde: a.desde || '', dias }; // o aluno pode mudar os dias; vale a mudança mais nova
+    for (const d in S.agenda) if (!treinoDe(S.agenda[d])) S.agenda[d] = '';
+    const t = S.treino && treinoDe(S.treino.id); if (S.treino && (!t || S.treino.molde && S.treino.molde !== molde(t))) S.treino = null;
+  }
+  const trocarTudo = d => { for (const k in S) delete S[k]; const n = novo(); Object.assign(S, n, d, { v: n.v }); S.config = { ...n.config, ...d.config }; S.perfil = { ...n.perfil, ...d.perfil }; delete S.perfil.personal; delete S.perfil.zap; S.agenda = { ...n.agenda, ...d.agenda }; if (d.historico && !d.v) deAntes(n, d); if (!Array.isArray(S.pilha) || !S.pilha.length) S.pilha = ['comeco'];
+    // até a versão 0.9 só existia o aluno, com a senha de exemplo
+    if (d.historico && !(d.v >= 5)) { S.papel = d.personal ? 'aluno' : null; S.ficha.dias = JSON.stringify(S.alunos[0].agenda); }
+    for (const h of S.historico) h.nome ??= BASE.treinos.find(t => t.id === h.id)?.nome || 'Treino antigo';
+    sincronizar(); };
   const valido = d => d && Array.isArray(d.historico) && Array.isArray(d.pesos) && d.config;
   const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } };
   const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
 
-  const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [, x]) => s + x.reduce((a, b) => a + (b ? b[1] : 0), 0), 0) }; };
-  const frase = h => { if (treinoDe(h.id).etapas) return `${h.min} min`; const c = contasDe(h); return `${quantos(c.series, 'série', 'séries')}, ${c.kg ? `${fmt(c.kg, 0)} kg` : `${c.reps} repetições`}`; };
+  const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b ? b[1] : 0), 0)), 0) }; };
+  const frase = h => { if (treinoFeito(h).etapas) return `${h.min} min`; const c = contasDe(h); return [quantos(c.series, 'série', 'séries'), c.kg ? `${fmt(c.kg, 0)} kg` : c.reps && quantos(c.reps, 'repetição', 'repetições')].filter(Boolean).join(', '); };
   const vezes = id => S.historico.filter(h => h.id === id);
   const comExercicio = id => S.historico.filter(h => h.ex?.[id]?.some(Boolean));
   const anterior = (id, i = 0) => { const s = comExercicio(id)[0]?.ex[id].filter(Boolean); return s && (s[i] || s[s.length - 1]); };
-  const registrar = h => { S.historico = [h, ...S.historico].sort((a, b) => b.data - a.data); };
-  const cargaTxt = (e, kg) => e.tipo === 'corpo' ? '' : `${fmt(kg)} kg`;
+  const registrar = h => { h.nome ??= treinoDe(h.id)?.nome; S.historico = [h, ...S.historico].sort((a, b) => b.data - a.data); };
+  const cargaTxt = (e, kg) => e.tipo === 'corpo' || !kg ? '' : `${fmt(kg)} kg`; // 0 é carga livre: o personal não marcou peso
 
   // ---------- semana, de segunda a domingo
   function semana() {
     const hoje = zero(Date.now()), seg = somaDias(hoje, -((hoje.getDay() + 6) % 7)), sobra = S.historico.filter(h => h.data >= +seg);
-    const dias = Array.from({ length: 7 }, (_, i) => { const data = somaDias(seg, i); return { data, hoje: +data === +hoje, passou: data < hoje, treino: treinoDe(S.agenda[data.getDay()]) || null, feito: null }; });
+    const dias = Array.from({ length: 7 }, (_, i) => { const data = somaDias(seg, i); return { data, hoje: +data === +hoje, passou: data < hoje && iso(data) >= (S.ficha.desde || ''), treino: treinoDe(S.agenda[data.getDay()]) || null, feito: null }; });
     const pega = (d, f) => { const i = sobra.findIndex(h => h.id === d.treino.id && f(h)); if (i >= 0) d.feito = sobra.splice(i, 1)[0]; };
     for (const d of dias) if (d.treino) pega(d, h => iso(h.data) === iso(d.data)); // primeiro o que foi feito no dia certo
     for (const d of dias) if (d.treino && !d.feito) pega(d, () => true); // depois o que foi feito em outro dia da semana
@@ -110,28 +150,30 @@ window.MU = (() => {
   async function acesa() {
     corDoTopo.content = quadro.dataset.fase === 'descanso' ? '#ffce1f' : quadro.dataset.topo === 'azul' ? '#2148d4' : escuro() ? '#0c1229' : '#ffffff';
     const quer = S.config.tela && S.pilha[0] === 'hoje' && S.treino && S.treino.fase !== 'fim', claro = !escuro();
-    if (window.Aparelho) { return window.Aparelho.tela(!!quer, claro && quadro.dataset.tela !== 'entrar', quadro.dataset.topo !== 'azul' && (claro || quadro.dataset.fase === 'descanso')); } // dentro do APK
+    if (window.Aparelho) { return window.Aparelho.tela(!!quer, claro && quadro.dataset.fora !== '1', quadro.dataset.topo !== 'azul' && (claro || quadro.dataset.fase === 'descanso')); } // dentro do APK
     try { if (quer && !trava && !document.hidden) { trava = await navigator.wakeLock.request('screen'); trava.addEventListener('release', () => { trava = null; }); } else if (!quer && trava) await trava.release(); } catch { trava = null; }
   }
   escuroDoSistema.addEventListener('change', () => acesa());
 
-  // ---------- navegação: uma pilha de telas. A primeira é sempre uma das quatro abas
-  const paginas = {}, acoes = {}, mudou = {}, ABAS = ['inicio', 'hoje', 'trilha', 'perfil'], rolagem = [];
+  // ---------- navegação: uma pilha de telas. A primeira é sempre uma das abas de quem entrou
+  const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro'];
+  const dentro = () => S.papel === 'personal' ? !!S.treinador : S.papel === 'aluno' && !!S.personal;
+  const abasDe = () => S.papel === 'personal' ? ['alunos', 'pool', 'eu'] : ['inicio', 'hoje', 'trilha', 'perfil'], casa = () => dentro() ? abasDe()[0] : 'comeco';
   let travado = 0, ultima = '';
   const topo = () => S.pilha[S.pilha.length - 1];
   const calmo = matchMedia('(prefers-reduced-motion:reduce)');
   function desenhar({ sentido = 0, foco = false } = {}) {
-    if (!S.personal) S.pilha = ['entrar']; else if (topo() === 'entrar') S.pilha = ['inicio'];
+    const fora = !dentro(); if (S.pilha.some(r => FORA.includes(r) !== fora) || !fora && !abasDe().includes(S.pilha[0])) S.pilha = [casa()];
     let [nome, arg] = topo().split(':'), p = paginas[nome]?.(arg);
-    if (!p) { S.pilha = ['inicio']; [nome, arg] = ['inicio']; p = paginas.inicio(); }
+    if (!p) { S.pilha = [casa()]; [nome, arg] = [casa()]; p = paginas[nome](); }
     const chave = topo() + (p.fase || ''), nova = chave !== ultima; ultima = chave;
-    const abas = S.pilha.length === 1 && !p.semAbas; // as abas só aparecem nas quatro telas principais
-    const d = { tela: nome, fase: p.fase || '', topo: p.azul ? 'azul' : 'papel', abas: abas ? 1 : 0, cheio: p.cheio ? 1 : 0 }; Object.assign(quadro.dataset, d); Object.assign(app.dataset, d);
+    const abas = S.pilha.length === 1 && !p.semAbas; // as abas só aparecem nas telas principais
+    const d = { tela: nome, fase: p.fase || '', topo: p.azul ? 'azul' : 'papel', abas: abas ? 1 : 0, cheio: p.cheio ? 1 : 0, fora: fora ? 1 : 0 }; Object.assign(quadro.dataset, d); Object.assign(app.dataset, d);
     const f = document.activeElement, marca = !nova && quadro.contains(f) && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v ?? ''}"]` : '';
     const y = tela.scrollTop; $('sobre').innerHTML = p.sobre || ''; tela.innerHTML = ('titulo' in p ? `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button>${p.titulo ? `<h1 tabindex="-1">${p.titulo}</h1>` : ''}</header>` : '') + p.html;
     tela.scrollTop = nova ? (sentido < 0 ? rolagem[S.pilha.length] || 0 : 0) : y; if (nova) quadro.scrollTop = 0;
     $('rodape').innerHTML = p.rodape || ''; $('rodape').hidden = !p.rodape;
-    $('abas').hidden = !abas; document.querySelectorAll('#abas button').forEach(b => b.dataset.v === S.pilha[0] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    $('abas').hidden = !abas; $('abas').dataset.n = abasDe().length; document.querySelectorAll('#abas button').forEach(b => { b.hidden = !abasDe().includes(b.dataset.v); b.dataset.v === S.pilha[0] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
     MU.palco.mostrar(p.palco || null); p.depois?.();
     if (nova) travado = performance.now() + (p.fase ? 380 : 180); // o segundo toque de um toque duplo não vale na tela nova
     if (nova && sentido && !calmo.matches) tela.animate([{ opacity: 0, transform: `translateX(${sentido * 14}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
@@ -167,7 +209,7 @@ window.MU = (() => {
     else if (MU.perto.fechar()) return true;
     else if (topo() === 'hoje' && S.treino?.fase === 'fim') acoes.retomar();
     else if (S.pilha.length > 1) voltar();
-    else if (!['inicio', 'entrar'].includes(topo())) aba('inicio');
+    else if (topo() !== casa()) aba(casa());
     else return false;
     return true;
   };
@@ -175,10 +217,12 @@ window.MU = (() => {
   // ---------- ícones, todos com o mesmo traço
   const TRACOS = {
     hoje: 'M6.500 3.500h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM10 8.800l5 3.200-5 3.200z', trilha: 'M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7.500a3.500 3.500 0 0 0 0-7h-7a3.500 3.500 0 0 1 0-7H16', ajuda: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.500v.200M12 16.800v.100', alerta: 'M12 4l9 16H3zM12 10v4.500M12 17.300v.100', inicio: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', treinos: 'M8 5H5.500v16h13V5H16M9 3h6v4H9zM9 12h6M9 16h6', halter: 'M3 9.500v5M6.500 7v10M17.500 7v10M21 9.500v5M6.500 12h11', mais: 'M12 5v14M5 12h14', sino: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 2h-15zM10 22h4', zap: 'M3.500 20.500l1.300-4.600A8.500 8.500 0 1 1 8.100 19.200zM9 8.200c-.300 3.700 3 7 6.800 6.800l.400-1.900-2-.900-1 1c-1-.500-1.700-1.200-2.200-2.200l1-1-.900-2z', regua: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M18.500 8v3', arquivo: 'M6 3h8l4 4v14H6zM14 3v4h4', avaliacao: 'M8 5H5.500v16h13V5H16M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5', evolucao: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7', perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1-4 4-5.5 7.500-5.500s6.500 1.500 7.500 5.500',
-    voltar: 'M15 5l-7 7 7 7', seta: 'M9 6l6 6-6 6', x: 'M6 6l12 12M18 6L6 18', visto: 'M5 13l5 5L20 7', lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20M10.500 8v5M8 10.500h5', girar: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v4h-4', pausa: 'M9 6v12M15 6v12', toca: 'M8 5l11 7-11 7z', lista: 'M4 6h16M4 12h16M4 18h10', lapis: 'M4 20l1-4L16 5l3 3L8 19z',
-    calendario: 'M5 6h14v14H5zM5 10h14M9 3.500V7M15 3.500V7', conversa: 'M4 5h16v11H10l-5 4v-4H4z', recibo: 'M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', lua: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z'
+    voltar: 'M15 5l-7 7 7 7', seta: 'M9 6l6 6-6 6', x: 'M6 6l12 12M18 6L6 18', visto: 'M5 13l5 5L20 7', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20', lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20M10.500 8v5M8 10.500h5', girar: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v4h-4', pausa: 'M9 6v12M15 6v12', toca: 'M8 5l11 7-11 7z', lista: 'M4 6h16M4 12h16M4 18h10', lapis: 'M4 20l1-4L16 5l3 3L8 19z',
+    calendario: 'M5 6h14v14H5zM5 10h14M9 3.500V7M15 3.500V7', conversa: 'M4 5h16v11H10l-5 4v-4H4z', recibo: 'M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', lua: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
+    alunos: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c.800-3.300 3.300-5 6.500-5s5.700 1.700 6.500 5M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c1.900.700 3 2.200 3.500 4.500', copiar: 'M9 9h11v11H9zM5.500 15H4V4h11v1.500', sobe: 'M12 19V5M6 11l6-6 6 6', desce: 'M12 5v14M6 13l6 6 6-6', lixo: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20'
   };
+  TRACOS.pool = TRACOS.halter; TRACOS.eu = TRACOS.perfil;
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[n]}"/></svg>`;
 
-  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, ABAS, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();

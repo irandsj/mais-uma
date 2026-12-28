@@ -1,46 +1,93 @@
-// Entrada do aluno. O personal passa uma senha; com ela o aplicativo já vem com a foto, o nome e o WhatsApp dele.
+// Quem está usando: "Sou aluno" entra com a senha do personal; "Sou personal" faz o cadastro e monta as fichas (treinador.js).
 {
-const { S, $, esc, ic, paginas, acoes, abrir, fechar, avisar, desenhar, zero } = MU;
+const { S, $, esc, ic, paginas, acoes, mudou, abrir, fechar, avisar, desenhar, zero } = MU;
 
-// Versão de teste: a lista de senhas mora aqui, com um personal inventado. No aplicativo de verdade quem confere a senha é o servidor.
+// Versão de teste: tudo mora neste aparelho, com um personal inventado para o aluno de exemplo. No aplicativo de verdade quem confere a senha é o servidor.
 const RETRATO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path fill="#cdd8ff" d="M0 0h96v96H0z"/><path fill="#16285f" d="M8 96c1-20 16-28 40-28s39 8 40 28z"/><path fill="#a9714b" d="M39 54h18v15c0 7-18 7-18 0z"/><path fill="#c68a60" d="M31 36c0-13 7-20 17-20s17 7 17 20c0 14-7 25-17 25S31 50 31 36z"/><path fill="#2b1d17" d="M29 38c-4-20 7-28 20-28 14 0 22 9 18 28-1-6-3-9-6-12-8 3-18 3-25 0-4 3-6 6-7 12z"/><path fill="#2b1d17" d="M33 45c1 12 7 18 15 18s14-6 15-18c-3 6-6 8-9 8-4-2-8-2-12 0-3 0-6-2-9-8z"/><circle cx="41.500" cy="38" r="1.800" fill="#2b1d17"/><circle cx="54.500" cy="38" r="1.800" fill="#2b1d17"/><path fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" d="M44 55.500q4 2.500 8 0"/></svg>')}`;
-const SENHAS = { 1234: { nome: 'Caio Andrade', zap: '', foto: RETRATO, exemplo: true } };
+MU.PERSONAL_EXEMPLO = { nome: 'Caio Andrade', zap: '', foto: RETRATO, exemplo: true };
 
-// ---------- foto e WhatsApp do personal, usados no Início e na tela dele
-MU.retrato = (classe = '') => { const p = S.personal, pal = p.nome.split(/\s+/); return `<span class="avatar ${classe}">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(pal.filter((_, i) => !i || i === pal.length - 1).map(x => x[0]).join('').toUpperCase())}</span>`; };
+// ---------- foto e WhatsApp do personal, usados no Início, na tela dele e no lado do personal
+const iniciais = nome => { const p = nome.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/); return esc(p.filter((_, i) => !i || i === p.length - 1).map(x => x[0] || '').join('').toUpperCase()); };
+MU.retrato = (classe = '', p = S.personal) => `<span class="avatar ${classe}">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : iniciais(p.nome) || ic('perfil')}</span>`;
+const soNumeros = v => v.replace(/\D/g, ''), zapVale = n => n.length >= 10 && n.length <= 13;
 MU.zap = (classe, miolo, rotulo = '') => {
-  const p = S.personal, n = p.zap.replace(/\D/g, ''), nome = rotulo ? ` aria-label="${rotulo}"` : '';
+  const p = S.personal, n = soNumeros(p.zap), nome = rotulo ? ` aria-label="${rotulo}"` : '';
   if (p.exemplo) return `<button class="${classe}" data-a="zapExemplo"${nome}>${miolo}</button>`;
-  return n.length >= 10 && n.length <= 13 ? `<a class="${classe}" href="https://wa.me/${n.length <= 11 ? '55' : ''}${n}" target="_blank" rel="noopener"${nome}>${miolo}</a>` : '';
+  return zapVale(n) ? `<a class="${classe}" href="https://wa.me/${n.length <= 11 ? '55' : ''}${n}" target="_blank" rel="noopener"${nome}>${miolo}</a>` : '';
 };
 acoes.zapExemplo = () => avisar('Aqui abre a conversa com o seu personal');
 paginas.personal = () => {
   const p = S.personal, ate = S.ficha.ate && new Date(`${S.ficha.ate}T12:00`);
   return { titulo: 'Meu personal', html: `<section class="ficha-dele">${MU.retrato('maior')}<h2>${esc(p.nome)}</h2><p class="fraco">Seu personal</p></section>
-    <section class="bloco">${MU.zap('grande', 'Chamar no WhatsApp')}
+    <section class="bloco">${MU.zap('grande', 'Chamar no WhatsApp') || '<p class="nota meio">Seu personal ainda não colocou o WhatsApp.</p>'}
     ${ate ? `<p class="nota meio">Sua ficha ${ate < zero(Date.now()) ? 'venceu em' : 'vale até'} ${ate.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</p>` : ''}
     ${p.exemplo ? '<p class="nota meio">Este personal é um exemplo. O seu aparece quando ele passar a senha.</p>' : ''}</section>` };
 };
 
-// ---------- a primeira tela
-// No iPhone, o aplicativo da Tela de Início guarda os dados separado do Safari: por isso o convite vem antes da senha.
+// ---------- a primeira tela: aluno ou personal
+// No iPhone, o aplicativo da Tela de Início guarda os dados separado do Safari: por isso o convite vem antes de entrar.
 const noSafari = () => 'instalar' in document.documentElement.dataset && 'standalone' in navigator && !navigator.standalone;
-paginas.entrar = () => ({ semAbas: true, azul: true, html: `<section class="entrada">
-  <svg class="marca" viewBox="26 32 54 44" aria-hidden="true"><path fill="#ffce1f" d="M37 43h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path fill="#fff" d="M67 35h10v38h-10v-26l-7 4v-10z"/></svg>
+const MARCA = '<svg class="marca" viewBox="26 32 54 44" aria-hidden="true"><path fill="#ffce1f" d="M37 43h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path fill="#fff" d="M67 35h10v38h-10v-26l-7 4v-10z"/></svg>';
+const VOLTAR = `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button></header>`;
+const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="papel" data-v="${papel}"><span class="foto">${ic(icone)}</span><span class="txt"><b>${nome}</b><small>${sub}</small></span>${ic('seta')}</button>`;
+paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entrada comeco">
+  ${MARCA}<h1 tabindex="-1">Como você vai usar o Mais Uma?</h1>
+  ${escolha('aluno', 'halter', 'Sou aluno', 'Entrar com a senha do personal')}
+  ${escolha('personal', 'alunos', 'Sou personal', S.treinador ? `Continuar como ${esc(S.treinador.nome)}` : 'Cadastrar alunos e montar fichas')}
+  ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b><small>Leva menos de um minuto</small></span>${ic('seta')}</button>` : ''}</section>` });
+acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
+const guardarSempre = () => { try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ } };
+const comoPersonal = () => { S.papel = 'personal'; S.personal = null; MU.aba('alunos'); guardarSempre(); };
+
+// ---------- entrada do aluno
+paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
   <h1 tabindex="-1">Entre com a senha do seu personal</h1>
-  ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b><small>Leva menos de um minuto</small></span>${ic('seta')}</button>` : ''}
-  <label class="campo">Senha<input id="senha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
-  <p id="senha-erro" role="alert"></p>
+  <label class="campo">Senha<input id="senha" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
+  <p id="senha-erro" class="recado" role="alert"></p>
   <button class="grande claro" data-a="entrar">Entrar</button>
   <p>Não tem senha? Peça ao seu personal.</p>
-  <p class="teste">Versão de teste: use a senha <b>1234</b>.</p></section>`,
+  ${MU.alunoDe('exemplo') ? '<p class="teste">Versão de teste: a senha <b>1234</b> abre um aluno de exemplo.</p>' : ''}</section>`,
   depois() { $('senha').addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.entrar(); }); } });
 acoes.entrar = () => {
-  const c = $('senha'), v = c.value.trim().toLowerCase(), p = Object.hasOwn(SENHAS, v) && SENHAS[v];
-  if (!p) { $('senha-erro').textContent = v ? 'Essa senha não existe. Confira com o seu personal.' : 'Digite a senha para entrar.'; c.setAttribute('aria-invalid', 'true'); setTimeout(() => { c.focus(); c.select(); }); return; }
-  c.blur(); S.personal = { ...p }; MU.aba('inicio');
-  try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ }
+  const c = $('senha'), v = c.value.replace(/\s/g, '').toLowerCase(), a = v && S.alunos.find(x => x.senha === v);
+  if (!a) { $('senha-erro').textContent = v ? 'Essa senha não existe. Confira com o seu personal.' : 'Digite a senha para entrar.'; c.setAttribute('aria-invalid', 'true'); setTimeout(() => { c.focus(); c.select(); }); return; }
+  c.blur(); MU.trocarAluno(a.id); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre();
 };
-acoes.sair = () => abrir('Sair do aplicativo?', `<p>Para entrar de novo você vai precisar da senha do seu personal. Seus treinos continuam guardados neste aparelho.</p><div class="dupla"><button class="contorno" data-f="fechar">Ficar</button><button class="contorno perigo" data-f="sim">Sair</button></div>`, { sim() { S.personal = null; fechar(); desenhar({ foco: true }); } });
-acoes.instalar = () => abrir('Instalar no iPhone', `<ol class="passos"><li>Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista e toque em Adicionar à Tela de Início.</li><li>Se aparecer Abrir como app da web, deixe ligado. Toque em Adicionar.</li><li>Abra o Mais Uma pelo ícone novo e digite a senha.</li></ol><button class="grande" data-f="fechar">Entendi</button>`);
+
+// ---------- cadastro do personal: o que o aluno vê no topo do aplicativo dele
+let rascunho = { nome: '', zap: '', foto: '' };
+const dono = () => S.papel === 'personal' ? S.treinador : rascunho;
+MU.camposDele = () => { const p = dono(); return `<div class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><label class="contorno">${p.foto ? 'Trocar a foto' : 'Escolher foto'}<input type="file" accept="image/*" class="oculto" data-c="fotoDele"></label></div>
+  <label class="campo">Nome<input id="p-nome" data-c="dele" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(p.nome)}" aria-describedby="p-erro"></label>
+  <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="11 98765-4321" value="${esc(p.zap)}" aria-describedby="p-erro"></label>
+  <p id="p-erro" class="recado" role="alert"></p>`; };
+// devolve o que falta arrumar. O WhatsApp pode ficar vazio
+const falta = (nome, v) => nome === 'nome' ? (v ? '' : 'Escreva o seu nome. É ele que o aluno vê.') : !v || zapVale(soNumeros(v)) ? '' : 'Confira o WhatsApp: são o DDD e o número.';
+const confere = c => { const e = falta(c.name, c.value.trim()); $('p-erro').textContent = e; if (e) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); return !e; };
+mudou.dele = c => { if (S.papel !== 'personal') { rascunho[c.name] = c.value.trim(); if (c.value.trim()) confere(c); return; } if (confere(c)) { S.treinador[c.name] = c.value.trim(); avisar('Cadastro atualizado'); } };
+mudou.fotoDele = c => {
+  const f = c.files?.[0], url = f && URL.createObjectURL(f), img = new Image(); if (!f) return; c.value = '';
+  img.onload = () => { // um quadrado de 320 px, recortado do meio: cabe na memória e fica nítido no círculo
+    const l = Math.min(img.naturalWidth, img.naturalHeight), q = document.createElement('canvas'), p = dono(); q.width = q.height = 320;
+    q.getContext('2d').drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 320, 320); URL.revokeObjectURL(url);
+    p.foto = q.toDataURL('image/jpeg', .85); if ($('p-retrato')) $('p-retrato').innerHTML = MU.retrato('maior', p); MU.guardar();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); avisar('Essa foto não abriu. Tente outra.'); };
+  img.src = url;
+};
+paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
+  <h1 tabindex="-1">Seu cadastro</h1><p>É assim que os seus alunos vão ver você.</p>
+  ${MU.camposDele()}
+  <button class="grande claro" data-a="cadastrar">Começar</button>
+  <p class="teste">Versão de teste: o cadastro e as fichas ficam só neste celular.</p></section>` });
+acoes.cadastrar = () => {
+  for (const id of ['p-nome', 'p-zap']) if (!confere($(id))) return setTimeout(() => $(id)?.focus());
+  S.treinador = { nome: $('p-nome').value.trim(), zap: $('p-zap').value.trim(), foto: rascunho.foto }; comoPersonal();
+};
+
+acoes.sair = () => {
+  const p = S.papel === 'personal';
+  abrir('Sair do aplicativo?', `<p>${p ? 'Seu cadastro, seus alunos e as fichas continuam guardados neste aparelho.' : 'Para entrar de novo você vai precisar da senha do seu personal. Seus treinos continuam guardados neste aparelho.'}</p><div class="dupla"><button class="contorno" data-f="fechar">Ficar</button><button class="contorno perigo" data-f="sim">Sair</button></div>`, { sim() { S.papel = null; S.personal = null; fechar(); MU.aba('comeco'); } });
+};
+acoes.instalar = () => abrir('Instalar no iPhone', `<ol class="passos"><li>Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista e toque em Adicionar à Tela de Início.</li><li>Se aparecer Abrir como app da web, deixe ligado. Toque em Adicionar.</li><li>Abra o Mais Uma pelo ícone novo e entre por ele.</li></ol><button class="grande" data-f="fechar">Entendi</button>`);
 }

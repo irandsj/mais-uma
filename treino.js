@@ -1,6 +1,6 @@
 // A aba Treino: um exercício por tela. Um toque na tela passa para o próximo, como nos stories. Séries, descanso, cardio e resumo. No fim do arquivo, a partida do aplicativo.
 {
-const { S, EX, $, app, tela, lim, fmt, relogio, minuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
+const { S, EX, $, app, tela, lim, fmt, relogio, minuscula, maiuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, unDe, contagem, serieTxt, seriesTxt, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
 const ANILHAS = [25, 20, 15, 10, 5, 2.5, 1.25], HUMOR = ['Leve', 'Na medida', 'Pesado'];
 
 let vendo = null; // exercício na tela quando não é o atual: antes de começar, ou espiando outro durante o descanso
@@ -13,11 +13,12 @@ const pendente = l => { const i = S.treino.i; return [...l.keys()].map(k => (i +
 const contas = () => contasDe({ ex: S.treino.feitas });
 const cargaDe = e => { const f = feitas(e); return e.tipo === 'corpo' ? 0 : S.treino.carga[e.id] ?? f[f.length - 1]?.[0] ?? anterior(e.id, f.length)?.[0] ?? e.combinado; };
 const repsDe = e => S.treino.reps[e.id] ?? e.reps;
-const serieTxt = (e, s) => e.tipo === 'corpo' ? `${s[1]} repetições` : `${fmt(s[0])} kg × ${s[1]}`;
 
 function dica(e, kg) {
   if (e.tipo === 'halter') return 'Em cada mão';
-  if (e.tipo === 'maquina') return 'Peso total';
+  if (e.tipo === 'um') return 'Peso do halter';
+  if (e.so) return 'Só as anilhas';
+  if (e.tipo === 'maquina' || e.apar === 'Máquina') return 'Peso total';
   if (kg < 20) return 'Mais leve que a barra de 20 kg';
   if (kg === 20) return 'Só a barra de 20 kg';
   let r = (kg - 20) / 2; const l = []; for (const p of ANILHAS) while (r >= p - .001) { l.push(p); r -= p; }
@@ -27,7 +28,7 @@ function dica(e, kg) {
 // ---------- começar, continuar, trocar
 function criar(id) {
   const t = treinoDe(id), agora = Date.now();
-  S.treino = { id, inicio: agora, i: 0, feitas: {}, carga: {}, reps: {}, extra: {}, fase: t.etapas ? 'cardio' : 'serie', soma: 0, desde: agora };
+  S.treino = { id, inicio: agora, i: 0, feitas: {}, carga: {}, reps: {}, extra: {}, fase: t.etapas ? 'cardio' : 'serie', soma: 0, desde: agora, molde: MU.molde(t) };
   const de = vendo || 0; MU.aba('hoje'); if (!t.etapas && MU.hoje().t?.id === id && de) { S.treino.i = de; desenhar(); }
 }
 acoes.comecar = id => {
@@ -49,7 +50,7 @@ const progresso = e => lim(feitas(e).length / alvo(e), 0, 1);
 
 // antes de começar: dá para passar por todos os exercícios de hoje
 function previa() {
-  const h = MU.hoje(), t = h.t, extra = '<button class="link so" data-a="ir" data-v="extras">Fazer um treino extra</button>';
+  const h = MU.hoje(), t = h.t, extra = MU.TR.some(x => x.grupo !== 'semana') ? '<button class="link so" data-a="ir" data-v="extras">Fazer um treino extra</button>' : '';
   if (!MU.fila().length && !(h.estado === 'fazer')) return { azul: true, cheio: true, palco: { mus: h.mus, legenda: '' }, html: `<section class="chamada"><p class="em">${h.em}</p><h1 tabindex="-1">${h.nome}</h1><p>${h.sub}</p><button class="grande claro" data-a="${h.bt[0]}" data-v="${h.bt[1]}">${h.bt[2]}</button>${h.estado === 'livre' ? '' : extra}</section>` };
   const comecar = `<button class="grande" data-a="comecar" data-v="${t.id}">Começar treino</button>`;
   if (t.etapas) return { azul: true, cheio: true, sobre: `<div class="alto"><h1 tabindex="-1">${t.nome}</h1></div>`, palco: { mus: h.mus, mov: t.id, pisca: true, legenda: 'Pernas e fôlego' }, html: `<section class="painel"><ol class="lista curta">${t.etapas.map(([n, m]) => `<li><b>${n}</b><span class="num">${m} min</span></li>`).join('')}</ol></section>`, rodape: comecar };
@@ -57,23 +58,23 @@ function previa() {
   if (h.feito) { // já treinou: os mesmos cartões, agora com o que foi feito em cada um
     const de = x => (h.feito.ex[x.id] || []).filter(Boolean), s = de(e);
     return { fase: 'previa', azul: true, cheio: true, sobre: alto(l, i, e.nome, x => de(x).length ? 1 : 0), palco: { ex: e.id, kg: s[0]?.[0] || 0, pisca: false, como: true }, html: `
-    <section class="painel"><p class="em feito">${s.length ? `${ic('visto')}Feito hoje` : 'Este ficou sem fazer hoje'}</p>${s.length ? `<ol class="marcas">${s.map((x, k) => `<li><small>${k + 1}ª</small><b>${e.tipo === 'corpo' ? `${x[1]} vezes` : `${fmt(x[0])} kg × ${x[1]}`}</b></li>`).join('')}</ol>` : ''}${extra}</section>`, rodape: `<button class="contorno" data-a="ir" data-v="${h.bt[1]}">${h.bt[2]}</button>` };
+    <section class="painel"><p class="em feito">${s.length ? `${ic('visto')}Feito hoje` : 'Este ficou sem fazer hoje'}</p>${s.length ? `<ol class="marcas">${s.map((x, k) => `<li><small>${k + 1}ª</small><b>${e.tipo === 'corpo' ? e.un ? `${x[1]}${unDe(e).curto}` : quantos(x[1], 'vez', 'vezes') : serieTxt(e, x)}</b></li>`).join('')}</ol>` : ''}${extra}</section>`, rodape: `<button class="contorno" data-a="ir" data-v="${h.bt[1]}">${h.bt[2]}</button>` };
   }
   const ant = anterior(e.id), kg = ant?.[0] ?? e.combinado;
   return { fase: 'previa', azul: true, cheio: true, sobre: alto(l, i, e.nome, () => 0), palco: { ex: e.id, kg, pisca: true, como: true }, html: `
-    <section class="painel"><div class="numeros"><p><b>${e.series}</b>séries</p><p><b>${e.reps}</b>repetições</p>${e.tipo === 'corpo' ? '<p><b>Livre</b>peso do corpo</p>' : `<p><b>${fmt(kg)} kg</b>${ant ? 'da última vez' : 'combinado'}</p>`}</div>
+    <section class="painel"><div class="numeros"><p><b>${e.series}</b>${e.series === 1 ? 'série' : 'séries'}</p><p><b>${e.reps}</b>${e.reps === 1 ? unDe(e).um : unDe(e).mais}</p>${e.tipo === 'corpo' ? '<p><b>Livre</b>peso do corpo</p>' : `<p><b>${kg ? `${fmt(kg)} kg` : 'Livre'}</b>${!kg ? 'você escolhe o peso' : ant ? 'da última vez' : 'combinado'}</p>`}</div>
     <p class="nota meio">${i < l.length - 1 ? `Toque na tela para ver o próximo: ${minuscula(l[i + 1].nome)}` : 'Este é o último exercício de hoje'}</p></section>`, rodape: comecar };
 }
 function exercicio() {
   const T = S.treino, l = itens(), k = naTela(), e = l[k], f = feitas(e), n = f.length, kg = cargaDe(e), ant = anterior(e.id, n), resta = pendente(l), ha = falta(e);
   const bolas = Array.from({ length: alvo(e) }, (_, i) => f[i]
-    ? `<li><button class="feita" data-a="corrigir" data-v="${i}" aria-label="Série ${i + 1} feita: ${serieTxt(e, f[i])}. Tocar para corrigir">${ic('visto')}<small>${e.tipo === 'corpo' ? f[i][1] : `${fmt(f[i][0])}×${f[i][1]}`}</small></button></li>`
+    ? `<li><button class="feita" data-a="corrigir" data-v="${i}" aria-label="Série ${i + 1} feita: ${serieTxt(e, f[i])}. Tocar para corrigir">${ic('visto')}<small>${e.tipo === 'corpo' ? `${f[i][1]}${unDe(e).curto}` : `${fmt(f[i][0])}×${f[i][1]}`}</small></button></li>`
     : `<li><span class="${i === n ? 'agora' : ''}"${i === n ? ' aria-current="step"' : ''}>${i + 1}</span></li>`).join('');
   const passo = (id, nome, v, modo, d) => `<div class="ajuste"><label for="${id}">${nome}</label><div class="passo"><button data-a="${id}" data-v="-1" aria-label="Diminuir ${minuscula(nome)}">−</button><input id="${id}" data-c="${id}" inputmode="${modo}" autocomplete="off" value="${v}"><button data-a="${id}" data-v="1" aria-label="Aumentar ${minuscula(nome)}">+</button></div>${d}</div>`;
   return { fase: 'serie', azul: true, cheio: true, sobre: alto(l, k, e.nome, progresso), palco: { ex: e.id, kg, pisca: true, como: true }, html: `
     <section class="painel sessao">
       <ol class="series" aria-label="Séries">${bolas}</ol>
-      ${ha ? `<div class="ajustes${e.tipo === 'corpo' ? ' um' : ''}">${e.tipo === 'corpo' ? '' : passo('kg', 'Carga, em kg', fmt(kg), 'decimal', `<p class="dica" id="dica">${dica(e, kg)}</p>`)}${passo('reps', 'Repetições', repsDe(e), 'numeric', `<p class="dica">${ant ? `Última vez: ${e.tipo === 'corpo' ? ant[1] : `${fmt(ant[0])} kg × ${ant[1]}`}` : `Combinado: ${e.reps}`}</p>`)}</div>`
+      ${ha ? `<div class="ajustes${e.tipo === 'corpo' ? ' um' : ''}">${e.tipo === 'corpo' ? '' : passo('kg', 'Carga, em kg', fmt(kg), 'decimal', `<p class="dica" id="dica">${dica(e, kg)}</p>`)}${passo('reps', maiuscula(unDe(e).mais), repsDe(e), 'numeric', `<p class="dica">${ant ? `Última vez: ${e.tipo === 'corpo' ? ant[1] : serieTxt(e, ant)}` : `Combinado: ${e.reps}`}</p>`)}</div>`
       : `<p class="frase"><b>Exercício completo.</b> Toque em uma série se quiser corrigir.</p><button class="contorno" data-a="mais">Fazer mais uma série</button>`}
     </section>`,
     rodape: ha ? `<button class="grande" data-a="concluir">Concluir série ${n + 1}</button>` : resta === undefined ? '<button class="grande" data-a="resumo">Terminar treino</button>' : `<button class="grande" data-a="pular" data-v="${resta}">Ir para ${minuscula(l[resta].nome)}</button>` };
@@ -84,7 +85,7 @@ function descanso() {
     <section class="pausa"><p class="relogio" id="relogio" role="timer">${relogio(seg)}</p>
       <div class="trilho"><i id="trilho" style="transform:scaleX(${lim(seg / T.total, 0, 1)})"></i></div>
       <div class="dupla"><button class="contorno" data-a="tempo" data-v="-15">−15 s</button><button class="contorno" data-a="tempo" data-v="15">+15 s</button></div>
-      <div class="proxima">${window.CORPO.recorte(e.mus, e.mus2)}<p>A seguir<b>${e.nome}</b>Série ${n + 1} de ${alvo(e)}${e.tipo === 'corpo' ? '' : `, ${fmt(cargaDe(e))} kg`}</p></div></section>`,
+      <div class="proxima">${window.CORPO.recorte(e.mus, e.mus2)}<p>A seguir<b>${e.nome}</b>Série ${n + 1} de ${alvo(e)}${e.tipo === 'corpo' ? '' : cargaDe(e) ? `, ${fmt(cargaDe(e))} kg` : ''}</p></div></section>`,
     rodape: '<button class="grande" data-a="pularDescanso">Pular descanso</button>' };
 }
 
@@ -102,7 +103,7 @@ MU.passo = d => {
 acoes.passo = v => MU.passo(+v);
 // arrastar para o lado troca de aba. null é a ponta; no resumo também não sai, porque ele ainda não foi salvo
 MU.vizinha = d => {
-  const a = topo(), outra = MU.ABAS[MU.ABAS.indexOf(a) + d]; if (!outra || a === 'hoje' && S.treino?.fase === 'fim') return null;
+  const a = topo(), l = MU.abas(), outra = l[l.indexOf(a) + d]; if (!outra || a === 'hoje' && S.treino?.fase === 'fim') return null;
   const olhava = vendo;
   return { vai() { S.pilha = [outra]; vendo = null; }, volta() {
     S.pilha = [a]; if (S.treino?.fase === 'serie') { if (olhava != null) S.treino.i = olhava; } else vendo = olhava; // o descanso pode ter acabado durante o arrasto
@@ -129,7 +130,7 @@ function fim() {
   const vazio = !t.etapas && !c.series;
   return { fase: 'fim', semAbas: true, azul: true, html: `
     <section class="heroi fim"><p>${vazio ? 'Nenhuma série marcada' : faltam || (t.etapas && T.min < t.etapas.reduce((n, x) => n + x[1], 0)) ? 'Treino encerrado' : 'Treino completo'}</p><h1 tabindex="-1">${t.nome}</h1>${window.CORPO.inteiro(MU.musculosDe(t))}</section>
-    <section class="bloco">${vazio ? '<p class="fraco">Marque pelo menos uma série para salvar este treino.</p>' : MU.numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], [T.min, T.min === 1 ? 'minuto' : 'minutos']])}
+    <section class="bloco">${vazio ? '<p class="fraco">Marque pelo menos uma série para salvar este treino.</p>' : MU.numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, c.reps === 1 ? 'repetição' : 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], [T.min, T.min === 1 ? 'minuto' : 'minutos']])}
       ${faltam && !vazio ? `<p class="frase">Você fez ${feitos} de ${quantos(l.length, 'exercício', 'exercícios')}. ${faltam === 1 ? 'Faltou 1 série' : `Faltaram ${faltam} séries`}.</p>` : ''}
       ${vazio ? '' : `<div class="humor"><h2>Como foi?</h2><div class="opcoes" role="group" aria-label="Como foi o treino">${HUMOR.map(h => `<button data-a="humor" data-v="${h}" aria-pressed="${T.humor === h}">${h}</button>`).join('')}</div></div>`}
       ${vazio || faltam || t.etapas ? `<button class="contorno" data-a="retomar">Voltar para o treino</button>` : ''}
@@ -145,10 +146,10 @@ acoes.descartar = () => abrir('Descartar este treino?', '<p>O que você marcou n
 // ---------- série
 const atual = () => itens()[naTela()];
 function porCarga(v) { const e = atual(), kg = lim(Math.round(v * 100) / 100, 0, 500); S.treino.carga[e.id] = kg; $('kg').value = fmt(kg); $('dica').textContent = dica(e, kg); MU.palco.carga(kg); MU.guardar(); }
-function porReps(v) { const e = atual(), r = lim(Math.round(v), 1, 100); S.treino.reps[e.id] = r; $('reps').value = r; MU.guardar(); }
+function porReps(v) { const e = atual(), r = lim(Math.round(v), 1, unDe(e).max); S.treino.reps[e.id] = r; $('reps').value = r; MU.guardar(); }
 const lerCampo = el => { const v = parseFloat(el.value.replace(',', '.')); return Number.isFinite(v) ? v : null; };
 acoes.kg = v => { const e = atual(), kg = cargaDe(e); porCarga(kg + v * e.passo); };
-acoes.reps = v => porReps(repsDe(atual()) + +v);
+acoes.reps = v => { const e = atual(); porReps(repsDe(e) + v * unDe(e).passo); };
 mudou.kg = el => porCarga(lerCampo(el) ?? cargaDe(atual()));
 mudou.reps = el => porReps(lerCampo(el) ?? repsDe(atual()));
 acoes.concluir = () => {
@@ -164,15 +165,15 @@ acoes.tempo = v => { const T = S.treino; T.ate = Math.max(Date.now(), T.ate + v 
 acoes.como = () => { const e = S.treino ? atual() : itensDe(MU.hoje().t)[vendo ?? 0]; abrir(e.nome, `${MU.musculos(e)}<ol class="passos">${e.passos.map(p => `<li>${p}</li>`).join('')}</ol><div class="erro"><b>Erro comum: ${minuscula(e.erro)}</b>${e.correcao}</div><p class="nota">Se sentir dor, pare e fale com seu personal.</p>`); };
 acoes.corrigir = i => {
   const e = atual(), s = feitas(e)[i];
-  abrir(`Série ${+i + 1}`, `<p class="fraco">${e.nome}</p><div class="dois">${e.tipo === 'corpo' ? '' : `<label class="campo">Carga, em kg<input id="c-kg" inputmode="decimal" autocomplete="off" value="${fmt(s[0])}"></label>`}<label class="campo">Repetições<input id="c-r" inputmode="numeric" autocomplete="off" value="${s[1]}"></label></div><button class="grande" data-f="ok">Salvar</button><button class="link perigo so" data-f="tirar">Apagar esta série</button>`, {
-    ok() { feitas(e)[i] = [e.tipo === 'corpo' ? 0 : numero('c-kg', 0, 500, .25) ?? s[0], numero('c-r', 1, 100) ?? s[1]]; fechar(); desenhar(); avisar('Série corrigida'); },
+  abrir(`Série ${+i + 1}`, `<p class="fraco">${e.nome}</p><div class="dois">${e.tipo === 'corpo' ? '' : `<label class="campo">Carga, em kg<input id="c-kg" inputmode="decimal" autocomplete="off" value="${fmt(s[0])}"></label>`}<label class="campo">${maiuscula(unDe(e).mais)}<input id="c-r" inputmode="numeric" autocomplete="off" value="${s[1]}"></label></div><button class="grande" data-f="ok">Salvar</button><button class="link perigo so" data-f="tirar">Apagar esta série</button>`, {
+    ok() { feitas(e)[i] = [e.tipo === 'corpo' ? 0 : numero('c-kg', 0, 500, .25) ?? s[0], numero('c-r', 1, unDe(e).max) ?? s[1]]; fechar(); desenhar(); avisar('Série corrigida'); },
     tirar() { S.treino.feitas[e.id] = feitas(e).filter((_, k) => k !== +i); if (S.treino.extra[e.id]) S.treino.extra[e.id]--; fechar(); desenhar(); avisar('Série apagada'); }
   });
 };
 acoes.lista = () => {
   const T = S.treino, t = T ? treinoDe(T.id) : MU.hoje().t, l = itensDe(t), i = T ? naTela() : vendo ?? 0;
   const estado = (e, k) => T && !falta(e) ? `<span class="ok">${ic('visto')}Feito</span>` : k === i ? '<span class="selo">Aqui</span>' : ic('seta');
-  abrir(t.nome, `<ol class="lista">${l.map((e, k) => `<li><button class="linha${k === i ? ' hoje' : ''}" data-f="vai" data-v="${k}"><span class="foto">${window.CORPO.recorte(e.mus, e.mus2)}</span><span class="txt"><b>${e.nome}</b><small>${T ? `${feitas(e).length} de ${quantos(alvo(e), 'série', 'séries')}` : `${e.series} séries de ${e.reps}`}</small></span><span class="fim">${estado(e, k)}</span></button></li>`).join('')}</ol>${T ? '<div class="base"><button class="contorno" data-f="fim">Terminar treino agora</button></div>' : ''}`, { vai: acoes.pular, fim: acoes.resumo });
+  abrir(t.nome, `<ol class="lista">${l.map((e, k) => `<li><button class="linha${k === i ? ' hoje' : ''}" data-f="vai" data-v="${k}"><span class="foto">${window.CORPO.recorte(e.mus, e.mus2)}</span><span class="txt"><b>${e.nome}</b><small>${T ? `${feitas(e).length} de ${quantos(alvo(e), 'série', 'séries')}` : seriesTxt(e)}</small></span><span class="fim">${estado(e, k)}</span></button></li>`).join('')}</ol>${T ? '<div class="base"><button class="contorno" data-f="fim">Terminar treino agora</button></div>' : ''}`, { vai: acoes.pular, fim: acoes.resumo });
 };
 
 // ---------- relógio: conta pela hora marcada, então continua certo depois de a tela apagar
@@ -208,7 +209,7 @@ MU.andamento = () => {
 const medida = new ResizeObserver(() => { app.style.setProperty('--abas', `${$('pe').offsetHeight}px`); app.style.setProperty('--pe', `${$('pe').offsetHeight + $('rodape').offsetHeight}px`); }); medida.observe($('pe')); medida.observe($('rodape'));
 document.querySelectorAll('#abas button').forEach(b => { b.insertAdjacentHTML('afterbegin', ic(b.dataset.v)); });
 function comecar(dados) {
-  if (MU.valido(dados)) MU.trocarTudo(dados); else { const d = MU.ler(); if (MU.valido(d)) { MU.trocarTudo(d); S.pilha = ['inicio']; } } // abre sempre no Início
+  if (MU.valido(dados)) MU.trocarTudo(dados); else { const d = MU.ler(); if (MU.valido(d)) { MU.trocarTudo(d); S.pilha = [MU.casa()]; } } // abre sempre na primeira aba
   MU.tema(); desenhar();
 }
 const quente = window.claude?.hot; quente?.snapshot?.(() => S);

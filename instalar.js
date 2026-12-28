@@ -11,7 +11,7 @@
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { mexeu = true; }, { capture: true, once: true });
   const livre = () => {
     const S = window.MU?.S; if (!mexeu || !S) return true; // acabou de abrir: tudo está guardado, recarregar não perde nada
-    return !S.treino && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea') && (document.hidden || ['inicio', 'entrar'].includes(S.pilha[S.pilha.length - 1]));
+    return !S.treino && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea') && (document.hidden || ['inicio', 'comeco', 'entrar', 'alunos'].includes(S.pilha[S.pilha.length - 1]));
   };
   const quandoDer = f => livre() ? f() : setTimeout(quandoDer, 2000, f);
   const pronta = w => { if (w?.state === 'installed' && sw.controller) quandoDer(() => w.postMessage('trocar')); };

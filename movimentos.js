@@ -8,6 +8,9 @@ const PE = l => { const p = D.pts.pe; return [p[0]*(l === 'E' ? 1 : -1), p[1], p
 const lado = (l, v) => [v[0]*(l === 'E' ? 1 : -1), v[1], v[2]];
 const cada = f => { for (const l of L2) f(l); };
 const plantado = (P, polo = [.26, -1, 0]) => { cada(l => P.perna(l, PE(l), polo)); return P; };
+// aproxima o corpo quando a perna não alcança 'alvo'; com 'reta', deixa a perna sempre esticada
+const LP = Math.hypot(...su(D.pts.joelho, D.pts.coxa))+Math.hypot(...su(D.pts.pe, D.pts.joelho))-.12;
+const assenta = (P, alvo, reta, l = 'E') => { for (let i = 0; i < 3; i++) { const h = P.junta('coxa'+l), d = [0, alvo[1]-h[1], alvo[2]-h[2]], x = alvo[0]-h[0], c = Math.hypot(d[1], d[2]), m = Math.sqrt(LP*LP-x*x); if (c > m || reta) P.raiz = so(P.raiz, ve(d, (c-m)/c)); } return P; };
 // pés no chão em outro lugar: x e y do tornozelo
 const pes = (P, x, y, polo, pe) => cada(l => { P.G['pe'+l] = pe ? X(pe) : X(0); P.perna(l, lado(l, [x, y, 8.5]), polo); });
 const meio = p => ve(so(p.E.c, p.D.c), .5);
@@ -119,8 +122,8 @@ MOV.pernas = { monta: colchao(-78, 90), ciclo: ciclo('sobe', 'desce', 1.4, .3, 2
   pose(t, e = 0) { const a = mi(6, 88, t), q = e*(1-.75*t), P = new Pose().corpo(-90, { pesc: -6, cab: -5, em: [0, 0, 15] }); P.G.quadril = X(-90+16*q-7*t*(1-e)); P.G.coluna = X(-90-10*q); P.G.peito = X(-90-14*q); if (q) { P.G.pescoco = X(-92); P.G.cabeca = X(-97); P.raiz[2] += 6.5*q; } cada(l => { P.G['pe'+l] = X(-90-a+18); const h = P.junta('coxa'+l); P.perna(l, so(h, [(l === 'E' ? -2 : 2), -78*cos(a), 78*sen(a)]), [.1, sen(a), cos(a)]); P.mao(l, [23.5, -7, 5.2], [1, .1, .1], DESCE, [-1, -.12, 0], { punho: false, clav: -4 }).dedos(l, .12, .3); }); return P; } };
 
 MOV.flexao = { ciclo: cicloDesce('empurra', 'desce'), giro: 46, cima: 13, marca: 'quadril',
-  pose(t, e = 0) { const zo = mi(19.5, 55, t), th = Math.asin((zo-13)/131)/rad, a = 90-th, q = e*(.55+.45*t), P = new Pose().corpo(a, { curva: 0, pesc: -10, cab: -10 }); P.G.quadril = X(a-9*q); P.G.coluna = X(a-20*q); P.G.peito = X(a-15*q); P.por('bracoE', [null, -62, zo]); const pt = 71;
-    cada(l => { const B = lado(l, D.junta[D.ossos.indexOf('pontaE')]), s = l === 'E' ? 1 : -1; P.G['pe'+l] = X(pt); P.G['ponta'+l] = X(0); const T0 = [11*s, 71, 3], an = so(T0, mv(X(pt), su(PE(l), B))); P.perna(l, an, [.05, 0, -1]); P.mao(l, [29, -64, 5.4], [1, 1.1, .25], DESCE, [-1, -.12, 0], { punho: true, frente: mi(-5, 8, t) }).dedos(l, .06, .25); }); return P; } };
+  pose(t, e = 0) { const zo = mi(19.5, 55, t), th = Math.asin((zo-13)/131)/rad, a = 90-th, q = e*(.55+.45*t), P = new Pose().corpo(a, { curva: 0, pesc: -10, cab: -10 }); P.G.quadril = X(a-9*q); P.G.coluna = X(a-20*q); P.G.peito = X(a-15*q); P.por('bracoE', [null, -62, zo]); const pt = 71; assenta(P, so([11, 63, 3], mv(X(pt), su(PE('E'), D.junta[D.ossos.indexOf('pontaE')]))), 1);
+    cada(l => { const B = lado(l, D.junta[D.ossos.indexOf('pontaE')]), s = l === 'E' ? 1 : -1; P.G['pe'+l] = X(pt); P.G['ponta'+l] = X(0); const T0 = [11*s, 63, 3], an = so(T0, mv(X(pt), su(PE(l), B))); P.perna(l, an, [.05, 0, -1]); P.mao(l, [29, -64, 5.4], [1, 1.1, .25], DESCE, [-1, -.12, 0], { punho: true, frente: mi(-5, 8, t) }).dedos(l, .06, .25); }); return P; } };
 
 MOV.ponte = { monta: colchao(-68, 78), ciclo: ciclo('sobe', 'desce', 1.1, .5, 1.6), giro: 48, cima: 12, marca: 'coluna',
   pose(t, e = 0) { const th = 27*t, P = new Pose().corpo(-90-th, { pesc: th-6, cab: -4 }); P.G.quadril = X(-90-th+3*t+12*e*t); P.G.coluna = X(-90-th-10*e*t); P.G.peito = X(-90-th*.88-18*e*t); P.G.pescoco = X(-94); P.G.cabeca = X(-97); P.por('pescoco', [null, 49, mi(16, 17, t)]); cada(l => { P.perna(l, lado(l, [15, -45, 11.5]), [.15, -.3, 1]); P.mao(l, [33, 5, 5.4], [1, .2, .3], DESCE, DENTRO, { clav: -4 }).dedos(l, .1, .25); }); return P; } };
@@ -132,4 +135,6 @@ MOV.caminhada = { gira: 1, ciclo: [[1.25, 0, 1, '']], giro: 50, cima: 9, cabe: [
     cada(l => { const u = f(l), s = l === 'E' ? 1 : -1; let y, h, a; if (u < .6) { const k = u/.6; y = mi(-27, 31, k); h = 0; a = 9+(k < .15 ? -16*(1-k/.15) : 0)+36*suave(k, .62, 1); } else { const k = (u-.6)/.4; y = mi(31, -27, k*k*(3-2*k)); h = 9*Math.sin(Math.PI*k)*(1-.35*k); a = 9+mi(36, -16, suave(k, 0, .85)); }
       const B = D.junta[D.ossos.indexOf('pontaE')], pt = a > 9 ? so([0, y-11, solo(y-11)+2.6+h], mv(X(a), [0, D.pts.pe[1]-B[1], D.pts.pe[2]-B[2]])) : [0, y, solo(y)+8.5+h+(9-a)*.12]; P.G['pe'+l] = X(a); P.G['ponta'+l] = X(Math.min(a, 9)); P.perna(l, [10*s, pt[1], pt[2]], [.12, -1, 0]);
       const b = 24*Math.cos(2*Math.PI*u); P.braco(l, [.16, sen(b-4)*-1, -cos(b)], [.02, -sen(b+58)*1, -cos(b+58)], DENTRO, [0, -cos(b+58), sen(b+58)]).dedos(l, .6, .7); }); return P; } };
+// o que os outros arquivos de movimentos usam
+window.Boneco.ajuda = { rad, sen, cos, mi, PE, L2, DENTRO, FORA, FRENTE, TRAS, SOBE, DESCE, lado, cada, plantado, assenta, pes, meio, RESP, ciclo, cicloDesce, deitado, naCosta, agacha, colchao, TRILHO };
 })();

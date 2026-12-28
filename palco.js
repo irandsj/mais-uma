@@ -2,7 +2,7 @@
 MU.palco = (() => {
   const { $, S, EX, ic, minuscula, nomes } = MU, caixa = $('palco'), tela3d = $('boneco'), mapa = $('mapa'), marca = $('marca');
   let fig, atual = null, chave = '', kgAtual = -1, errando = false, tocando = !MU.calmo.matches, legenda = '', escrito = '';
-  const FRENTE = .36, NA_FIGURA = { abdomen: ['abdomen', 'obliquo'] }, ATRAS = ['costas', 'triceps', 'lombar', 'gluteo', 'posterior', 'trapezio', 'panturrilha'], PERNAS = ['quadriceps', 'posterior', 'gluteo', 'panturrilha'];
+  const FRENTE = .36, NA_FIGURA = { abdomen: ['abdomen', 'obliquo'] }, ATRAS = ['costas', 'triceps', 'lombar', 'gluteo', 'posterior', 'trapezio', 'panturrilha'], PERNAS = ['quadriceps', 'adutores', 'posterior', 'gluteo', 'panturrilha'];
 
   function criar() {
     if (fig !== undefined) return;
