@@ -15,6 +15,18 @@ MU.zap = (classe, miolo, rotulo = '') => {
   if (p.exemplo) return `<button class="${classe}" data-a="zapExemplo"${nome}>${miolo}</button>`;
   return zapVale(n) ? `<a class="${classe}" href="https://wa.me/${n.length <= 11 ? '55' : ''}${n}" target="_blank" rel="noopener"${nome}>${miolo}</a>` : '';
 };
+// o convite que o personal manda: o endereço do aplicativo, já com a senha. Ela vai depois do #, parte que o navegador não envia para nenhum servidor
+const SITE = 'https://irandsj.github.io/mais-uma/', comEspaco = v => v.replace(/^(\d{4})(?=\d{4}$)/, '$1 ');
+MU.linkConvite = a => {
+  if (a.exemplo || !MU.nuvem.tem(a)) return '';
+  const nome = a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um emoji cortado no meio não cabe num endereço
+  return `https://wa.me/?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu acesso ao Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}#senha=${a.senha}\n\nSe ele pedir a senha, é ${comEspaco(a.senha)}.`)}`;
+};
+MU.convite = (a, classe) => {
+  const miolo = `${ic('zap')}Convidar pelo WhatsApp`, link = MU.linkConvite(a);
+  return link ? `<a class="${classe}" id="a-convite" href="${link}" target="_blank" rel="noopener">${miolo}</a>` : `<button class="${classe}" id="a-convite" data-a="conviteExemplo"${a.exemplo ? '' : ' disabled'}>${miolo}</button>`;
+};
+acoes.conviteExemplo = () => avisar('Aqui abre o WhatsApp com o convite pronto');
 acoes.zapExemplo = () => avisar('Aqui abre a conversa com o seu personal');
 paginas.personal = () => {
   const p = S.personal, ate = S.ficha.ate && new Date(`${S.ficha.ate}T12:00`);
@@ -37,40 +49,58 @@ paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entr
   ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b><small>Leva menos de um minuto</small></span>${ic('seta')}</button>` : ''}</section>` });
 acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.nuvem?.outro) return MU.ir('trazer'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
 const guardarSempre = () => { try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ } };
-const comoPersonal = () => { S.papel = 'personal'; S.personal = null; MU.aba('alunos'); guardarSempre(); };
+const comoPersonal = () => { S.papel = 'personal'; S.personal = null; S.convite = ''; MU.aba('alunos'); guardarSempre(); };
 
 // ---------- entrada do aluno
 paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
-  <h1 tabindex="-1">Entre com a senha do seu personal</h1>
-  <label class="campo">Senha<input id="senha" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
+  <h1 tabindex="-1">${S.convite ? 'Seu convite chegou' : 'Entre com a senha do seu personal'}</h1>${S.convite ? '<p>A senha que o seu personal mandou já está preenchida.</p>' : ''}
+  <label class="campo">Senha<input id="senha" value="${comEspaco(esc(S.convite))}" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
   <p id="senha-erro" class="recado" role="alert"></p>
   <button class="grande claro" data-a="entrar">Entrar</button>
-  <p>Não tem senha? Peça ao seu personal. Os treinos, o peso e as medidas que você anotar ficam guardados com ela, e ele acompanha.</p>
-  ${MU.alunoDe('exemplo') ? '<p class="teste">Só para conhecer? A senha <b>1234</b> abre um aluno de exemplo.</p>' : ''}</section>`,
+  ${S.convite && noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Quer o ícone na tela do iPhone?</b><small>Instale antes e entre por ele com esta senha</small></span>${ic('seta')}</button>` : ''}
+  <p>${S.convite ? '' : 'Não tem senha? Peça ao seu personal. '}Os treinos, o peso e as medidas que você anotar ficam guardados com ${S.convite ? 'a sua senha, e o seu personal' : 'ela, e ele'} acompanha.</p>
+  ${MU.alunoDe('exemplo') && !S.convite ? '<p class="teste">Só para conhecer? A senha <b>1234</b> abre um aluno de exemplo.</p>' : ''}</section>`,
   depois() { $('senha').addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.entrar(); }); } });
 let entrando = false;
 const naoEntrou = r => r.erro === 'senha' || r.erro === 'formato' ? 'Essa senha não existe. Confira com o seu personal.'
   : r.erro === 'espere' ? `Muitas tentativas. Espere ${quantos(r.minutos || 10, 'minuto', 'minutos')} e tente de novo.`
   : navigator.onLine === false ? 'Sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.' : 'Não deu para conferir a senha agora. Tente de novo daqui a pouco.';
+const entra = (id, a, senha, recebida = null) => {
+  const antes = S.aluno, primeira = antes !== id && !S.guardados[id];
+  if (recebida) recebida.senha = senha; S.convite = ''; S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre();
+  if (recebida) MU.registros.entrou(recebida.chave); else MU.registros.agora(); // traz o que já estava guardado no servidor
+  if (recebida && primeira && MU.registros.outras().includes(antes)) MU.registros.perguntar(antes);
+};
 acoes.entrar = async () => {
   if (entrando) return;
   const c = $('senha'), v = c.value.replace(/[\s.-]/g, '').toLowerCase();
   const erro = t => { $('senha-erro').textContent = t; c.setAttribute('aria-invalid', 'true'); setTimeout(() => { c.focus(); c.select(); }); };
-  const dentro = (id, a, recebida = null) => {
-    const antes = S.aluno, primeira = antes !== id && !S.guardados[id];
-    c.blur(); S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre();
-    if (recebida) MU.registros.entrou(recebida.chave); else MU.registros.agora(); // traz o que já estava guardado no servidor
-    if (recebida && primeira && MU.registros.outras().includes(antes)) MU.registros.perguntar(antes);
-  };
   if (!v) return erro('Digite a senha para entrar.');
-  const a = S.alunos.find(x => x.senha === v); if (a) return dentro(a.id, a); // o aluno de exemplo, ou o personal vendo a ficha no próprio celular
+  const a = S.alunos.find(x => x.senha === v); if (a) { c.blur(); return entra(a.id, a, v); } // o aluno de exemplo, ou o personal vendo a ficha no próprio celular
   if (!/^\d{8}$/.test(v)) return erro('A senha tem 8 números. Confira com o seu personal.');
   const b = MU.tela.querySelector('[data-a="entrar"]'); entrando = b.disabled = true; b.textContent = 'Entrando…'; $('senha-erro').textContent = '';
   const r = await MU.nuvem.entrar(v); entrando = false;
   if (!c.isConnected) return; // voltou para o começo enquanto esperava
-  if (r.erro) { b.disabled = false; b.textContent = 'Entrar'; return erro(naoEntrou(r)); }
-  dentro(r.recebida.id, r.recebida.aluno, r.recebida);
+  if (r.erro) { b.disabled = false; b.textContent = 'Entrar'; if (r.erro === 'senha') { S.convite = ''; MU.guardar(); } return erro(naoEntrou(r)); }
+  c.blur(); entra(r.recebida.id, r.recebida.aluno, v, r.recebida);
 };
+
+// ---------- chegou pelo link do convite
+function abrirConvite() {
+  const v = /^#senha=(\d{8})$/.exec(location.hash)?.[1]; if (v) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* o endereço fica como está */ }
+  if (!MU.dentro()) { if (v) S.convite = v; if (S.convite && !entrando && !['cadastro', 'trazer'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
+  S.convite = ''; if (!v) return;
+  const local = S.alunos.find(x => x.senha === v), dele = S.papel === 'personal';
+  if (!dele && (S.recebida ? S.recebida.senha === v : local?.id === S.aluno)) return; // já está nesta ficha: o link só abriu o aplicativo
+  abrir(dele ? 'Ver como aluno?' : 'Entrar com este convite?', `<p>${dele ? 'Este convite é para um aluno, e neste celular você está como personal. Dá para entrar e ver o que ele vê. Seu cadastro continua guardado.' : 'Este celular já está com uma ficha aberta. Se o convite for de outra, ela entra no lugar. Os treinos que você já fez continuam guardados.'}</p><p id="cv-erro" class="recado" role="alert"></p><div class="dupla"><button class="contorno" data-f="fechar">Agora não</button><button class="grande" data-f="sim">Entrar</button></div>`, { async sim(_, b) {
+    if (local) { fechar(); return entra(local.id, local, v); }
+    if (entrando) return; entrando = b.disabled = true; b.textContent = 'Entrando…'; $('cv-erro').textContent = '';
+    const r = await MU.nuvem.entrar(v); entrando = false; if (!b.isConnected || !MU.folha.open) return; // desistiu enquanto esperava
+    if (r.erro) { b.disabled = false; b.textContent = 'Entrar'; $('cv-erro').textContent = naoEntrou(r); return; }
+    fechar(); entra(r.recebida.id, r.recebida.aluno, v, r.recebida);
+  } });
+}
+MU.abrirConvite = abrirConvite; addEventListener('hashchange', abrirConvite);
 
 // ---------- cadastro do personal: o que o aluno vê no topo do aplicativo dele
 let rascunho = { nome: '', zap: '', foto: '' };
@@ -147,5 +177,6 @@ acoes.sair = () => {
   const p = S.papel === 'personal';
   abrir('Sair do aplicativo?', `<p>${p ? 'Seu cadastro, seus alunos e as fichas continuam guardados neste aparelho.' : 'Para entrar de novo você vai precisar da senha do seu personal. Seus treinos continuam guardados.'}</p><div class="dupla"><button class="contorno" data-f="fechar">Ficar</button><button class="contorno perigo" data-f="sim">Sair</button></div>`, { sim() { S.papel = null; S.personal = null; S.recebida = null; fechar(); MU.aba('comeco'); } });
 };
-acoes.instalar = () => abrir('Instalar no iPhone', `<ol class="passos"><li>Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista e toque em Adicionar à Tela de Início.</li><li>Se aparecer Abrir como app da web, deixe ligado. Toque em Adicionar.</li><li>Abra o Mais Uma pelo ícone novo e entre por ele.</li></ol><button class="grande" data-f="fechar">Entendi</button>`);
+const minha = () => S.convite || S.recebida?.senha || '';
+acoes.instalar = () => abrir('Instalar no iPhone', `<ol class="passos"><li>Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista e toque em Adicionar à Tela de Início.</li><li>Se aparecer Abrir como app da web, deixe ligado. Toque em Adicionar.</li><li><span>Abra o Mais Uma pelo ícone novo e entre por ele${minha() ? ` com a senha <b class="num">${comEspaco(minha())}</b>` : ''}.</span></li></ol><button class="grande" data-f="fechar">Entendi</button>`);
 }

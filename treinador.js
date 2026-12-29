@@ -48,7 +48,7 @@ paginas.aluno = id => {
   const a = alunoDe(id); if (!a) return null;
   return { titulo: esc(a.nome), depois: MU.acompanhar.olhar, html: `
     <section class="bloco"><div class="senha"><span class="txt"><small>Senha do aluno</small><b class="num${MU.nuvem.tem(a) ? '' : ' falta'}" id="a-senha" data-id="${a.id}">${MU.nuvem.senhaTxt(a)}</b></span><button class="contorno" id="a-copiar"${MU.nuvem.tem(a) ? '' : ' disabled'} data-a="copiarSenha" data-v="${a.id}">${ic('copiar')}Copiar</button></div>
-      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${temExercicio(a) ? MU.acompanhar.entrada(a) : ''}</section>
+      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${MU.convite(a, temExercicio(a) && !MU.acompanhar.treinou(a.id) ? 'grande' : 'contorno')}${temExercicio(a) ? MU.acompanhar.entrada(a) : ''}</section>
     <section class="bloco"><h2>Ficha de treino</h2>${listaTreinos(a, 'Ainda não tem treino. Crie o primeiro e marque os exercícios que o aluno vai fazer.')}
       ${S.fichas.some(temExercicio) ? `<button class="contorno" data-a="usarPronta" data-v="${a.id}">Usar uma ficha pronta</button>` : ''}${temExercicio(a) ? `<button class="link so" data-a="salvarPronta" data-v="${a.id}">Salvar como ficha pronta</button>` : ''}</section>
     <section class="bloco"><label class="campo">A ficha vale até<input type="date" data-c="validade" name="${a.id}" value="${a.ate}"></label>
@@ -64,7 +64,7 @@ acoes.copiarSenha = async id => avisar(await copiar(alunoDe(id).senha) ? 'Senha 
 mudou.validade = c => { const a = alunoDe(c.name); if (!c.validity.valid) return; a.ate = c.value; avisar(c.value ? 'Validade atualizada' : 'Ficha sem data para vencer'); };
 mudou.nomeAluno = c => {
   const a = alunoDe(c.name), v = c.value.trim(); if (!v) { c.value = a.nome; return avisar('O aluno precisa de um nome'); }
-  a.nome = v; const h = tela.querySelector('.barra h1'); if (h) h.textContent = v; avisar('Nome atualizado');
+  a.nome = v; const h = tela.querySelector('.barra h1'); if (h) h.textContent = v; MU.nuvem.mostrar(); avisar('Nome atualizado');
 };
 acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> (treinos feitos, peso e medidas) somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
   if (!alunoDe(id).exemplo) MU.nuvem.tirou(id); MU.acompanhar.esquece(id);

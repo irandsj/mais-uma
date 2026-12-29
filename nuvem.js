@@ -107,6 +107,7 @@ function mostrar() {
   if ($('c-codigo')) { const c = codigoTxt(), e = copiaTxt(), ja = !!S.nuvem?.codigo; if ($('c-codigo').textContent !== c) $('c-codigo').textContent = c; $('c-codigo').classList.toggle('falta', !ja); $('c-copiar').disabled = !ja; if ($('c-estado').textContent !== e) $('c-estado').textContent = e; }
   const s = $('a-senha'), a = s && alunoDe(s.dataset.id); if (!a) return;
   const t = senhaTxt(a), e = estadoTxt(a); if (s.textContent !== t) s.textContent = t; s.classList.toggle('falta', !tem(a)); $('a-copiar').disabled = !tem(a);
+  const z = $('a-convite'); if (z && !a.exemplo && (z.getAttribute('href') || '') !== MU.linkConvite(a)) z.outerHTML = MU.convite(a, z.className);
   if ($('a-estado').textContent !== e) $('a-estado').textContent = e;
 }
 
@@ -139,7 +140,7 @@ function saiu() {
 const acorda = () => { if (S.papel === 'aluno') olhar(); logo(0); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acorda(); });
 addEventListener('online', () => { espera = 15000; olhei = 0; acorda(); }); addEventListener('offline', mostrar);
-MU.nuvem = { pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, ligar() { olhar(true); logo(300); },
+MU.nuvem = { pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
   // excluir um aluno, uma ficha pronta ou apagar tudo vale também para a cópia do servidor
   tirou(id) { if (S.nuvem) S.nuvem.apagar.push(id); for (const k in recusado) delete recusado[k]; }, fins: () => [...(S.fins || []), ...(S.nuvem?.chave ? [S.nuvem.chave] : [])] };
 }
