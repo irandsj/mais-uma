@@ -75,7 +75,7 @@ paginas.treinos = () => {
 };
 paginas.extras = () => ({ titulo: 'Treinos extras', html: `<section class="bloco"><p class="fraco">Para um dia sem academia ou para somar na semana.</p><ul class="lista">${porTipo('extra').map(t => linha(`treino:${t.id}`, foto(musculosDe(t)), t.nome, resumoDe(t))).join('')}</ul></section>` });
 // o aluno só vê o que o personal marcou; a lista completa fica em treinador.js
-paginas.exercicios = () => { const meus = Object.entries(EX).filter(([id]) => TR.some(t => t.itens?.some(i => i[0] === id))); return { titulo: 'Exercícios da ficha', html: window.GRUPOS.map(g => [g.nome, meus.filter(([id]) => g.ids.includes(id))]).filter(([, l]) => l.length).map(([nome, l]) => `<section class="bloco"><h2>${nome}</h2><ul class="lista">${l.map(([id, e]) => linha(`exercicio:${id}`, foto(e.mus, e.mus2), e.nome, e.mus2.length ? `Ajudam: ${minuscula(nomes(e.mus2))}` : '')).join('')}</ul></section>`).join('') || vazio('halter', 'Nenhum exercício ainda', 'Os exercícios que seu personal marcar aparecem aqui.') }; };
+paginas.exercicios = () => { const meus = window.GRUPOS.flatMap(g => g.ids).filter(id => TR.some(t => t.itens?.some(i => i[0] === id))); return { titulo: 'Exercícios da ficha', html: MU.porMusculo(meus).map(([m, l]) => `<section class="bloco"><h2>${MU.nomeRegiao(m)}</h2><ul class="lista">${l.map(id => [id, EX[id]]).map(([id, e]) => linha(`exercicio:${id}`, foto(e.mus, e.mus2), e.nome, e.mus2.length ? `Ajudam: ${minuscula(nomes(e.mus2))}` : '')).join('')}</ul></section>`).join('') || vazio('halter', 'Nenhum exercício ainda', 'Os exercícios que seu personal marcar aparecem aqui.') }; };
 const opcoes = (acao, l, v, rotulo = '') => `<div class="opcoes" role="group"${rotulo ? ` aria-labelledby="${rotulo}"` : ''}>${l.map(([id, n]) => `<button data-a="${acao}" data-v="${id}" aria-pressed="${id === v}">${n}</button>`).join('')}</div>`;
 
 // ---------- um treino
@@ -84,7 +84,7 @@ paginas.treino = id => {
   const l = vezes(id), mus = musculosDe(t), aqui = S.treino?.id === id;
   const corpo = t.etapas
     ? `<h2>Como vai ser</h2><ol class="lista">${t.etapas.map(([n, m]) => `<li><div class="linha"><span class="txt"><b>${n}</b></span><span class="fim num">${m} min</span></div></li>`).join('')}</ol>`
-    : `<h2>Exercícios</h2><ol class="lista">${itensDe(t).map(e => linha(`exercicio:${e.id}`, foto(e.mus, e.mus2), e.nome, seriesTxt(e), `<span class="num">${cargaTxt(e, anterior(e.id)?.[0] ?? e.combinado)}</span>${seta}`)).join('')}</ol>`;
+    : `<h2>Exercícios</h2><ol class="lista">${MU.porJunto(itensDe(t), e => linha(`exercicio:${e.id}`, foto(e.mus, e.mus2), e.nome, seriesTxt(e), `<span class="num">${cargaTxt(e, anterior(e.id)?.[0] ?? e.combinado)}</span>${seta}`), g => `<p class="rotulo"><b>Alternados</b> Faça os ${g.length} em seguida e descanse só no fim.</p>`)}</ol>`;
   return { titulo: '', html: `
     <section class="bloco capa"><div><h1 class="nome" tabindex="-1">${t.nome}</h1><p class="fraco">${resumoDe(t)}</p>${t.etapas ? '<p class="fraco">Pernas e fôlego</p>' : nomes(mus).toLowerCase() === t.nome.toLowerCase() ? '' : `<p class="fraco">${nomes(mus)}</p>`}</div>${window.CORPO.inteiro(mus)}</section>
     <section class="bloco">${corpo}</section>
@@ -220,7 +220,7 @@ paginas.perfil = () => {
       ${item('arquivos', 'arquivo', 'Arquivos', 'Ainda não funciona')}
     </ul></section>
     <section class="bloco"><h2>Aplicativo</h2><ul class="lista">
-      ${item('config', 'ajustes', 'Configurações', `Tema, som${MU.vibra ? ', vibração' : ''} e boneco`)}</ul><button class="contorno" data-a="sair">Sair</button><p class="nota">Mais Uma ${MU.VERSAO}, versão de teste. Tudo fica guardado só neste aparelho.</p></section>` };
+      ${item('config', 'ajustes', 'Configurações', `Tema, som${MU.vibra ? ', vibração' : ''} e boneco`)}</ul><button class="contorno" data-a="sair">Sair</button><p class="nota">Mais Uma ${MU.VERSAO}, versão de teste.</p></section>` };
 };
 paginas.arquivos = () => ({ titulo: 'Arquivos', html: vazio('arquivo', 'Nenhum arquivo', 'Aqui vai ficar o que seu personal mandar, como dieta e exames. Essa parte ainda não funciona nesta versão.') });
 
@@ -257,16 +257,16 @@ acoes.testarSom = () => { MU.ligarAudio(); MU.bip(); avisar(S.config.som || MU.v
 paginas.config = () => S.papel === 'personal' ? { titulo: 'Configurações', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>Exercícios</h2><ul class="lista">${chave('boneco', 'Boneco 3D', 'Desligado, mostra o desenho dos músculos')}</ul></section>
-  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button><p class="nota">Alunos e fichas ficam guardados só neste aparelho.</p></section>` } : ({ titulo: 'Configurações', html: `
+  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button><p class="nota">Seu cadastro e as fichas dos alunos também vão para o servidor, para a senha abrir no celular de cada um.</p></section>` } : ({ titulo: 'Configurações', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>Durante o treino</h2><ul class="lista">
     ${chave('som', 'Som', 'Toca quando o descanso acaba')}${MU.vibra ? chave('vibrar', 'Vibração', 'Vibra quando o descanso acaba') : ''}${chave('tela', 'Tela sempre acesa', 'O celular não apaga no meio do treino')}${chave('boneco', 'Boneco 3D', 'Desligado, mostra o desenho dos músculos')}</ul>
     <button class="contorno" data-a="testarSom">Testar som${MU.vibra ? ' e vibração' : ''}</button>${MU.vibra ? '' : '<p class="nota">No iPhone, tire do modo silencioso para ouvir. Ele não deixa este tipo de aplicativo vibrar.</p>'}</section>
-  <section class="bloco"><h2>Seus dados</h2>${temExemplo() ? '<button class="contorno" data-a="limparExemplos">Apagar só os exemplos</button>' : ''}<button class="contorno perigo" data-a="zerar">Apagar meus registros</button><p class="nota">Tudo fica guardado só neste aparelho.</p></section>` });
+  <section class="bloco"><h2>Seus dados</h2>${temExemplo() ? '<button class="contorno" data-a="limparExemplos">Apagar só os exemplos</button>' : ''}<button class="contorno perigo" data-a="zerar">Apagar meus registros</button><p class="nota">Seus treinos, pesos e medidas ficam guardados só neste aparelho.</p></section>` });
 const apagar = (titulo, txt, sim) => abrir(titulo, `<p>${txt} Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() { sim(); fechar(); MU.aba(MU.casa()); } });
 acoes.zerar = () => S.papel === 'personal'
-  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro saem deste celular.', () => { MU.trocarTudo({}); MU.tema(); avisar('Tudo como no começo'); })
-  : apagar('Apagar meus registros?', 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { Object.assign(S, MU.branco(MU.alunoDe(S.aluno))); MU.sincronizar(); avisar('Registros apagados'); });
+  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro somem deste celular e do servidor. As senhas dos seus alunos param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
+  : apagar('Apagar meus registros?', 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { Object.assign(S, MU.branco(MU.meuAluno())); MU.sincronizar(); avisar('Registros apagados'); });
 
 // ---------- anotar um treino que já foi feito
 acoes.esquecido = v => { // "treino" ou "treino|dia"

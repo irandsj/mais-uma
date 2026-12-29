@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.10';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.11';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -22,10 +22,21 @@ window.MU = (() => {
 
   // ---------- treinos e exercícios
   const treinoDe = id => TR.find(t => t.id === id);
-  const itensDe = t => (t.itens || []).map(([id, series, reps, descanso, kg]) => ({ ...EX[id], id, series, reps, descanso, combinado: kg }));
+  // exercícios alternados: o sexto valor do item (1) diz "junto com o de cima". Até três seguidos, com descanso só no fim da volta
+  const JUNTOS = 3, blocosDe = l => l.reduce((b, i) => { if (i[5] && b.length && b[b.length - 1].length < JUNTOS) b[b.length - 1].push(i); else b.push([i]); return b; }, []);
+  const seguidos = blocos => blocos.flatMap(b => b.map((i, k) => { i[4] ??= 0; i.length = 5; if (k) i[5] = 1; return i; }));
+  const itensDe = t => blocosDe(t.itens || []).flatMap(b => { const g = b.map(([id, series, reps, descanso, kg]) => ({ ...EX[id], id, series, reps, descanso, combinado: kg })); for (const e of g) e.junto = g; return g; });
+  // uma lista com os alternados dentro do mesmo quadro
+  const porJunto = (l, li, topo) => [...new Set(l.map(e => e.junto))].map(g => { const h = g.map(e => li(e, l.indexOf(e))).join(''); return g.length < 2 ? h : `<li class="alterna">${topo(g)}<ul class="lista">${h}</ul></li>`; }).join('');
+  const juntos = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`;
   const nomes = l => l.map(m => window.MUSCULOS[m]).reduce((t, n, i) => !i ? n : `${t}${i === l.length - 1 ? ' e ' : ', '}${minuscula(n)}`, '');
+  // a lista de exercícios separada por um músculo de cada vez, sem combinações prontas: cada exercício aparece uma vez só,
+  // no primeiro músculo dele ou, quando há uma escolha, no primeiro dos escolhidos. Cardio é um grupo à parte.
+  const PARTES = [['Tronco e braços', ['peito', 'costas', 'trapezio', 'ombro', 'biceps', 'triceps', 'antebraco', 'abdomen', 'lombar']], ['Pernas', ['quadriceps', 'posterior', 'gluteo', 'adutores', 'panturrilha']], ['Condicionamento', ['cardio']]];
+  const CARDIO = new Set(window.GRUPOS.find(g => g.nome === 'Cardio').ids), regioesDe = id => CARDIO.has(id) ? ['cardio'] : EX[id].mus, nomeRegiao = m => m === 'cardio' ? 'Cardio' : window.MUSCULOS[m];
+  const porMusculo = (ids, quais = []) => PARTES.flatMap(p => p[1]).map(m => [m, ids.filter(id => regioesDe(id).find(x => !quais.length || quais.includes(x)) === m)]).filter(([, l]) => l.length);
   const musculosDe = t => t.itens ? [...new Set(itensDe(t).flatMap(e => e.mus))] : ['quadriceps', 'panturrilha', 'gluteo'];
-  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.max(5, Math.round(itensDe(t).reduce((s, e) => s + e.series * ((e.un === 'min' ? e.reps * 60 : e.un === 'seg' ? e.reps : 45) + e.descanso) + 120, 0) / 300) * 5);
+  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.max(5, Math.round(itensDe(t).reduce((s, e) => s + e.series * ((e.un === 'min' ? e.reps * 60 : e.un === 'seg' ? e.reps : 45) + (e.junto[e.junto.length - 1] === e ? e.descanso : 10)) + 120, 0) / 300) * 5);
   const resumoDe = t => t.etapas ? `Cardio, ${minutosDe(t)} min` : `${quantos(t.itens.length, 'exercício', 'exercícios')}, uns ${minutosDe(t)} min`;
   const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   const letraDe = t => { const i = TR.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : LETRAS[i] || i + 1; }; // os treinos da ficha são A, B, C...
@@ -57,7 +68,7 @@ window.MU = (() => {
   const fimDoMesQueVem = () => iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0));
   const SEM_DIAS = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
   const novo = () => ({
-    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, // sem papel, só as telas de entrada aparecem
+    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, // sem papel, só as telas de entrada aparecem
     treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem() }], guardados: {},
     vistos: [], saude: { r: {}, data: 0 },
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
@@ -73,20 +84,22 @@ window.MU = (() => {
     if (!tinha(d.historico) && !tinha(d.pesos)) S.medidas = [];
   }
   const alunoDe = id => S.alunos.find(a => a.id === id);
+  // quem entrou com a senha de um personal de outro celular tem a ficha em "recebida"
+  const veio = () => S.recebida?.id === S.aluno ? S.recebida : null, meuAluno = () => veio()?.aluno || alunoDe(S.aluno);
   const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null });
   // outro aluno entra neste celular: guarda os registros de quem estava e traz os dele
-  function trocarAluno(id) {
+  function trocarAluno(id, a = alunoDe(id)) {
     if (S.aluno === id) return;
-    if (alunoDe(S.aluno)) S.guardados[S.aluno] = Object.fromEntries(DELE.map(k => [k, S[k]]));
-    Object.assign(S, branco(alunoDe(id)), S.guardados[id]); delete S.guardados[id]; S.aluno = id;
+    if (S.aluno) S.guardados[S.aluno] = Object.fromEntries(DELE.map(k => [k, S[k]]));
+    Object.assign(S, branco(a), S.guardados[id]); delete S.guardados[id]; S.aluno = id;
   }
   // põe em uso a ficha que o personal montou para o aluno que entrou
   const molde = t => JSON.stringify(t.itens || t.etapas);
   function sincronizar() {
-    const a = S.papel === 'aluno' && alunoDe(S.aluno); S.personal = null; if (!a) { if (S.papel === 'aluno') S.papel = null; return; }
-    S.personal = S.treinador ? { ...S.treinador } : { ...MU.PERSONAL_EXEMPLO };
+    const a = S.papel === 'aluno' && meuAluno(); S.personal = null; if (!a) { if (S.papel === 'aluno') S.papel = null; return; }
+    S.personal = veio() ? { ...veio().personal } : S.treinador ? { ...S.treinador } : { ...MU.PERSONAL_EXEMPLO };
     // os nomes escritos pelo personal entram direto no HTML das telas do aluno: já vão escapados daqui
-    TR.splice(0, TR.length, ...copia(a.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: t.itens.filter(i => EX[i[0]]) }) })).filter(t => (t.itens || t.etapas).length));
+    TR.splice(0, TR.length, ...copia(a.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: seguidos(blocosDe(t.itens).map(b => b.filter(i => EX[i[0]]))) }) })).filter(t => (t.itens || t.etapas).length));
     const dias = JSON.stringify(a.agenda); if (S.ficha.dias !== dias) S.agenda = { ...a.agenda }; S.ficha = { ate: a.ate, desde: a.desde || '', dias }; // o aluno pode mudar os dias; vale a mudança mais nova
     for (const d in S.agenda) if (!treinoDe(S.agenda[d])) S.agenda[d] = '';
     const t = S.treino && treinoDe(S.treino.id); if (S.treino && (!t || S.treino.molde && S.treino.molde !== molde(t))) S.treino = null;
@@ -97,7 +110,7 @@ window.MU = (() => {
     for (const h of S.historico) h.nome ??= BASE.treinos.find(t => t.id === h.id)?.nome || 'Treino antigo';
     sincronizar(); };
   const valido = d => d && Array.isArray(d.historico) && Array.isArray(d.pesos) && d.config;
-  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } };
+  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); };
   const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
 
   const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b ? b[1] : 0), 0)), 0) }; };
@@ -138,7 +151,7 @@ window.MU = (() => {
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.start(t); o.stop(t + .18);
     });
   }
-  const avisar = txt => { const a = $('aviso'); a.textContent = txt; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 2600); };
+  const avisar = (txt, alto = false) => { const a = $('aviso'); a.textContent = txt; a.classList.toggle('alto', alto); a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 2600); };
   const raiz = document.documentElement, escuroDoSistema = matchMedia('(prefers-color-scheme:dark)');
   let temaMeu = false;
   function tema() {
@@ -158,7 +171,7 @@ window.MU = (() => {
   // ---------- navegação: uma pilha de telas. A primeira é sempre uma das abas de quem entrou
   const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro'];
   const dentro = () => S.papel === 'personal' ? !!S.treinador : S.papel === 'aluno' && !!S.personal;
-  const abasDe = () => S.papel === 'personal' ? ['alunos', 'pool', 'eu'] : ['inicio', 'hoje', 'trilha', 'perfil'], casa = () => dentro() ? abasDe()[0] : 'comeco';
+  const abasDe = () => S.papel === 'personal' ? ['alunos', 'fichas', 'pool', 'eu'] : ['inicio', 'hoje', 'trilha', 'perfil'], casa = () => dentro() ? abasDe()[0] : 'comeco';
   let travado = 0, ultima = '';
   const topo = () => S.pilha[S.pilha.length - 1];
   const calmo = matchMedia('(prefers-reduced-motion:reduce)');
@@ -182,7 +195,7 @@ window.MU = (() => {
   }
   const ir = rota => { rolagem[S.pilha.length] = tela.scrollTop; S.pilha.push(rota); desenhar({ sentido: 1, foco: true }); };
   const voltar = () => { if (S.pilha.length > 1) S.pilha.pop(); desenhar({ sentido: -1, foco: true }); };
-  const aba = id => { MU.aoTrocarAba?.(id); S.pilha = [id]; ultima = ''; desenhar({ foco: true }); };
+  const aba = id => { MU.aoTrocarAba?.(id); MU.nuvem?.olhar(); S.pilha = [id]; ultima = ''; desenhar({ foco: true }); };
   Object.assign(acoes, { ir, voltar, aba });
   app.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || performance.now() < travado) return; acoes[b.dataset.a](b.dataset.v, b); });
   app.addEventListener('change', ev => { const c = ev.target.dataset.c; if (c) { mudou[c](ev.target); guardar(); } });
@@ -221,8 +234,8 @@ window.MU = (() => {
     calendario: 'M5 6h14v14H5zM5 10h14M9 3.500V7M15 3.500V7', conversa: 'M4 5h16v11H10l-5 4v-4H4z', recibo: 'M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', lua: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
     alunos: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c.800-3.300 3.300-5 6.500-5s5.700 1.700 6.500 5M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c1.900.700 3 2.200 3.500 4.500', copiar: 'M9 9h11v11H9zM5.500 15H4V4h11v1.500', sobe: 'M12 19V5M6 11l6-6 6 6', desce: 'M12 5v14M6 13l6 6 6-6', lixo: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20'
   };
-  TRACOS.pool = TRACOS.halter; TRACOS.eu = TRACOS.perfil;
+  TRACOS.abre = 'M6 9.500l6 6 6-6'; TRACOS.fichas = TRACOS.treinos; TRACOS.pool = TRACOS.halter; TRACOS.eu = TRACOS.perfil;
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[n]}"/></svg>`;
 
-  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();
