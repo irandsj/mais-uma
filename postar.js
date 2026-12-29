@@ -8,7 +8,7 @@ const FERRAMENTAS = [['prontos', 'Prontos', 'brilho'], ['fundo', 'Fundo', 'camer
 const FUNDOS = [['cor', 'Cor'], ['claro', 'Claro'], ['escuro', 'Escuro'], ['nada', 'Sem fundo']], FORMATOS = [['story', 'Story'], ['post', 'Post'], ['quadrado', 'Quadrado']], TRACOS = [['', 'normal'], ['contorno', 'só o contorno'], ['sombra', 'com sombra'], ['inclinada', 'inclinada'], ['fundo', 'com fundo']];
 const TEXTOS = ['Treino feito', 'Mais uma', 'Tá pago', 'Foco', 'Sem desculpa'], EMOJIS = ['💪', '🔥', '🏋️', '✅', '⚡', '😤', '🥵', '🏆', '❤️', '🎯'];
 const cru = t => { const a = document.createElement('textarea'); a.innerHTML = t || ''; return a.value; }, copia = o => JSON.parse(JSON.stringify(o));
-let qual = 'prontos', grupo = '', tipo = 'treino', sel = -1, foto = null, donoDaFoto = 0, figuras = new Map(), lugar = {}, onde = {}, logo = null, logoDe = '', fila = 0, minis = [], olheiro = null, passos = [], rolagem = {};
+let qual = 'prontos', grupo = '', tipo = 'treino', sel = -1, foto = null, donoDaFoto = 0, figuras = new Map(), lugar = {}, onde = {}, logo = null, logoDe = '', fila = 0, minis = [], olheiro = null, passos = [], rolagem = {}, escolhida = {};
 
 const escolhas = () => { const p = S.postar ||= {}; for (const k in PADRAO) p[k] ??= typeof PADRAO[k] === 'object' ? copia(PADRAO[k]) : PADRAO[k]; if (!MODELOS[p.modelo]) p.modelo = PADRAO.modelo; return p; };
 const oFeito = data => S.historico.find(h => String(h.data) === String(data)), doTreino = () => oFeito($('po-tela')?.dataset.h);
@@ -95,6 +95,13 @@ const cabeAqui = (h, x) => !(x === 'subida' && contar(h, {}).barras.length < 3);
 const meus = () => S.postarMeus ||= [];
 const fichinha = (a, v, nome, dentro, on, cl = '') => `<button class="po-op ${cl}" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${dentro}<span>${nome}</span></button>`;
 const deFoto = (d = `<i>${ic('camera')}</i><span>Tirar foto</span>`, g = `<i>${ic('imagem')}</i><span>Galeria</span>`, cl = 'po-op') => `<label class="${cl}"><input type="file" accept="image/*" capture="environment" data-c="poFoto"${cl === 'po-op' ? '' : ' id="po-cam"'}>${d}</label><label class="${cl}"><input type="file" accept="image/*" data-c="poFoto">${g}</label>`;
+// qualquer cor que a pessoa quiser, no seletor do próprio celular. A escolhida aparece no meio do arco-íris
+const corLivre = (muda, v, l) => `<label class="po-cor livre" title="Qualquer cor" data-tem="${!!v && !l.some(x => x[2].toLowerCase() === v.toLowerCase())}" style="--c:${v || corDaMarca()}"><input type="color" data-c="${muda}" value="${v || corDaMarca()}" aria-label="Qualquer cor">${ic('mais')}</label>`;
+// a cor de uma peça: primeiro a do personal (ou a que a pessoa deu para a imagem toda), depois qualquer uma, depois as prontas
+function coresDaPeca(p, e) {
+  const solto = !WIDGETS[p.t] && p.s !== 1, l = CORES(e).slice(1), v = p.c || '', bola = (k, n, c) => cor('poPecaCor', k, n, c, v === k);
+  return `<span class="po-linha">${solto ? bola('', 'Automática', 'conic-gradient(#fff 0 50%, #161615 0)') : bola('', e.cor ? 'Da imagem' : 'Do personal', e.cor || corDaMarca())}${solto || e.cor ? bola(corDaMarca(), 'Do personal', corDaMarca()) : ''}${corLivre('poPecaLivre', v, [...l, ['', '', corDaMarca()]])}${l.filter(x => x[2] !== corDaMarca()).map(([, n, k]) => bola(k, n, k)).join('')}</span>`;
+}
 const CORES = e => [['', 'Do personal', corDaMarca()], ...MU.marca.CORES, ['branca', 'Branca', '#ffffff'], ['preta', 'Preta', '#161615']];
 
 const PAINEL = {
@@ -111,15 +118,14 @@ const PAINEL = {
   dados: (h, e) => { const { tudo, puro } = contar(h, {}); return DADOS.filter(([v]) => v in tudo ? tudo[v] : puro[v]).map(([v, n, i]) => fichinha('poDado', v, n, `<i>${ic(i)}</i>`, e.modelo === 'livre' ? naImagem(e, v) : e.mostra[v])).join(''); },
   pecas: (h, e) => {
     const p = e.soltas[sel], c = contar(h, {});
-    const js = p ? Z.jeitosDe(p.t) : [], jv = p ? p.s ?? WIDGETS[p.t]?.s ?? 0 : 0; if (p) return `<span class="po-linha po-ajuda"><button class="po-letra nome" data-a="poLista" aria-label="Voltar aos widgets">${ic('voltar')}<span>Widgets</span></button><b></b>${[['tirar', 'Tirar', 'lixo'], ['menos', 'Diminuir', 'menos'], ['mais', 'Aumentar', 'mais'], ['gira', 'Girar', 'girar']].map(([v, n, i]) => `<button class="po-letra" data-a="poPeca" data-v="${v}" aria-label="${n}">${ic(i)}</button>`).join('')}</span>${js.length ? `<span class="po-linha">${js.map(([i, n]) => `<button class="po-letra nome" data-a="poJeito" data-v="${i}" aria-pressed="${jv === i}">${n}</button>`).join('')}</span>` : ''}
-      <span class="po-linha">${p.t === 'emoji' ? '' : CORES(e).map(([, n, k], i) => cor('poPecaCor', i ? k : '', i ? n : 'Automática', i ? k : 'conic-gradient(#fff 0 50%, #161615 0)', (p.c || '') === (i ? k : ''))).join('')}</span>`;
+    const js = p ? Z.jeitosDe(p.t) : [], jv = p ? p.s ?? WIDGETS[p.t]?.s ?? 0 : 0; if (p) return `<span class="po-linha po-ajuda"><button class="po-letra nome" data-a="poLista" aria-label="Voltar aos widgets">${ic('voltar')}<span>Widgets</span></button><b></b>${[['tirar', 'Tirar', 'lixo'], ['menos', 'Diminuir', 'menos'], ['mais', 'Aumentar', 'mais'], ['gira', 'Girar', 'girar']].map(([v, n, i]) => `<button class="po-letra" data-a="poPeca" data-v="${v}" aria-label="${n}">${ic(i)}</button>`).join('')}</span>${js.length ? `<span class="po-linha">${js.map(([i, n]) => `<button class="po-letra nome" data-a="poJeito" data-v="${i}" aria-pressed="${jv === i}">${n}</button>`).join('')}</span>` : ''}${Z.semCor({ ...p, s: jv }) ? '' : coresDaPeca({ ...p, s: jv }, e)}`;
     const segs = `<div class="po-segs rola" role="tablist" aria-label="Quais widgets">${Z.GRUPOS.map(([v, n]) => `<button role="tab" data-a="poTipo" data-v="${v}" aria-selected="${tipo === v}">${n}</button>`).join('')}</div>`, tile = (v, n, dentro, on, cl = '') => `<button class="po-wid ${cl}" data-a="poPoe" data-v="${v}" aria-label="${n}" title="${n}"${on ? ' data-tem' : ''}>${dentro}</button>`;
     const agora = temWidget(h); if (tipo !== 'texto') return `${segs}<div class="po-grade" data-rola>${temWidget(h, 1).filter(v => WIDGETS[v].g === tipo).map(v => tile(v, WIDGETS[v].n, mini({ soltas: [{ t: v, fx: .5, fy: .5, e: 0 }], ...(agora.includes(v) ? {} : { quis: {} }) }, 2), e.soltas.some(x => x.t === v))).join('')}${tipo === 'adesivos' ? (c.puro.personal ? tile('personal', 'Personal', mini({ soltas: [{ t: 'personal', fx: .5, fy: .5, e: 0, s: 0 }] }, 2), e.soltas.some(x => x.t === 'personal')) : '') + EMOJIS.map(x => tile(`emoji:${x}`, x, x, false, 'emo')).join('') : ''}</div>`;
     const tem = [['nome', 'Nome do treino'], ['kg', 'Quilos'], ['tempo', 'Tempo'], ['series', 'Séries'], ['reps', 'Repetições'], ['subiu', 'Subi de carga'], ['data', 'Data'], ['hora', 'Hora'], ['eu', 'Meu nome']].filter(([t]) => t in c.tudo ? c.tudo[t] : c.puro[t]);
     return `${segs}<span class="po-linha"><button class="po-letra nome" data-a="poPoe" data-v="texto:">${ic('lapis')}Escrever</button>${TEXTOS.map(x => `<button class="po-letra nome" data-a="poPoe" data-v="texto:${x}">${x}</button>`).join('')}</span>
       <span class="po-linha">${tem.map(([t, n]) => `<button class="po-letra nome" data-a="poPoe" data-v="${t}">${ic(DADOS.find(d => d[0] === t)[2])}${n}</button>`).join('')}</span>`;
   },
-  estilo: (h, e) => `<span class="po-linha">${CORES(e).slice(0, -1).map(([, n, c], i) => cor('poCor', i ? c : '', n, c, (e.cor || '') === (i ? c : ''))).join('')}<label class="po-cor livre" title="Outra cor"><input type="color" data-c="poCorLivre" value="${e.cor || corDaMarca()}" aria-label="Outra cor"></label></span>
+  estilo: (h, e) => `<span class="po-linha">${cor('poCor', '', 'Do personal', corDaMarca(), !e.cor)}${corLivre('poCorLivre', e.cor, CORES(e))}${CORES(e).slice(1, -1).filter(x => x[2] !== corDaMarca()).map(([, n, c]) => cor('poCor', c, n, c, e.cor === c)).join('')}</span>
     <span class="po-linha">${Object.entries(MU.marca.LETRAS).map(([v, l]) => `<button class="po-letra" data-a="poLetra" data-v="${v}" aria-pressed="${daVez().letra === v}" aria-label="Letra ${l[0].toLowerCase()}" style="font-family:${esc(l[1])};font-weight:${l[2]};text-transform:${l[4]}">Aa</button>`).join('')}<b class="po-corte"></b>${TRACOS.map(([v, n]) => `<button class="po-letra j-${v || 'normal'}" data-a="poTraco" data-v="${v}" aria-pressed="${e.traco === v}" aria-label="Letra ${n}" title="Letra ${n}"><em>Aa</em></button>`).join('')}<b class="po-corte"></b>${[['', 'A', 'Texto automático'], ['claro', 'A', 'Texto claro'], ['escuro', 'A', 'Texto escuro']].map(([v, t, n]) => `<button class="po-letra t-${v || 'auto'}" data-a="poTinta" data-v="${v}" aria-pressed="${e.tinta === v}" aria-label="${n}" title="${n}">${v ? t : 'Auto'}</button>`).join('')}</span>`,
 };
 const cor = (a, v, n, c, on) => `<button class="po-cor" data-a="${a}" data-v="${v}" aria-pressed="${on}" aria-label="Cor ${n.toLowerCase()}" title="${n}" style="--c:${c}"></button>`;
@@ -139,7 +145,7 @@ paginas.postar = data => {
       const escreve = (id, f) => { const i = $(id); if (!i) return; i.onfocus = () => antes(); i.oninput = () => { f(i.value); mostrar(); guardar(); }; }; escreve('po-frase', v => e.frase = v); escreve('po-titulo', v => { e.titulo = v; if (v.trim() && !e.mostra.nome) { e.mostra.nome = e.quis.nome = 1; document.querySelector('[data-a=poDado][data-v=nome]')?.setAttribute('aria-pressed', true); } }); escreve('po-texto', v => { const q = e.soltas[sel]; if (q) q.txt = v; });
       if (foto && $('po-mini')) $('po-mini').style.backgroundImage = `url(${foto.mini})`;
       // cada painel volta para onde a pessoa tinha rolado; na primeira vez, mostra o que está ligado
-      document.querySelectorAll('.po-painel[data-rola], .po-fila, .po-grade, .po-linha, .po-segs.rola').forEach((q, i) => { const k = [qual, grupo, qual === 'pecas' ? tipo : '', sel >= 0, i].join(), on = q.querySelector(q.matches('.rola') ? '[aria-selected=true]' : '[aria-pressed=true]'); q.scrollLeft = rolagem[k] ?? (on ? on.offsetLeft - q.clientWidth / 2 + on.clientWidth / 2 : 0); q.onscroll = () => { rolagem[k] = q.scrollLeft; }; });
+      document.querySelectorAll('.po-painel[data-rola], .po-fila, .po-grade, .po-linha, .po-segs.rola').forEach((q, i) => { const k = [qual, grupo, qual === 'pecas' ? tipo : '', sel >= 0, i].join(), on = q.querySelector(q.matches('.rola') ? '[aria-selected=true]' : '[aria-pressed=true], .livre[data-tem=true]'), meio = on ? on.offsetLeft - q.clientWidth / 2 + on.clientWidth / 2 : 0, v = on ? on.dataset.v ?? 'livre' : ''; q.scrollLeft = rolagem[k] ?? meio; if (on && escolhida[k] !== v) { const a = on.getBoundingClientRect(), b = q.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) q.scrollLeft = rolagem[k] = meio; } escolhida[k] = v; q.onscroll = () => { rolagem[k] = q.scrollLeft; }; });
       miniaturas(h);
     } };
 };
@@ -200,8 +206,9 @@ acoes.poTipo = v => { tipo = v; desenhar(); };
 acoes.poLista = () => { sel = -1; desenhar(); };
 acoes.poPeca = v => { const l = escolhas().soltas, p = l[sel]; if (!p) return; antes(); if (v === 'tirar') { l.splice(sel, 1); sel = -1; } else if (v === 'gira') p.r = reto((p.r || 0) + 15); else p.e = lim((p.e || 1) * (v === 'mais' ? 1.2 : 1 / 1.2), .3, 4); guardar(); desenhar(); };
 const dentro = p => { pinta(); const q = onde.soltas[sel], H = ALTURA[escolhas().formato]; if (!q) return; const k = Math.min(1, (W - 40) / q.w, (H - 40) / q.h), a = q.w * k / 2 + 20, b = q.h * k / 2 + 20; p.e = reto2((p.e || 1) * k); p.fx = reto2(lim(q.x, a, W - a) / W); p.fy = reto2(lim(q.y, b, H - b) / H); };
-acoes.poJeito = v => { const p = escolhas().soltas[sel]; if (p) { antes(); p.s = +v; dentro(p); guardar(); desenhar(); } };
-acoes.poPecaCor = v => { const p = escolhas().soltas[sel]; if (p) { antes(); p.c = v; guardar(); desenhar(); } };
+acoes.poJeito = v => { const p = escolhas().soltas[sel]; if (p) { antes(); p.s = +v; if (Z.largaCor(p.t)) p.c = ''; dentro(p); guardar(); desenhar(); } };
+acoes.poPecaCor = v => { const p = escolhas().soltas[sel]; if (p) { antes(); p.c = v; if (WIDGETS[p.t] && v) p.s = Z.jeitoComCor(p.t, p.s ?? WIDGETS[p.t].s); guardar(); desenhar(); } };
+mudou.poPecaLivre = el => acoes.poPecaCor(el.value);
 mudou.poCorLivre = el => muda('cor', el.value);
 mudou.poFoto = async el => {
   const arq = el.files?.[0]; if (!arq) return; const url = URL.createObjectURL(arq);

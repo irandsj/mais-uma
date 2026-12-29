@@ -507,6 +507,8 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-cor::before { content: ''; width: 32px; height: 32px; border-radius: 16px; background: var(--c); box-shadow: inset 0 0 0 1px light-dark(#0003, #fff4); }
 .po-cor[aria-pressed=true]::before { outline: 3px solid var(--texto-acao); outline-offset: 2px; }
 .po-cor.livre { position: relative; } .po-cor.livre::before { background: conic-gradient(#e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d); }
+.po-linha .livre .ic { position: absolute; width: 18px; height: 18px; color: #fff; filter: drop-shadow(0 0 2px #000a); pointer-events: none; }
+.po-linha .livre[data-tem=true] .ic { display: none; } .po-linha .livre[data-tem=true]::before { background: radial-gradient(circle, var(--c) 0 10px, transparent 10.5px), conic-gradient(#e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d); outline: 3px solid var(--texto-acao); outline-offset: 2px; } .po-linha .livre:focus-within { outline: 3px solid var(--texto-acao); outline-offset: 0; border-radius: 22px; }
 .po-cor.livre input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .po-letra { flex: none; min-width: 52px; height: 44px; padding: 0 12px; border-radius: 14px; background: var(--cartao); font-size: 1.125rem; text-align: center; }
 .po-letra.t-auto { font-size: .9375rem; font-weight: 650; } .po-letra.t-claro { background: #161615; color: #fff; font-weight: 800; } .po-letra.t-escuro { background: #fff; color: #161615; font-weight: 800; }
