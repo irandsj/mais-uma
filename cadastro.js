@@ -91,7 +91,7 @@ acoes.salvarCadastro = id => {
 paginas.dados = () => {
   const c = meu(), v = { ...cru(c), ...rasc() }, f = faltam(c), R = S.recebida?.id === S.aluno ? S.recebida : null;
   return { titulo: 'Meus dados', depois: ligar, html: `<section class="bloco">${f.length && !rasc() ? `<p class="fraco">Falta ${juntos(f)}.</p>` : ''}${contato(v, true)}</section><section class="bloco"><h2>Seu corpo</h2>${corpo(v)}<p class="nota">Só você e seu personal veem estes dados.</p></section>
-    ${R?.ia || S.autoriza[0]?.ok ? `<section class="bloco"><h2>Inteligência artificial</h2><ul class="lista">${chaveia('ia', 'Deixar a IA ajudar meu personal', 'Você pode desligar quando quiser', S.autoriza[0]?.ok, false, 'autoriza')}</ul><p class="nota">Seu personal poderá pedir à IA Claude, da Anthropic, um resumo do seu progresso. Vão idade, sexo, altura, objetivo, medidas e treinos. Nome, WhatsApp, e-mail e anamnese não vão.</p></section>` : ''}`, rodape: '<button class="grande" data-a="salvarDados">Salvar</button>' };
+    ${R?.ia || S.autoriza[0]?.ok ? `<section class="bloco"><h2>Inteligência artificial</h2><ul class="lista">${chaveia('ia', 'Deixar a IA ajudar meu personal', 'Você pode desligar quando quiser', S.autoriza[0]?.ok, false, 'autoriza')}</ul><p class="nota">Seu personal poderá pedir à IA Claude, da Anthropic, uma análise e um recado sobre o seu progresso. Vão idade, sexo, altura, objetivo, medidas, treinos feitos e os dias da ficha. Nome, WhatsApp, e-mail e anamnese não vão.</p></section>` : ''}`, rodape: '<button class="grande" data-a="salvarDados">Salvar</button>' };
 };
 mudou.autoriza = el => { S.autoriza = [{ data: UM, em: Date.now(), ok: el.checked }]; avisar(el.checked ? 'Autorizado' : 'Autorização retirada'); };
 acoes.salvarDados = () => {

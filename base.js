@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.17';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.18';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -79,6 +79,7 @@ window.MU = (() => {
     vistos: [], respostas: {}, // respostas: o que o personal escreveu sobre cada treino, pela data dele
     saude: { r: {}, d: {}, data: 0 }, meucad: [], anamnese: [], autoriza: [], // saude: o rascunho da anamnese; as outras três têm no máximo um item, o que já foi mandado
     rascunhos: {}, // o que o personal estava preenchendo (cadastro ou avaliação), se o celular fechar no meio
+    analises: {}, // o que a IA explicou de cada avaliação: só neste celular, nunca vai para o aluno
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
     perfil: { nome: '', objetivo: '' }, agenda: { ...BASE.agenda }, ficha: { ate: fimDoMesQueVem() },
     historico: exemplos(), pesos: [82.6, 82.3, 82.4, 81.9, 81.6, 81.7, 81.1, 80.8].map((kg, i) => ({ data: +somaDias(zero(Date.now()), -7 * (7 - i) - 1), kg, exemplo: true })),

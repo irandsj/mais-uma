@@ -67,19 +67,24 @@ paginas.avaliacao = arg => {
       ${eu ? '' : `<button class="contorno" data-a="ir" data-v="avaliar:${id}/${x.data}">Corrigir</button><button class="link perigo so" data-a="apagarAvaliacao" data-v="${id}/${x.data}">Apagar avaliação</button>`}</section>` };
 };
 acoes.apagarAvaliacao = arg => {
-  const [id, data] = arg.split('/'), a = alunoDe(id), antes = a.avs; a.avs = antes.filter(x => x.data !== +data); if (!a.avs.length) delete a.avs; MU.voltar();
-  avisar('Avaliação apagada', false, ['Desfazer', () => { a.avs = antes; desenhar(); guardar(); }]);
+  const [id, data] = arg.split('/'), a = alunoDe(id), antes = a.avs, analise = S.analises[arg]; delete S.analises[arg]; a.avs = antes.filter(x => x.data !== +data); if (!a.avs.length) delete a.avs; MU.voltar();
+  avisar('Avaliação apagada', false, ['Desfazer', () => { a.avs = antes; if (analise) S.analises[arg] = analise; desenhar(); guardar(); }]);
 };
 
-// ---------- o recado para o aluno, escrito pelo personal ou com a ajuda da IA
+// ---------- a análise da IA, que só o personal vê, e o recado para o aluno, escrito pelo personal ou com a ajuda da IA
+// a análise mora em S.analises, neste celular: dentro da avaliação ela iria junto para o aluno
 let pedindo = '', falhouIa = '';
-const chaveR = (a, x) => `recado:${a.id}/${x.data}`;
+const chaveR = (a, x) => `recado:${a.id}/${x.data}`, chaveA = (a, x) => `${a.id}/${x.data}`;
+const CADEADO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function recado(a, x) {
-  const k = chaveR(a, x), v = S.rascunhos[k]?.txt ?? x.txt ?? '', ia = dados(a).ia, nome = esc(MU.primeiro(a)), ocupada = pedindo === k;
-  return `<section class="bloco"><h2>Recado para o aluno</h2>
-    ${ia === 'sim' ? `<label class="campo">Pergunta para a IA<input id="ia-pergunta" data-c="iaPergunta" name="${k}" maxlength="300" autocomplete="off" placeholder="Se quiser" value="${esc(S.rascunhos[k]?.p || '')}"></label><button class="contorno" data-a="pedirIa" data-v="${a.id}/${x.data}"${ocupada ? ' disabled aria-busy="true"' : ''}>${ocupada ? 'Escrevendo' : 'Escrever um resumo com a IA'}</button>${falhouIa ? `<p class="recado" role="alert">${falhouIa}</p>` : ''}<p class="nota">A IA pode errar. Leia antes de enviar, e não escreva nomes na pergunta.</p>` : ia === 'falta' ? `<p class="nota">Para usar a IA aqui, ${nome} precisa autorizar em Perfil, Meus dados.</p>` : ''}
-    <label class="campo">Mensagem<textarea id="av-txt" data-c="avTxt" name="${k}" rows="${v.length > 200 ? 9 : 3}" maxlength="1500">${esc(v)}</textarea></label>
-    <button class="${v.trim() && v !== x.txt ? 'grande' : 'contorno'}" data-a="enviarRecado" data-v="${a.id}/${x.data}">${x.txt ? 'Atualizar o recado' : 'Enviar ao aluno'}</button></section>`;
+  const k = chaveR(a, x), r = S.rascunhos[k], v = r?.txt ?? x.txt ?? '', ia = dados(a).ia, nome = esc(MU.primeiro(a)), ocupada = pedindo === k, analise = S.analises[chaveA(a, x)];
+  return `${ia === 'sim' ? `<section class="bloco"><h2>Análise da IA</h2><p class="fraco so-voce">${CADEADO}Só você vê</p>
+    <p class="${analise ? 'analise' : 'fraco'}">${analise ? esc(analise) : `Ela explica o que mudou e deixa um recado pronto para ${nome}, sempre seguindo a sua ficha.`}</p>
+    <label class="campo">Pedido para a IA<input id="ia-pergunta" data-c="iaPergunta" name="${k}" maxlength="300" autocomplete="off" placeholder="Ex.: elogie a constância" value="${esc(r?.p || '')}"></label>
+    <button class="contorno" data-a="pedirIa" data-v="${a.id}/${x.data}"${ocupada ? ' disabled aria-busy="true"' : ''}>${ocupada ? 'Escrevendo' : analise ? 'Escrever de novo' : 'Escrever com a IA'}</button>${falhouIa ? `<p class="recado" role="alert">${falhouIa}</p>` : ''}<p class="nota">A IA pode errar. Não escreva nomes no pedido.</p></section>` : ''}
+    <section class="bloco"><h2>Recado para ${nome}</h2>${r?.daIa ? '<p class="fraco">A IA já deixou escrito. Mude o que quiser antes de enviar.</p>' : ''}${ia === 'falta' ? `<p class="nota">Para usar a IA aqui, ${nome} precisa autorizar em Perfil, Meus dados.</p>` : ''}
+    <label class="campo">Mensagem<textarea id="av-txt" data-c="avTxt" name="${k}" rows="${v.length > 200 ? 9 : v.length > 90 ? 6 : 3}" maxlength="1500">${esc(v)}</textarea></label>
+    <button class="${v.trim() && v !== x.txt ? 'grande' : 'contorno'}" data-a="enviarRecado" data-v="${a.id}/${x.data}">${x.txt ? 'Atualizar o recado' : `Enviar para ${nome}`}</button></section>`;
 }
 mudou.avTxt = el => { (S.rascunhos[el.name] ??= {}).txt = el.value; }; mudou.iaPergunta = el => { (S.rascunhos[el.name] ??= {}).p = el.value; };
 const acharAv = arg => { const [id, data] = arg.split('/'), a = alunoDe(id); return { a, x: a?.avs?.find(x => x.data === +data) }; };
@@ -90,11 +95,15 @@ acoes.enviarRecado = arg => {
 const IA_ERRO = { rede: 'Sem internet agora.', 'sem-ia': 'A IA ainda não está ligada.', autoriza: 'O aluno retirou a autorização.', espere: 'O limite de hoje acabou. Tente amanhã.', ia: 'A IA não respondeu. Tente de novo.', aluno: 'Os dados ainda estão indo para o servidor. Tente de novo em instantes.' };
 acoes.pedirIa = async arg => {
   const { a, x } = acharAv(arg), k = chaveR(a, x), p = $('ia-pergunta').value.trim(); if (pedindo) return; pedindo = k; falhouIa = ''; desenhar();
-  for (let i = 0; i < 16 && !MU.nuvem.emDia(a); i++) { MU.nuvem.logo(0); await new Promise(f => setTimeout(f, 500)); } // o resumo sai do que está no servidor
+  for (let i = 0; i < 16 && !MU.nuvem.emDia(a); i++) { MU.nuvem.logo(0); await new Promise(f => setTimeout(f, 500)); } // a IA lê o que está no servidor
   const r = MU.nuvem.emDia(a) ? await MU.nuvem.pede('ia', { chave: S.nuvem.chave, id: a.id, ...(p ? { pergunta: p } : {}) }, 45000) : { erro: 'aluno' }; pedindo = '';
-  if (r.erro) falhouIa = IA_ERRO[r.erro] || 'Não deu para escrever agora. Tente de novo.'; else (S.rascunhos[k] ??= {}).txt = r.txt.slice(0, 1500);
+  const d = S.rascunhos[k] ??= {}, antes = d.txt ?? x.txt ?? '', meu = antes.trim() && antes !== d.daIa;
+  if (r.erro) falhouIa = IA_ERRO[r.erro] || 'Não deu para escrever agora. Tente de novo.';
+  else {
+    S.analises[chaveA(a, x)] = r.txt; d.txt = d.daIa = r.recado; const l = Object.keys(S.analises); if (l.length > 60) delete S.analises[l[0]];
+  }
   if (r.erro === 'autoriza' || r.erro === 'sem-ia') MU.acompanhar.dados(a.id).ia = r.erro === 'autoriza' ? 'falta' : '';
-  guardar(); if (MU.topo() === `avaliacao:${arg}`) { desenhar(); if (!r.erro) avisar('Resumo pronto. Leia antes de enviar.'); }
+  guardar(); if (MU.topo() === `avaliacao:${arg}`) { desenhar(); if (!r.erro) avisar(meu ? 'A IA trocou o seu recado' : 'Pronto. Leia antes de enviar.', false, meu ? ['Desfazer', () => { d.txt = antes; delete d.daIa; desenhar(); guardar(); }] : undefined); }
 };
 
 // ---------- anotar: o comum primeiro, o resto em grupos que abrem
@@ -129,6 +138,7 @@ acoes.salvarAvaliacao = arg => {
   const dia = $('av-data').value || iso(Date.now()); let t = x && iso(x.data) === dia ? x.data : dia === iso(Date.now()) ? Date.now() : new Date(`${dia}T12:00`).getTime(); if (!(t > 0) || t > Date.now()) t = Date.now();
   const outras = (a.avs || []).filter(q => q !== x); while (outras.some(q => q.data === t)) t++;
   a.avs = [...outras, { data: t, ...n, ...(x?.txt ? { txt: x.txt } : {}) }].sort((p, q) => p.data - q.data).slice(-100); delete S.rascunhos[MU.topo()];
+  if (x) { delete S.analises[arg]; if (S.rascunhos[chaveR(a, x)]?.daIa) delete S.rascunhos[chaveR(a, x)]; } // os números mudaram: o que a IA escreveu não vale mais
   if (n.altura && !a.cad?.altura) a.cad = { ...MU.cad.vazio, ...a.cad, altura: n.altura, em: Math.max(Date.now(), (a.cad?.em || 0) + 1) }; // a altura medida completa o cadastro
   S.pilha.pop(); if (/^avaliacao:/.test(MU.topo())) S.pilha.pop(); ir(`avaliacao:${id}/${t}`); avisar('Avaliação salva');
 };

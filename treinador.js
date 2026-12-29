@@ -63,7 +63,7 @@ mudou.prazo = c => {
 };
 acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> (cadastro, anamnese, avaliações, treinos feitos, peso e medidas) somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
   if (!alunoDe(id).exemplo) MU.nuvem.tirou(id); MU.acompanhar.esquece(id);
-  S.alunos = S.alunos.filter(a => a.id !== id); delete S.guardados[id]; if (S.aluno === id) { S.aluno = null; Object.assign(S, MU.branco()); }
+  S.alunos = S.alunos.filter(a => a.id !== id); delete S.guardados[id]; for (const k of Object.keys(S.analises)) if (k.startsWith(`${id}/`)) delete S.analises[k]; if (S.aluno === id) { S.aluno = null; Object.assign(S, MU.branco()); }
   fechar(); MU.aba('alunos'); avisar('Aluno excluído');
 } });
 

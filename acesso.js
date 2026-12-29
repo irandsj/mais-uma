@@ -165,7 +165,7 @@ acoes.trazer = async () => {
 };
 // o cadastro foi para outro celular e aqui vai começar outro, do zero
 acoes.doZero = () => abrir('Começar um cadastro novo?', `<p>Os alunos e as fichas que ficaram aqui saem deste celular. No outro, nada muda.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Começar</button></div>`, { sim() {
-  fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
+  fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.analises = {}; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
 } });
 // já entrou com um cadastro novo e só depois lembrou do código
 acoes.outraConta = () => {

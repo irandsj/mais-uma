@@ -62,6 +62,7 @@ b { font-weight: 640; }
 .fraco, small { color: var(--fraco); }
 .forte { color: var(--tinta); }
 .nota { font-size: .875rem; color: var(--fraco); }
+.so-voce { display: flex; align-items: center; gap: 6px; margin-top: -8px; }
 .frase { color: var(--fraco); }
 .frase b { color: var(--tinta); }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
