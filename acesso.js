@@ -17,9 +17,10 @@ MU.zap = (classe, miolo, rotulo = '') => {
 };
 // o convite que o personal manda: o endereço do aplicativo, já com a senha. Ela vai depois do #, parte que o navegador não envia para nenhum servidor
 const SITE = 'https://irandsj.github.io/mais-uma/', comEspaco = v => v.replace(/^(\d{4})(?=\d{4}$)/, '$1 ');
+MU.primeiro = a => a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um emoji cortado no meio não cabe num endereço
 MU.linkConvite = a => {
   if (a.exemplo || !MU.nuvem.tem(a)) return '';
-  const nome = a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um emoji cortado no meio não cabe num endereço
+  const nome = MU.primeiro(a);
   return `https://wa.me/?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu acesso ao Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}#senha=${a.senha}\n\nSe ele pedir a senha, é ${comEspaco(a.senha)}.`)}`;
 };
 MU.convite = (a, classe) => {

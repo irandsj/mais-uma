@@ -1,17 +1,18 @@
 // O personal acompanha cada aluno: treinos feitos, peso e medidas, direto do servidor. Nada disso fica gravado no celular do personal.
 {
 const { S, EX, esc, tela, quando, diaLongo, minuscula, maiuscula, quantos, musculosDe, alunoDe, paginas, acoes, desenhar, avisar, topo, ic, linha, foto, vazio, numeros } = MU, { pede } = MU.nuvem, { lerRegistro } = MU.registros;
-const visto = {}; let ultimo = {}, olhei = 0; // só na memória
+const visto = {}; let ultimo = {}, olhei = 0, sei = null, erro = '', errou = 0; // só na memória. sei: a conta de quem já chegou resposta
 const zerado = id => Object.assign(visto[id] ??= { l: [], pesos: [], medidas: [], mais: false, quando: 0 });
 const daqui = a => { const d = a.id === S.aluno ? S : S.guardados[a.id]; return { l: d?.historico || [], pesos: d?.pesos || [], medidas: d?.medidas || [], mais: false, quando: Date.now(), pronto: true }; };
 const noServidor = a => !a.exemplo && S.nuvem?.chave && S.nuvem.alunos?.[a.id];
 
 // ---------- quando cada um treinou pela última vez: entra na linha do aluno sem mexer no resto da tela
 const treinou = id => { const a = alunoDe(id), t = a?.exemplo ? daqui(a).l[0]?.data : ultimo[id]; return t ? `Treinou ${quando(t)}` : ''; };
-async function olhar() {
-  if (!S.nuvem?.chave || Date.now() - olhei < 4000) return; olhei = Date.now();
-  const r = await pede('ultimos', { chave: S.nuvem.chave }); if (r.erro) { olhei = 0; return; }
-  ultimo = r.ultimos; MU.feedback.chegou(r.novos);
+async function olhar(ja) {
+  const meu = S.nuvem?.chave; if (!meu || !ja && Date.now() - olhei < 4000) return; olhei = Date.now();
+  const r = await pede('ultimos', { chave: meu }); if (S.nuvem?.chave !== meu) return; erro = r.erro || '';
+  if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); return; }
+  ultimo = r.ultimos; sei = meu; MU.feedback.chegou(r.novos); MU.atencao.chegou();
   for (const a of S.alunos) for (const [rota, txt] of [[`aluno:${a.id}`, MU.situacao(a)], [`feitos:${a.id}`, resumo(a.id)]]) { const s = tela.querySelector(`.linha[data-v="${rota}"] small`); if (s && s.textContent !== txt) s.textContent = txt; }
 }
 const resumo = id => treinou(id) || 'Nenhum treino feito ainda';
@@ -54,5 +55,6 @@ paginas.registro = arg => {
   const [id, data] = arg.split('/'), a = alunoDe(id), h = a && (achar(id, +data) || MU.feedback.achar(arg)?.h); if (!h) return a ? paginas.feitos(id) : null;
   return { titulo: 'Treino feito', html: MU.feitoHtml(h, { nome: h.nome, mus: cardio(h) ? null : musculos(h) }, `${esc(a.nome)}, ${minuscula(diaLongo(h.data))}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Achou ${minuscula(h.humor)}` : '', '', MU.feedback.conversa(a, h)) };
 };
-MU.acompanhar = { olhar, achar, noServidor, treinou, entrada, esquece: id => { delete visto[id]; delete ultimo[id]; } };
+const quem = () => ({ sabe: !!sei && sei === S.nuvem?.chave, erro: S.nuvem?.chave ? erro : '', errou }), ultima = id => ultimo[id];
+MU.acompanhar = { olhar, quem, ultima, achar, noServidor, treinou, entrada, esquece: id => { delete visto[id]; delete ultimo[id]; } };
 }

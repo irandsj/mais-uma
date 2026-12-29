@@ -18,7 +18,7 @@ const situacao = a => {
 // o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
 const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b><small>Com ele, tudo volta se você trocar de celular</small></span>${ic('seta')}</button>` : '';
 MU.situacao = situacao;
-paginas.alunos = () => ({ depois: MU.acompanhar.olhar, html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}${S.alunos.length ? MU.feedback.entrada() : ''}
+paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}${S.alunos.length ? MU.atencao.entrada() + MU.feedback.entrada() : ''}
   ${S.alunos.length ? `<ul class="lista">${S.alunos.map(a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situacao(a))).join('')}</ul>` : ''}</section>
   ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda', 'Cadastre o primeiro. O aplicativo cria a senha e você monta a ficha.')}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });

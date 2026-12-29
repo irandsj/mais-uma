@@ -52,7 +52,7 @@ const resumo = n => n ? `${quantos(n, 'treino', 'treinos')} para ver` : 'O que o
 const entrada = () => { confere(); const n = total(); return `<button class="linha atalho" data-a="ir" data-v="feedbacks"><span class="foto">${ic('conversa')}</span><span class="txt"><b>Feedbacks</b><small>${resumo(n)}</small></span><span class="fim"><i class="conta-n" aria-hidden="true"${n ? '' : ' hidden'}>${conta(n)}</i>${ic('seta')}</span></button>`; };
 function chegou(n) {
   confere(); if (pendentes || !Number.isFinite(n)) return; if (n !== noServidor) F.novos.quando = 0; noServidor = n; // conta diferente: a lista que está guardada ficou velha
-  const b = document.querySelector('#tela .atalho'), t = total(); if (!b) return;
+  const b = document.querySelector('#tela .atalho[data-v="feedbacks"]'), t = total(); if (!b) return;
   b.querySelector('small').textContent = resumo(t); const i = b.querySelector('.conta-n'); i.textContent = conta(t); i.hidden = !t;
 }
 async function buscar(q = aba, antes) {
@@ -97,8 +97,8 @@ const comEle = (q, x) => { if (F[q].l.some(y => chave(y) === chave(x))) return f
 function tira(x) { mexi++; if (x.local) { x.h.resolvido = true; return; } if (semEle('novos', x)) noServidor = Math.max(0, noServidor - 1); if (F.resolvidos.pronto) comEle('resolvidos', x); }
 function poe(x) { mexi++; if (x.local) { delete x.h.resolvido; return; } if (comEle('novos', x)) noServidor++; semEle('resolvidos', x); }
 // os cartões que ficam deslizam para o lugar novo, em vez de pular
-function anda(faz) {
-  const l = () => [...document.querySelectorAll('.retorno')], antes = new Map(l().map(c => [c.dataset.k, c.getBoundingClientRect().top])); faz(); desenhar(); if (calmo.matches || !antes.size) return;
+function anda(faz, quais = '.retorno') {
+  const l = () => [...document.querySelectorAll(quais)], antes = new Map(l().map(c => [c.dataset.k, c.getBoundingClientRect().top])); faz(); desenhar(); if (calmo.matches || !antes.size) return;
   for (const c of l()) { const era = antes.get(c.dataset.k), d = era - c.getBoundingClientRect().top, como = { duration: 240, easing: 'cubic-bezier(.23,1,.32,1)' }; if (era === undefined) c.animate([{ opacity: 0 }, { opacity: 1 }], como); else if (Math.abs(d) > 1) c.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], como); }
 }
 function envia(dados, volta, certo) {
@@ -143,5 +143,5 @@ function conversa(a, h) {
 // voltou para o aplicativo: pode ter chegado treino novo
 document.addEventListener('visibilitychange', () => { if (document.hidden || S.papel !== 'personal' || folha.open) return; if (topo() === 'alunos') MU.acompanhar.olhar(); else if (topo() === 'feedbacks' && Date.now() - F[aba].quando > 4000) buscar(aba); });
 
-MU.feedback = { dele, entrada, chegou, achar, conversa };
+MU.feedback = { dele, entrada, chegou, achar, conversa, anda };
 }

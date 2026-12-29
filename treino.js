@@ -215,6 +215,7 @@ MU.andamento = () => {
 const medida = new ResizeObserver(() => { app.style.setProperty('--abas', `${$('pe').offsetHeight}px`); app.style.setProperty('--pe', `${$('pe').offsetHeight + $('rodape').offsetHeight}px`); }); medida.observe($('pe')); medida.observe($('rodape'));
 document.querySelectorAll('#abas button').forEach(b => { b.insertAdjacentHTML('afterbegin', ic(b.dataset.v)); });
 function comecar(dados) {
+  if (window.faltou) return; // faltou um arquivo: a página recarrega sozinha, e meio aplicativo na tela só daria botão que não funciona
   if (MU.valido(dados)) MU.trocarTudo(dados); else { const d = MU.ler(); if (MU.valido(d)) { MU.trocarTudo(d); S.pilha = [MU.casa()]; } } // abre sempre na primeira aba
   MU.tema(); desenhar(); MU.nuvem.ligar(); MU.registros.ligar(); MU.abrirConvite();
 }
