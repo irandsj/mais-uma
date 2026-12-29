@@ -3,7 +3,7 @@
 {
 const { LETRAS, contraste, mistura, sobre } = MU.marca;
 const W = 1080, M = 84, ALTURA = { story: 1920, post: 1350, quadrado: 1080 }, NOITE = '#141413', DIA = '#f1efe9';
-let c, L; // o contexto e a letra da vez
+let c, L, TR = '', SB = NOITE; // o contexto, a letra da vez, o jeito dela e a cor da sombra dura
 
 const fonte = (px, peso = L[2], fam = L[1]) => { c.font = `${peso} ${px}px ${fam}`; if ('letterSpacing' in c) c.letterSpacing = `${fam === L[1] ? parseFloat(L[3]) * px : 0}px`; };
 const caixa = t => L[4] === 'uppercase' ? String(t).toUpperCase() : String(t);
@@ -16,7 +16,18 @@ function quebra(t, px, w, n = 2, peso) {
   tenta([p.join(' ')]); for (let i = 1; n > 1 && i < p.length; i++) { tenta([p.slice(0, i).join(' '), p.slice(i).join(' ')]); for (let j = i + 1; n > 2 && j < p.length; j++) tenta([p.slice(0, i).join(' '), p.slice(i, j).join(' '), p.slice(j).join(' ')]); }
   return { ...melhor, h: melhor.px * (.98 * (melhor.ls.length - 1) + .8) };
 }
-const bloco = (q, x, y, cor, ao = 'left', peso) => q.ls.forEach((l, i) => linhaDe(l, x, y + q.px * (.76 + i * .98), q.px, cor, { ao, peso }));
+// só o contorno da letra. Feito à parte e apagado por dentro: em várias letras de celular os traços se cruzam no meio
+function oco(l, x, b, px, cor, ao = 'left', peso) {
+  fonte(px, peso); const m = larg(l), e = Math.max(3, px * .03), f = Math.ceil(e + px * .1), t = document.createElement('canvas'), g = t.getContext('2d'); t.width = Math.ceil(m + 2 * f); t.height = Math.ceil(px * 1.6);
+  g.font = c.font; if ('letterSpacing' in c) g.letterSpacing = c.letterSpacing; g.lineJoin = 'round'; g.lineWidth = e * 2; g.strokeStyle = cor; g.strokeText(l, f, px * 1.15); g.globalCompositeOperation = 'destination-out'; g.fillText(l, f, px * 1.15); c.drawImage(t, (ao === 'center' ? x - m / 2 : ao === 'right' ? x - m : x) - f, b - px * 1.15);
+}
+const JEITO = {
+  contorno(l, x, b, px, cor, o) { if (px < 70) linhaDe(l, x, b, px, cor, o); else oco(l, x, b, px, cor, o.ao, o.peso); },
+  sombra(l, x, b, px, cor, o) { const s = px * .05; linhaDe(l, x + s, b + s, px, contraste(SB, cor) < 1.6 ? sobre(cor) : SB, o); linhaDe(l, x, b, px, cor, o); },
+  inclinada(l, x, b, px, cor, o) { c.save(); c.transform(1, 0, -.2, 1, .2 * b, 0); linhaDe(l, x, b, px, cor, o); c.restore(); },
+  fundo(l, x, b, px, cor, o) { fonte(px, o.peso); const m = larg(l), g = px * .1; c.fillStyle = cor; c.fillRect((o.ao === 'center' ? x - m / 2 : o.ao === 'right' ? x - m : x) - g, b - px * .84, m + 2 * g, px * .99); linhaDe(l, x, b, px, sobre(cor), o); },
+};
+const bloco = (q, x, y, cor, ao = 'left', peso) => q.ls.forEach((l, i) => (JEITO[TR] || linhaDe)(l, x, y + q.px * (.76 + i * .98), q.px, cor, { ao, peso }));
 const redondo = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 const canto = () => L[5] * 2.2;
 const SIM = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif', MONO = LETRAS.maquina[1];
@@ -28,20 +39,25 @@ function numeros(l, w, px, cor, cor2, ao = 'left') {
   return { h: filas.length * px * 1.04 - px * .26, pinta(x0, y) { filas.forEach((f, i) => { const t = f.reduce((a, [, m]) => a + m, 0) + vao * (f.length - 1); let x = ao === 'center' ? x0 + (w - t) / 2 : x0; const b = y + px * (.76 + i * 1.04);
     for (const [[n, u], m] of f) { linhaDe(n, x, b, px, cor); if (u) { fonte(px); const a = larg(n); linhaDe(u, x + a + px * .14, b, px * .46, cor2 || cor, { peso: 650, fam: SIM }); } x += m + vao; } }); } };
 }
-// a assinatura: logo (ou foto, ou iniciais) e o nome do personal
+// a logo do personal; sem logo, a foto; sem foto, as iniciais
+function selo(d, x, y, h) {
+  const { img, logo, ini } = d.personal || {}; c.save(); redondo(x, y, h, h, logo ? Math.min(h * .28, canto()) : h);
+  if (img) { c.fillStyle = '#fff'; if (logo) c.fill(); c.clip(); const q = (logo ? Math.min : Math.max)(h / img.width, h / img.height) * (logo ? .86 : 1); c.drawImage(img, x + (h - img.width * q) / 2, y + (h - img.height * q) / 2, img.width * q, img.height * q); }
+  else { c.fillStyle = d.A; c.fill(); if (ini) linhaDe(ini, x + h / 2, y + h * .655, h * .42, d.O, { ao: 'center', peso: 800, fam: SIM }); else { c.fillStyle = d.O; c.fillRect(x + h * .42, y + h * .22, h * .16, h * .56); c.fillRect(x + h * .22, y + h * .42, h * .56, h * .16); } }
+  c.restore();
+}
+// a assinatura: a logo e o nome do personal
 function assina(d, h, cor) {
   if (!d.personal) return { w: 0, h: 0, pinta() {} };
   fonte(h * .54, 750); const nome = caixa(d.personal.nome), t = larg(nome);
   return { w: h * 1.28 + t, h, pinta(x, y) {
-    const { img, logo, ini } = d.personal; c.save(); redondo(x, y, h, h, logo ? Math.min(h * .28, canto()) : h);
-    if (img) { c.fillStyle = '#fff'; if (logo) c.fill(); c.clip(); const q = (logo ? Math.min : Math.max)(h / img.width, h / img.height) * (logo ? .86 : 1); c.drawImage(img, x + (h - img.width * q) / 2, y + (h - img.height * q) / 2, img.width * q, img.height * q); }
-    else { c.fillStyle = d.A; c.fill(); if (ini) linhaDe(ini, x + h / 2, y + h * .655, h * .42, d.O, { ao: 'center', peso: 800, fam: SIM }); else { c.fillStyle = d.O; c.fillRect(x + h * .42, y + h * .22, h * .16, h * .56); c.fillRect(x + h * .22, y + h * .42, h * .56, h * .16); } }
-    c.restore(); linhaDe(nome, x + h * 1.28, y + h * .69, h * .54, cor, { peso: 750 });
+    selo(d, x, y, h); linhaDe(nome, x + h * 1.28, y + h * .69, h * .54, cor, { peso: 750 });
   } };
 }
 const juntas = d => [d.data, d.hora, d.eu].filter(Boolean).join('  •  ');
 // empilha partes com espaços; cada parte é [altura, pinta(y), espaço antes]
 const pilha = l => { l = l.filter(p => p && p[0] > 0); let h = 0; const ys = l.map(([a, , s = 0], i) => { h += i ? s : 0; const y = h; h += a; return y; }); return { h, pinta: () => l.forEach(([, f], i) => f(ys[i])) }; };
+const junto = ([n, u]) => `${n} ${u || ''}`.trim(), noLado = (f, x, s) => f && [f[0], y => { c.save(); c.translate(x, 0); f[1](y); c.restore(); }, s];
 const frase = (d, w, px, cor, ao) => { if (!d.frase) return null; const q = quebra(d.frase, px, w, 3, 700); return [q.h + px * .2, y => bloco(q, ao === 'center' ? w / 2 : 0, y, cor, ao, 700)]; };
 
 const MODELOS = {
@@ -51,7 +67,7 @@ const MODELOS = {
     return { w, h: p.h, x: M, y: H - p.h - (H > 1500 ? 190 : 84), pinta: p.pinta, escuro: 1 };
   }],
   quilos: ['Número gigante', (d, H) => {
-    const lado = H < 1500 && d.figura && !d.temFoto, w = lado ? 520 : W - 2 * M, [g, u] = d.grande, q = quebra(g, lado ? 330 : H < 1200 ? 430 : 620, w, 1), n = d.nome && quebra(d.nome, 104, w, 2), resto = d.stats.filter(s => s[0] !== g), s = resto.length && numeros(resto, w, 72, d.T, d.T), a = assina(d, 64, d.T), j = juntas(d);
+    const lado = H < 1500 && d.figura && !d.temFoto, w = lado ? 520 : W - 2 * M, [g, u] = d.grande, q = quebra(g, lado ? 330 : H < 1200 ? 430 : 620, w, d.stats.length ? 1 : 3), n = d.nome && d.stats.length && quebra(d.nome, 104, w, 2), resto = d.stats.filter(s => s[0] !== g), s = resto.length && numeros(resto, w, 72, d.T, d.T), a = assina(d, 64, d.T), j = juntas(d);
     const p = pilha([[q.h, y => bloco(q, 0, y, d.D)], u && [70, y => linhaDe(caixa(u), 0, y + 68, 92, d.D), 18], n && [n.h, y => bloco(n, 0, y, d.T), 40], frase(d, w, 52, d.T) && [...frase(d, w, 52, d.T), 30], s && [s.h, y => s.pinta(0, y), 36], j && [30, y => linhaDe(j, 0, y + 30, 40, d.T, { peso: 650, fam: SIM }), 36], a.h && [a.h, y => a.pinta(0, y), 44]]);
     return { w, h: p.h, x: M, y: lado ? (H - p.h) / 2 : H - p.h - (H > 1500 ? 190 : 84), pinta: p.pinta, escuro: lado ? 0 : 1, lado };
   }],
@@ -61,33 +77,36 @@ const MODELOS = {
     const base = H > 1500 ? 150 : 62, y = H - p.h - base; return { w: dentro, h: p.h, x: b + 12, y, pinta: p.pinta, fixo: 1, janela: [b, H > 1500 ? 130 : b, w, y - 52 - (H > 1500 ? 130 : b)] };
   }],
   figurinha: ['Figurinha', (d, H) => {
-    const w = 860, h = 460, f = d.figura, tx = f ? 372 : 56, tw = w - tx - 48, n = quebra(d.nome || 'Treino feito', 104, tw, 3), s = d.stats[0], a = assina({ ...d, A: d.O, O: d.A }, 52, d.O);
-    return { w, h, x: (W - w) / 2, y: H * (d.temFoto ? .64 : .5) - h / 2, giro: -4, pinta() {
+    const f = d.figura, s = d.stats[0], a = assina({ ...d, A: d.O, O: d.A }, 52, d.O), resto = [...d.stats.slice(1).map(junto), d.data, d.hora, d.eu].filter(Boolean).join('  •  '), so = f && !d.nome && !s && !a.h && !resto && !d.frase, w = so ? 360 : 860, h = 460, tx = f ? 372 : 56, tw = w - tx - 48, n = d.nome && quebra(d.nome, 104, tw, 3); // sem nada escrito, sobra só o boneco
+    return { w, h, comBoneco: 1, x: (W - w) / 2, y: H * (d.temFoto ? .64 : .5) - h / 2, giro: -4, pinta() {
       c.save(); c.shadowColor = '#0006'; c.shadowBlur = 40; c.shadowOffsetY = 14; c.fillStyle = '#fff'; redondo(-14, -14, w + 28, h + 28, canto() + 14); c.fill(); c.restore();
       redondo(0, 0, w, h, canto()); c.fillStyle = d.A; c.fill();
       if (f) { c.save(); redondo(18, 18, 324, h - 36, Math.max(8, canto() - 18)); c.fillStyle = d.O === '#ffffff' ? '#ffffff' : DIA; c.fill(); c.clip(); const q = Math.min(300 / f.width, (h - 60) / f.height) * (f.width / f.height < .5 ? 1.5 : 1); c.drawImage(f, 180 - f.width * q / 2, 44, f.width * q, f.height * q); c.restore(); }
-      const p = pilha([[n.h, y => { c.save(); c.translate(tx, 0); bloco(n, 0, y, d.O); c.restore(); }], s && [70, y => { fonte(80); const m = larg(s[0]); linhaDe(s[0], tx, y + 66, 80, d.O); linhaDe(s[1], tx + m + 12, y + 66, 40, d.O, { peso: 650, fam: SIM }); }, 34], a.h && [a.h, y => a.pinta(tx, y), 34]]);
-      const q = Math.min(1, (h - 64) / p.h); c.save(); c.translate(tx * (1 - q), (h - p.h * q) / 2); c.scale(q, q); p.pinta(); c.restore();
+      const p = pilha([n && [n.h, y => { c.save(); c.translate(tx, 0); bloco(n, 0, y, d.O); c.restore(); }], s && [70, y => { fonte(80); const m = larg(s[0]); linhaDe(s[0], tx, y + 66, 80, d.O); linhaDe(s[1], tx + m + 12, y + 66, 40, d.O, { peso: 650, fam: SIM }); }, 34], noLado(frase({ frase: resto }, tw, 36, d.O), tx, 26), noLado(frase(d, tw, 42, d.O), tx, 26), a.h && [a.h, y => a.pinta(tx, y), 34]]);
+      const q = Math.min(1, (h - 64) / Math.max(1, p.h)); c.save(); c.translate(tx * (1 - q), (h - p.h * q) / 2); c.scale(q, q); p.pinta(); c.restore();
     } };
   }],
   placar: ['Placar', (d, H) => {
-    const w = 760, n = quebra(d.nome || 'Treino', 84, w - 96, 2), topo = n.h + 76, l = d.stats.length ? d.stats : [d.grande], a = assina(d, 56, '#161615'), h = topo + l.length * 128 + (a.h ? 116 : 24);
+    const w = 760, n = d.nome && quebra(d.nome, 84, w - 96, 2), cab = pilha([n && [n.h, y => bloco(n, 0, y, d.O)], noLado(frase(d, w - 96, 44, d.O), 0, 22)]), topo = cab.h ? cab.h + 76 : 30, l = [...d.stats, d.data && [d.data, '', 'Dia'], d.hora && [d.hora, '', 'Hora'], d.eu && [d.eu, '', 'Nome']].filter(Boolean); if (!l.length) l.push(['1', '', 'Treino']); const a = assina(d, 56, '#161615'), h = topo + l.length * 128 + (a.h ? 116 : 24);
     return { w, h, x: (W - w) / 2, y: H * .66 - h / 2, pinta() {
       c.save(); c.shadowColor = '#0005'; c.shadowBlur = 50; c.shadowOffsetY = 16; redondo(0, 0, w, h, canto()); c.fillStyle = '#ffffff'; c.fill(); c.restore();
-      c.save(); redondo(0, 0, w, h, canto()); c.clip(); c.fillStyle = d.A; c.fillRect(0, 0, w, topo); c.restore(); c.save(); c.translate(48, 0); bloco(n, 0, 40, d.O); c.restore();
+      c.save(); redondo(0, 0, w, h, canto()); c.clip(); c.fillStyle = d.A; c.fillRect(0, 0, w, topo); c.restore(); if (cab.h) { c.save(); c.translate(48, 40); cab.pinta(); c.restore(); }
       l.forEach(([g, , nome], i) => { const y = topo + i * 128; if (i) { c.fillStyle = '#e4e2dc'; c.fillRect(48, y, w - 96, 3); } linhaDe(nome, 48, y + 80, 46, '#5a5954', { peso: 650, fam: SIM }); linhaDe(g, w - 48, y + 90, 88, '#161615', { ao: 'right' }); });
       if (a.h) { c.fillStyle = '#e4e2dc'; c.fillRect(48, h - 114, w - 96, 3); a.pinta(48, h - 84); }
     } };
   }],
   lista: ['Lista', (d, H) => {
-    const w = W - 2 * M, baixo = H < 1500, n = d.nome && quebra(d.nome, baixo ? 96 : 132, w, baixo ? 1 : 2), px = baixo ? 44 : d.exs.length > 6 ? 46 : 54, vao = px * 1.62, l = d.exs.slice(0, H < 1200 ? 4 : baixo ? 6 : 9), s = d.stats.length && numeros(d.stats, w, 72, d.T, d.T), a = assina(d, 62, d.T);
-    const p = pilha([n && [n.h, y => bloco(n, 0, y, d.D)], l.length && [l.length * vao, y => l.forEach(([nome, kg], i) => { const b = y + i * vao + vao * .66; fonte(px, 750, SIM); const m = kg ? larg(kg) + 36 : 0; linhaDe(kg, w, b, px, d.T, { ao: 'right', peso: 750, fam: SIM }); let t = nome; fonte(px, 600, SIM); while (larg(t) > w - m && t.length > 4) t = `${t.replace('…', '').slice(0, -1).trim()}…`; linhaDe(t, 0, b, px, d.T, { peso: 600, fam: SIM }); c.globalAlpha = .26; c.fillStyle = d.T; c.fillRect(0, y + (i + 1) * vao - 2, w, 2); c.globalAlpha = 1; }), 30], s && [s.h, y => s.pinta(0, y), 44], a.h && [a.h, y => a.pinta(0, y), 46]]);
+    const w = W - 2 * M, baixo = H < 1500, n = d.nome && quebra(d.nome, baixo ? 96 : 132, w, baixo ? 1 : 2), px = baixo ? 44 : d.exs.length > 6 ? 46 : 54, vao = px * 1.62, l = d.exs.slice(0, H < 1200 ? 4 : baixo ? 6 : 9), s = d.stats.length && numeros(d.stats, w, 72, d.T, d.T), a = assina(d, 62, d.T), j = juntas(d);
+    const p = pilha([n && [n.h, y => bloco(n, 0, y, d.D)], noLado(frase(d, w, 48, d.T), 0, 26), l.length && [l.length * vao, y => l.forEach(([nome, kg], i) => { const b = y + i * vao + vao * .66; fonte(px, 750, SIM); const m = kg ? larg(kg) + 36 : 0; linhaDe(kg, w, b, px, d.T, { ao: 'right', peso: 750, fam: SIM }); let t = nome; fonte(px, 600, SIM); while (larg(t) > w - m && t.length > 4) t = `${t.replace('…', '').slice(0, -1).trim()}…`; linhaDe(t, 0, b, px, d.T, { peso: 600, fam: SIM }); c.globalAlpha = .26; c.fillStyle = d.T; c.fillRect(0, y + (i + 1) * vao - 2, w, 2); c.globalAlpha = 1; }), 30], s && [s.h, y => s.pinta(0, y), 44], j && [30, y => linhaDe(j, 0, y + 30, 38, d.T, { peso: 650, fam: SIM }), 40], a.h && [a.h, y => a.pinta(0, y), 46]]);
     return { w, h: p.h, x: M, y: H - p.h - (H > 1500 ? 190 : 84), pinta: p.pinta, escuro: 1 };
   }],
   carimbo: ['Carimbo', (d, H) => {
     if (d.base === d.A && !d.temFoto) d = { ...d, A: d.O, O: d.A };
-    const r = 330, [g, u] = d.grande, volta = `${caixa(d.nome || 'Treino feito').toUpperCase()} • ${(d.data || 'FEITO').toUpperCase()} • `;
-    return { w: r * 2, h: r * 2, x: (W - r * 2) / 2, y: H * .66 - r, giro: -12, pinta() {
+    const r = 330, [g, u] = d.grande, roda0 = [d.nome, d.data].filter(Boolean).join(' • '), volta = `${(roda0 || d.personal?.nome || 'Mais uma').toUpperCase()} • `;
+    // o que não cabe na roda vai numa etiqueta embaixo
+    const tinta = '#161615', a = roda0 ? assina(d.base === d.A || contraste(d.A, '#ffffff') > 1.5 ? d : { ...d, A: d.O, O: d.A }, 52, tinta) : { h: 0 }, lw = 640, et = pilha([noLado(frase(d, lw, 46, tinta, 'center'), 0, 0), noLado(frase({ frase: [...d.stats.slice(1).map(junto), d.hora, d.eu].filter(Boolean).join('  •  ') }, lw, 42, tinta, 'center'), 0, 22), a.h && [a.h, y => a.pinta((lw - a.w) / 2, y), 26]]), eh = et.h ? et.h + 64 : 0;
+    return { w: r * 2, h: r * 2 + (eh && eh + 20), x: (W - r * 2) / 2, y: H * .66 - r - eh * .75, giro: -12, pinta() {
+      if (eh) { c.save(); c.shadowColor = '#0005'; c.shadowBlur = 40; c.shadowOffsetY = 12; redondo(r - lw / 2 - 40, r * 2 + 20, lw + 80, eh, canto()); c.fillStyle = '#ffffff'; c.fill(); c.shadowColor = 'transparent'; c.translate(r - lw / 2, r * 2 + 52); et.pinta(); c.restore(); }
       c.save(); c.translate(r, r); c.fillStyle = d.A; c.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, q = r - (i % 2 ? 16 : 0); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill();
       c.strokeStyle = d.O; c.lineWidth = 5; for (const q of [r - 34, r - 112]) { c.beginPath(); c.arc(0, 0, q, 0, 7); c.stroke(); }
       const raio = r - 88; let px = 50; fonte(px, 800); if ('letterSpacing' in c) c.letterSpacing = '0px'; const roda = 2 * Math.PI * raio, vezes = Math.max(1, Math.floor(roda / larg(volta))), t = volta.repeat(vezes); if (larg(t) > roda) { px *= roda / larg(t); fonte(px, 800); if ('letterSpacing' in c) c.letterSpacing = '0px'; }
@@ -97,28 +116,31 @@ const MODELOS = {
     } };
   }],
   faixa: ['Faixa', (d, H) => {
-    const t = `${[d.nome || 'Treino feito', ...d.stats.map(([n, u]) => `${n} ${u}`), d.personal?.nome].filter(Boolean).map(caixa).join('   +   ')}   +   `, h = 400;
-    return { w: W, h, x: 0, y: H * .72 - h / 2, pinta() {
-      const tira = (y, alto, giro, fundo, cor, px, dx) => { c.save(); c.translate(W / 2, y); c.rotate(giro * Math.PI / 180); c.shadowColor = '#0005'; c.shadowBlur = 30; c.shadowOffsetY = 8; c.fillStyle = fundo; c.fillRect(-W, -alto / 2, W * 2, alto); c.shadowColor = 'transparent'; fonte(px); const m = larg(t); for (let x = -W * .5 - dx; x < W; x += m) linhaDe(t, x, px * .36, px, cor); c.restore(); };
-      const claro = d.O === '#ffffff', igual = d.base === d.A && !d.temFoto; tira(110, 124, 5, claro !== igual ? '#ffffff' : '#161615', claro !== igual ? '#161615' : '#ffffff', 74, 420); tira(238, 176, -6, igual ? d.O : d.A, igual ? d.A : d.O, 112, 0);
+    // cada fita leva um assunto inteiro: nada ligado fica escondido fora da imagem
+    const une = l => `${l.map(caixa).join('   +   ')}   +   `, st = d.stats.map(junto), ex = [d.data, d.hora, d.eu, d.personal?.nome].filter(Boolean), g = d.nome ? [d.nome] : st.length ? st : ex.length ? ex : [d.frase || 'Mais uma'];
+    const igual = d.base === d.A && !d.temFoto, clara = d.temFoto || igual || d.nada ? (d.O === '#ffffff') !== igual : d.base === NOITE, fino = [clara ? '#ffffff' : '#161615', clara ? '#161615' : '#ffffff'], forte = igual ? [d.O, d.A] : [d.A, d.O];
+    const fitas = [d.frase && g[0] !== d.frase && [[d.frase], 68], g !== st && st.length && [st, 68], [g, 112], g !== ex && ex.length && [ex, 68]].filter(Boolean); if (fitas.length < 2) fitas.unshift([g, 68]);
+    let y = 0; const l = fitas.map(([x, px], i) => { const t = une(x); fonte(px); const q = Math.max(px * .56, Math.min(px, px * W * .97 / larg(t))), grande = px > 100, alto = grande ? Math.max(130, q * 1.57) : 116; y += (i ? 62 : 0) + alto / 2; const f = { t, px: q, alto, y, giro: grande ? -5 : i % 2 ? 2 : 3, cor: grande ? forte : fino, dx: d.frase || !d.nome || grande ? 0 : 420 }; y += alto / 2; return f; });
+    return { w: W, h: y, x: 0, y: H * .72 - y / 2, pinta() {
+      for (const f of l) { c.save(); c.translate(W / 2, f.y); c.rotate(f.giro * Math.PI / 180); c.shadowColor = '#0005'; c.shadowBlur = 30; c.shadowOffsetY = 8; c.fillStyle = f.cor[0]; c.fillRect(-W, -f.alto / 2, W * 2, f.alto); c.shadowColor = 'transparent'; fonte(f.px); const m = larg(f.t); for (let x = 40 - W * .5 - f.dx % m - m; x < W; x += m) linhaDe(f.t, x, f.px * .36, f.px, f.cor[1]); c.restore(); }
     } };
   }],
   vertical: ['De lado', (d, H) => {
-    const alto = Math.min(H * .7, 1240), q = quebra(d.nome || 'Treino', 260, alto, 1), a = assina(d, 62, d.T), l = d.stats, h = alto, lado = q.px * .86;
+    const alto = Math.min(H * .7, 1240), q = quebra(d.nome || d.grande.slice(0, 2).join(' '), (d.nome || '').length > 22 ? 150 : 260, alto, (d.nome || '').length > 22 ? 2 : 1), a = assina(d, 62, d.T), l = d.nome ? d.stats : d.stats.slice(1), h = alto, lado = q.h * 1.08, j = juntas(d), f = d.frase && quebra(d.frase, 48, W - 2 * M - lado - 40, 4, 700), k = Math.min(1, alto / ((a.h ? 110 : 0) + (j ? 70 : 0) + (f ? f.h + 50 : 0) + l.length * 168 + 1));
     return { w: W - 2 * M, h, x: M, y: (H - alto) / 2 + (H > 1500 ? 60 : 30), escuro: 'todo', pinta() {
-      c.save(); c.translate(0, alto); c.rotate(-Math.PI / 2); bloco(q, 0, 0, d.D); c.restore(); const w = W - 2 * M;
-      let y = h - (a.h ? 110 : 0); for (const [n, u, nome] of [...l].reverse()) { linhaDe(nome, w, y, 38, d.T, { ao: 'right', peso: 650, fam: SIM }); linhaDe(n, w, y - 46, 104, d.T, { ao: 'right' }); y -= 168; }
-      if (a.h) a.pinta(Math.max(lado + 30, w - a.w), h - a.h);
+      c.save(); c.translate(0, alto); c.rotate(-Math.PI / 2); bloco(q, 0, 0, d.D); c.restore(); const w = W - 2 * M; c.save(); c.translate(w * (1 - k), h * (1 - k)); c.scale(k, k);
+      let y = h - (a.h ? 110 : 0); if (j) { linhaDe(j, w, y, 38, d.T, { ao: 'right', peso: 650, fam: SIM }); y -= 70; } if (f) { bloco(f, w, y - f.h, d.T, 'right', 700); y -= f.h + 50; } for (const [n, u, nome] of [...l].reverse()) { linhaDe(nome, w, y, 38, d.T, { ao: 'right', peso: 650, fam: SIM }); linhaDe(n, w, y - 46, 104, d.T, { ao: 'right' }); y -= 168; }
+      if (a.h) a.pinta(Math.max(lado + 30, w - a.w), h - a.h); c.restore();
     } };
   }],
   recibo: ['Recibo', (d, H) => {
-    const w = 660, b = 44, px = 34, l = d.exs.slice(0, 8), dx = '#1b1b1a', par = [...l.map(([n, k]) => [n, k]), null, ...d.stats.map(([n, u, nome]) => [nome, `${n}${u && !['h'].includes(u) ? ` ${u}` : ''}`])], h = 250 + par.length * 54 + 190;
+    const w = 660, b = 44, px = 34, l = d.exs.slice(0, 8), dx = '#1b1b1a', par = [...l.map(([n, k]) => [n, k]), null, ...d.stats.map(([n, u, nome]) => [nome, `${n}${u && !['h'].includes(u) ? ` ${u}` : ''}`])], fim = ['']; if (d.frase) { fonte(28, 700, MONO); for (const p of d.frase.toUpperCase().split(/\s+/)) { const x = `${fim.at(-1)} ${p}`.trim(); if (larg(x) > w - 2 * b && fim.at(-1)) fim.push(p); else fim[fim.length - 1] = x; } } else fim[0] = 'PAGO COM SUOR'; const sobe = (fim.length - 1) * 36, h = 250 + par.length * 54 + 190 + sobe;
     return { w, h, x: (W - w) / 2, y: Math.max(60, H * .56 - h / 2), giro: 2, pinta() {
       c.save(); c.shadowColor = '#0006'; c.shadowBlur = 50; c.shadowOffsetY = 18; c.fillStyle = '#fdfcf7'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h); for (let i = 1; i <= 22; i++) c.lineTo(w - i * 30, h + (i % 2 ? 18 : 0)); c.closePath(); c.fill(); c.restore();
       const o = { fam: MONO, peso: 700 }, cabe = (t, m) => { fonte(px, 600, MONO); while (larg(t) > m && t.length > 3) t = `${t.replace('…', '').slice(0, -1)}…`; return t; }, traco = y => { c.strokeStyle = dx; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(b, y); c.lineTo(w - b, y); c.stroke(); c.setLineDash([]); };
-      linhaDe(cabe((d.personal?.nome || 'Mais Uma').toUpperCase(), w - 2 * b), w / 2, 78, 40, dx, { ...o, ao: 'center' }); linhaDe(cabe((d.nome || 'Treino').toUpperCase(), w - 2 * b), w / 2, 134, px, dx, { ...o, ao: 'center' }); linhaDe([d.data, d.hora].filter(Boolean).join(' '), w / 2, 184, 30, dx, { fam: MONO, peso: 500, ao: 'center' }); traco(216);
+      linhaDe(cabe((d.personal?.nome || 'Mais Uma').toUpperCase(), w - 2 * b), w / 2, 78, 40, dx, { ...o, ao: 'center' }); if (d.nome) linhaDe(cabe(d.nome.toUpperCase(), w - 2 * b), w / 2, 134, px, dx, { ...o, ao: 'center' }); linhaDe([d.data, d.hora, d.eu].filter(Boolean).join('  '), w / 2, d.nome ? 184 : 150, 30, dx, { fam: MONO, peso: 500, ao: 'center' }); traco(216);
       let y = 272; for (const p of par) { if (!p) { traco(y - 12); y += 54; continue; } fonte(px, 700, MONO); const m = larg(p[1] || ''); linhaDe(p[1] || '', w - b, y, px, dx, { ...o, ao: 'right' }); linhaDe(cabe(p[0], w - 2 * b - m - 20), b, y, px, dx, { fam: MONO, peso: 500 }); y += 54; }
-      c.fillStyle = dx; let x = b, k = 7; while (x < w - b - 8) { k = (k * 73 + 11) % 97; const g = 3 + k % 4 * 3; c.fillRect(x, h - 150, Math.min(g, w - b - x), 84); x += g + 4 + k % 3 * 4; } linhaDe('PAGO COM SUOR', w / 2, h - 24, 28, dx, { ...o, ao: 'center' });
+      c.fillStyle = dx; let x = b, k = 7; while (x < w - b - 8) { k = (k * 73 + 11) % 97; const g = 3 + k % 4 * 3; c.fillRect(x, h - 150 - sobe, Math.min(g, w - b - x), 84); x += g + 4 + k % 3 * 4; } fim.forEach((l, i) => linhaDe(l, w / 2, h - 24 - sobe + i * 36, 28, dx, { ...o, ao: 'center' }));
     } };
   }],
 };
@@ -134,40 +156,50 @@ function tintas(e, corDaMarca) {
 }
 // foto: preenche a área, com zoom e lugar do dedo. ajuste = { x, y, z }
 function cobre(img, [x, y, w, h], ajuste) {
-  const { x: dx = 0, y: dy = 0, z = 1 } = ajuste || {}, q = Math.max(w / img.width, h / img.height) * z, a = img.width * q, b = img.height * q, lx = (a - w) / 2, ly = (b - h) / 2;
-  c.drawImage(img, x + (w - a) / 2 + Math.max(-lx, Math.min(lx, dx)), y + (h - b) / 2 + Math.max(-ly, Math.min(ly, dy)), a, b);
+  const { x: dx = 0, y: dy = 0, z = 1 } = ajuste || {}, q = Math.max(w / img.width, h / img.height) * z, a = img.width * q, b = img.height * q, lx = (a - w) / 2, ly = (b - h) / 2; // quando sobra altura, mostra mais a parte de cima, onde fica o rosto
+  c.drawImage(img, x + (w - a) / 2 + Math.max(-lx, Math.min(lx, dx)), y + (h - b) / 2 + Math.max(-ly, Math.min(ly, dy + ly * .82)), a, b);
 }
+// as pontas da imagem escurecem (ou clareiam) para o texto de cima e de baixo aparecer sobre a foto
+function pontas(H, claro) { const f = claro ? '#ffffff' : '#000000'; for (const [a, b, q] of [[0, H * .36, 'a6'], [H, H * .6, 'b3']]) { const g = c.createLinearGradient(0, a, 0, b); g.addColorStop(0, f + q); g.addColorStop(1, f + '00'); c.fillStyle = g; c.fillRect(0, Math.min(a, b), W, Math.abs(b - a)); } }
+// só embaixo: a parte de cima fica limpa, porque é onde está o rosto
+function fecho(H, claro, y) { const f = claro ? '#ffffff' : '#000000', g = c.createLinearGradient(0, y - 280, 0, y + 160); g.addColorStop(0, f + '00'); g.addColorStop(1, f + 'b8'); c.fillStyle = g; c.fillRect(0, y - 280, W, H - y + 280); }
+// a foto desfocada atrás do cartão: encolhe bem e estica de volta, que todo celular sabe fazer
+function borrada(img, H) { const t = document.createElement('canvas'); t.width = 18; t.height = Math.round(18 * H / W); const g = t.getContext('2d'), q = Math.max(t.width / img.width, t.height / img.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, (t.width - img.width * q) / 2, (t.height - img.height * q) / 2, img.width * q, img.height * q); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(t, -40, -40, W + 80, H + 80); c.fillStyle = '#00000059'; c.fillRect(0, 0, W, H); }
+
 // devolve onde ficou cada coisa que o dedo pode mexer
-function pintar(tela, d0, e, { foto, figura, corDaMarca, escala = 1 }) {
-  const H = ALTURA[e.formato] || ALTURA.story; tela.width = W * escala; tela.height = H * escala; c = tela.getContext('2d'); c.setTransform(escala, 0, 0, escala, 0, 0);
-  L = LETRAS[e.letra] || LETRAS.forte; const t = tintas(e, corDaMarca), temFoto = e.fundo === 'foto' && !!foto, d = { ...d0, ...t, figura, temFoto }, nada = e.fundo === 'nada', b = (MODELOS[e.modelo] || MODELOS.rodape)[1](d, H), area = b.janela || [0, 0, W, H];
-  if (b.janela) { c.fillStyle = t.A; c.fillRect(0, 0, W, H); }
-  c.save(); if (b.janela) { redondo(...area, canto()); c.clip(); } const [x, y, w, h] = area;
-  if (temFoto) {
-    cobre(foto, area, e.naFoto);
-    if (e.efeito === 'pb' || e.efeito === 'cor') { c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(x, y, w, h); }
-    if (e.efeito === 'cor') { c.globalCompositeOperation = 'color'; c.fillStyle = t.A; c.fillRect(x, y, w, h); }
-    c.globalCompositeOperation = 'source-over'; if (e.efeito === 'escura') { c.fillStyle = '#0008'; c.fillRect(x, y, w, h); }
-  } else if (!nada) { c.fillStyle = b.janela && e.fundo === 'cor' ? mistura(t.A, '#ffffff', .82) : e.fundo === 'foto' ? NOITE : t.base; c.fillRect(x, y, w, h); }
+function pintar(tela, d0, e, { foto, figura, bolha, corDaMarca, escala = 1 }) {
+  const Z = MU.cartaz, H = ALTURA[e.formato] || ALTURA.story; tela.width = W * escala; tela.height = H * escala; c = tela.getContext('2d'); c.setTransform(escala, 0, 0, escala, 0, 0); L = LETRAS[e.letra] || LETRAS.forte; TR = e.traco || '';
+  const t = tintas(e, corDaMarca), temFoto = e.fundo === 'foto' && !!foto, nada = e.fundo === 'nada', d = { ...d0, ...t, figura, bolha, quis: e.quis, usos: new Set(), temFoto, nada, caixas: () => (e.soltas || []).map(p => { const s = Z.solta?.(d, p), m = s ? s.h * (p.e || 1) / 2 : 0; return s ? [p.fy * H - m, p.fy * H + m] : [0, 0]; }), foto: temFoto ? foto : null, corte: (a, m) => cobre(foto, a, { ...e.naFoto, ...m }), filtra: (a, f = e.efeito) => { c.save(); Z.EFEITOS?.[f]?.[1](c, a, t); c.restore(); }, fecha: y => fecho(H, t.T === '#161615', y) }; SB = contraste(t.A, t.base) > 1.6 ? t.A : mistura(t.base, '#000000', .55);
+  const b = (MODELOS[e.modelo] || MODELOS.rodape)[1](d, H), area = b.janela || [0, 0, W, H], [x, y, w, h] = area, dentro = b.janela && e.fundo === 'cor' ? mistura(t.A, '#ffffff', .82) : e.fundo === 'foto' ? NOITE : t.base;
+  const liso = cor => { c.fillStyle = cor; c.fillRect(0, 0, W, H); const f = Z.TEXTURAS?.[e.textura]; if (f) { c.save(); f[1](c, H, cor, mistura(cor, sobre(cor), .11)); c.restore(); } };
+  // por fora do cartão ou da moldura
+  if (b.papel) { if (temFoto) borrada(foto, H); else if (!nada) liso(t.base); b.papel(); } else if (b.janela && !(nada && b.fora)) { c.fillStyle = b.fora || t.A; c.fillRect(0, 0, W, H); }
+  c.save(); if (b.janela) { redondo(...area, b.raio ?? canto()); c.clip(); }
+  if (temFoto) { cobre(foto, area, e.naFoto); c.save(); Z.EFEITOS?.[e.efeito]?.[1](c, area, t); c.restore(); } else if (b.papel) { c.fillStyle = e.fundo === 'cor' ? dentro : mistura(t.A, '#ffffff', .82); c.fillRect(x, y, w, h); } else if (!nada) liso(dentro);
+  if (temFoto && b.escuro === 'todo') { c.fillStyle = t.T === '#161615' ? '#ffffff80' : '#00000073'; c.fillRect(0, 0, W, H); } else if (temFoto && b.escuro === 'pontas') pontas(H, t.T === '#161615'); else if (temFoto && b.fecho) fecho(H, t.T === '#161615', b.fecho);
   // o boneco: atrás do texto, em pé no espaço que sobra
-  let boneco = null; if (figura && e.modelo !== 'figurinha') {
-    const livre = b.janela ? h - 60 : b.lado ? h * .86 : b.escuro === 1 ? Math.min(h * .8, Math.max(b.y - 130, h * .62)) : h * (b.escuro ? .7 : .8), q = Math.min(livre / figura.height, w * (b.janela ? .8 : b.lado ? .4 : .94) / figura.width) * (e.noBoneco?.e || 1), a = figura.width * q, z = figura.height * q;
-    const alto = b.janela ? 30 : b.lado ? h * .07 : H > 1500 ? 150 : 60, vao = b.escuro === 1 ? Math.min(livre, b.y - alto) : livre; // deitado ele é baixo: fica no meio do espaço, não colado em cima
+  let boneco = null; if (figura && !b.comBoneco) {
+    const livre = b.boneco ? b.boneco[1] : b.janela ? h - 60 : b.lado ? h * .86 : b.escuro === 1 ? Math.min(h * .8, Math.max(b.y - 130, h * .62)) : h * (b.escuro ? .7 : .8), q = Math.min(livre / figura.height, w * (b.janela ? .8 : b.lado ? .4 : .94) / figura.width) * (e.noBoneco?.e || 1), a = figura.width * q, z = figura.height * q;
+    const alto = b.boneco ? b.boneco[0] : b.janela ? 30 : b.lado ? h * .07 : H > 1500 ? 150 : 60, vao = b.escuro === 1 && !b.boneco ? Math.min(livre, b.y - alto) : livre; // deitado ele é baixo: fica no meio do espaço, não colado em cima
     const cx = x + w * (b.lado ? .785 : .5) + (e.noBoneco?.x || 0), topo = y + alto + Math.max(0, (vao - z) / 2) + (e.noBoneco?.y || 0);
     if (e.fundo === 'cor' && b.lado) { c.fillStyle = contraste(t.A, DIA) < 1.5 ? NOITE : DIA; c.fillRect(W * .57, 0, W, H); }
     else if (e.fundo === 'cor' && !b.janela) { c.fillStyle = contraste(t.A, DIA) < 1.5 ? NOITE : DIA; c.beginPath(); c.arc(cx, topo + z * .3, Math.min(a * .62, z * .34), 0, 7); c.fill(); } // no fundo da cor da marca, o músculo da mesma cor precisa de um claro atrás
-    c.drawImage(figura, cx - a / 2, topo, a, z); boneco = { x: cx - a / 2, y: topo, w: a, h: z };
-  }
+    b.antes?.(); c.drawImage(figura, cx - a / 2, topo, a, z); boneco = { x: cx - a / 2, y: topo, w: a, h: z };
+  } else b.antes?.();
   c.restore();
-  const n = e.noTexto || {}, k = n.e || 1, bx = b.x + b.w / 2 + (n.x || 0), by = b.y + b.h / 2 + (n.y || 0);
-  if (b.escuro === 'todo' && temFoto) { c.fillStyle = t.T === '#161615' ? '#ffffff80' : '#00000073'; c.fillRect(0, 0, W, H); }
-  if (b.escuro === 1 && !nada && (temFoto || boneco)) { // atrás do texto o fundo fecha, para sempre dar para ler
+  const n = e.noTexto || {}, solto = temFoto && !b.fixo && b.escuro !== 'todo', cabeH = Math.min(1, solto ? Math.max(.58, H * .57 / Math.max(1, b.h)) : 1, (H - (H > 1500 ? 200 : 90)) / Math.max(1, b.h)), // com foto, o texto alto encolhe e desce: o rosto fica livre
+    pe = solto && cabeH < 1 ? b.y + b.h * (1 - cabeH / 2) : b.y + b.h / 2, k = (n.e || cabeH) * (e.borda === 'filme' && !b.fixo && b.w > W - 3 * M ? 1 - 80 / b.w : 1), bx = b.x + (solto && b.escuro === 1 ? b.w * cabeH : b.w) / 2 + (n.x || 0), sobra = b.h * cabeH / 2 + 44 + (b.fixo ? 0 : Math.abs(Math.sin((b.giro || 0) * Math.PI / 180)) * b.w * .3), by = (b.h < 1 || b.fixo ? b.y + b.h / 2 : sobra * 2 >= H ? H / 2 : Math.max(sobra, Math.min(H - sobra, pe))) + (n.y || 0); // o cartão que cresceu não sai da imagem
+  if (b.escuro === 1 && b.h > 0 && !nada && (temFoto || boneco)) { // atrás do texto o fundo fecha, para sempre dar para ler
     const f = temFoto || e.fundo === 'foto' ? (t.T === '#161615' ? '#ffffff' : '#000000') : t.base, forte = temFoto ? .78 : 1, a = Math.max(0, by - b.h * k / 2 - 300), z = by + b.h * k / 2 + 260, g = c.createLinearGradient(0, a, 0, Math.max(a + 1, z)), hx = q => f + Math.round(q * forte * 255).toString(16).padStart(2, '0');
     const m = 300 / Math.max(1, z - a); g.addColorStop(0, hx(0)); g.addColorStop(Math.min(.9, m * .55), hx(.55)); g.addColorStop(Math.min(.95, m * 1.2), hx(1)); g.addColorStop(1, hx(z >= H ? 1 : 0)); c.fillStyle = g; c.fillRect(0, a, W, Math.min(H, z) - a);
   }
-  c.save(); c.translate(b.fixo ? b.x + b.w / 2 : bx, b.fixo ? b.y + b.h / 2 : by); if (b.giro) c.rotate(b.giro * Math.PI / 180); if (!b.fixo) c.scale(k, k); c.translate(-b.w / 2, -b.h / 2);
-  if (nada && b.escuro) { c.shadowColor = t.T === '#ffffff' ? '#0009' : '#fff9'; c.shadowBlur = 18; } b.pinta(); c.restore();
-  return { H, texto: b.fixo ? null : { x: bx - b.w * k / 2, y: by - b.h * k / 2, w: b.w * k, h: b.h * k }, boneco, area };
+  if (Z.BORDAS?.[e.borda]) { c.save(); Z.BORDAS[e.borda][1](c, H, t); c.restore(); }
+  const sombreado = () => { c.shadowColor = t.T === '#ffffff' ? '#0009' : '#fff9'; c.shadowBlur = 18; };
+  c.save(); c.translate(b.fixo ? b.x + b.w / 2 : bx, b.fixo ? b.y + b.h / 2 : by); if (!b.fixo) { c.rotate(((b.giro || 0) + (n.r || 0)) * Math.PI / 180); c.scale(k, k); } else if (b.giro) c.rotate(b.giro * Math.PI / 180); c.translate(-b.w / 2, -b.h / 2);
+  if (nada && b.escuro || b.sombra && (temFoto || nada)) sombreado(); b.pinta(); c.restore();
+  // as peças soltas ficam por cima de tudo, na ordem em que entraram
+  const jeito = TR, soltas = (e.soltas || []).map(p => { TR = Z.WIDGETS?.[p.t] || p.s && p.s < 4 ? '' : jeito; const s = Z.solta?.(d, p); if (!s) return null; const q = p.e === 0 ? Math.min(W * .92 / s.w, H * .9 / s.h) : p.e || 1, X = p.fx * W, Y = p.fy * H; c.save(); c.translate(X, Y); c.rotate((p.r || 0) * Math.PI / 180); c.scale(q, q); c.translate(-s.w / 2, -s.h / 2); if ((temFoto || nada) && (s.sombra ?? !(p.s === 1 || p.s === 2))) sombreado(); s.pinta(); c.restore(); return { x: X, y: Y, w: s.w * q, h: s.h * q, r: p.r || 0 }; }); TR = jeito;
+  return { H, texto: b.fixo || b.h < 1 ? null : { x: bx - b.w * k / 2, y: by - b.h * k / 2, w: b.w * k, h: b.h * k }, boneco, area, soltas, usos: d.usos };
 }
-MU.cartaz = { W, ALTURA, MODELOS, pintar, tintas };
+MU.cartaz = { W, ALTURA, MODELOS, pintar, tintas, kit: { get c() { return c; }, get L() { return L; }, M, SIM, MONO, DIA, NOITE, fonte, caixa, larg, linhaDe, quebra, bloco, redondo, canto, oco, numeros, assina, selo, juntas, pilha, frase, junto, noLado } };
 }

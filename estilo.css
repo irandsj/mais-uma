@@ -466,16 +466,41 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-painel.dois { flex-direction: column; gap: 4px; overflow: hidden; padding: 6px 0 0; }
 .po-linha { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 2px 12px; }
 .po-op { flex: none; width: 72px; display: grid; justify-items: center; gap: 6px; font-size: .8125rem; line-height: 1.15; font-weight: 600; text-align: center; color: var(--fraco); cursor: pointer; position: relative; border-radius: 14px; }
+@media (max-width: 350px) { .po-op { width: 66px; } }
 .po-op span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .po-op i, .po-op canvas { width: 56px; height: 56px; border-radius: 16px; background: var(--cartao); color: var(--tinta); display: grid; place-items: center; overflow: hidden; background-size: cover; background-position: center; }
 .po-op i svg:not(.ic), .po-op i img { width: 100%; height: 100%; }
-.po-op.alta canvas { width: auto; height: 84px; border-radius: 10px; }
+.po-op.po-alta canvas { width: auto; height: 84px; border-radius: 10px; }
 .po-op[aria-pressed=true] { color: var(--tinta); }
 .po-op[aria-pressed=true] :is(i, canvas) { outline: 3px solid var(--texto-acao); outline-offset: 2px; }
 .po-op input[type=file] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0; }
 .po-op:focus-within { outline: 3px solid var(--texto-acao); outline-offset: 2px; }
 .po-f-claro { background: #f1efe9 !important; box-shadow: inset 0 0 0 1px var(--linha); } .po-f-escuro { background: #141413 !important; box-shadow: inset 0 0 0 1px var(--linha); }
 .po-f-nada { background: repeating-conic-gradient(#8f8d86 0 25%, #c9c7bf 0 50%) 0 0 / 14px 14px !important; }
+/* os prontos: três abas pequenas e as miniaturas grandes */
+.po-painel.segs { flex-direction: column; gap: 6px; padding: 8px 0 0; overflow: hidden; }
+.po-segs { display: flex; gap: 4px; padding: 0 12px; width: 100%; flex: none; }
+.po-segs button { flex: 1; display: grid; place-items: center; text-align: center; min-height: 44px; font-size: .9375rem; font-weight: 650; color: var(--fraco); border-radius: 22px; }
+.po-linha.po-ajuda { overflow: visible; } .po-ajuda b { flex: 1; } @media (max-width: 350px) { .po-ajuda .nome span { display: none; } }
+.po-segs.rola { overflow-x: auto; scrollbar-width: none; } .po-segs.rola button { flex: 1 0 auto; padding: 0 12px; }
+.po-grade { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 78px); gap: 8px; justify-content: start; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 5px 14px 6px; overscroll-behavior: contain; }
+.po-wid { flex: none; width: 104px; height: 78px; border-radius: 14px; overflow: hidden; background: linear-gradient(150deg, #8b857a, #4c4843); cursor: pointer; display: grid; place-items: center; position: relative; }
+.po-wid canvas { width: 100%; height: 100%; }
+.po-wid[data-tem] { outline: 3px solid var(--texto-acao); outline-offset: 1px; }
+.po-wid.emo { width: 60px; font-size: 2rem; background: var(--cartao); }
+.po-segs [aria-selected=true] { background: var(--cartao); color: var(--tinta); }
+.po-fila { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 5px 14px 4px; overscroll-behavior: contain; }
+.po-fila .po-op.po-alta { width: auto; min-width: 72px; max-width: 120px; height: auto; gap: 7px; font-size: .8125rem; line-height: 1.15; font-weight: 600; } .po-fila .po-op span { display: block; white-space: nowrap; overflow: visible; }
+.po-fila .po-op.po-alta :is(canvas, .po-mais) { height: 112px; border-radius: 10px; } .po-fila .po-mais { width: 64px; }
+/* a peça escolhida ganha um contorno, que é só da tela */
+.po-sel { position: absolute; pointer-events: none; border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 1.5px #000a, inset 0 0 0 1px #0006; }
+.po-falta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
+.po-chama { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; min-width: 164px; padding: 0 22px; border-radius: 26px; background: #161615; color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px #0005; }
+.po-chama + .po-chama { background: #fff; color: #161615; } .po-chama input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 0; cursor: pointer; } .po-chama:focus-within { outline: 3px solid var(--texto-acao); outline-offset: 3px; }
+.po-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 12px 0; flex: none; } .po-campos .po-frase { margin: 0; min-width: 0; padding: 0 12px; }
+.po-letra.nome { display: inline-flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 650; padding: 0 14px; white-space: nowrap; } .po-letra.nome .ic { width: 20px; height: 20px; } .po-letra.emoji { font-size: 1.5rem; padding: 0 8px; }
+.po-letra em { font-style: normal; font-weight: 800; } .j-contorno em { color: transparent; -webkit-text-stroke: 1.3px var(--tinta); } .j-sombra em { text-shadow: 2px 2px 0 var(--texto-acao); } .j-inclinada em { display: inline-block; transform: skewX(-12deg); } .j-fundo em { background: var(--tinta); color: var(--fundo); padding: 1px 5px; }
+@media (max-height: 640px) { .po-grade { grid-template-rows: 72px; } .po-wid { height: 72px; width: 96px; } .po-fila .po-op.po-alta :is(canvas, .po-mais) { height: 76px; } .po-fila .po-mais { width: 48px; } .po-fila .po-op { min-width: 56px; } }
 .po-corte { flex: none; width: 1px; height: 36px; background: var(--linha); margin: 0 6px; }
 .po-painel > .po-corte { margin-top: 10px; }
 .po-cor { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; cursor: pointer; }
@@ -490,11 +515,12 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-frase input { flex: 1; min-width: 0; border: 0; background: none; height: 48px; font-size: 1rem; outline: none; }
 .po-frase:focus-within { outline: 3px solid var(--texto-acao); outline-offset: -3px; }
 .po-ferr { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 6px; }
-.po-ferr button { display: grid; justify-items: center; gap: 3px; min-height: 54px; align-content: center; font-size: .75rem; font-weight: 600; color: var(--fraco); border-radius: 14px; }
+.po-ferr button { display: grid; justify-items: center; gap: 3px; min-height: 54px; min-width: 0; align-content: center; font-size: .75rem; font-weight: 600; color: var(--fraco); border-radius: 14px; }
 .po-ferr [aria-selected=true] { color: var(--texto-acao); }
-:is(.po-op, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: transform 140ms var(--sai); }
-:is(.po-op, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button):active { transform: scale(.96); }
-@media (prefers-reduced-motion: reduce) { :is(.po-op, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: none; } }
+@media (max-width: 359px) { .po-ferr button { font-size: .6875rem; } }
+:is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: transform 140ms var(--sai); }
+:is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button):active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { :is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: none; } }
 
 /* ---------- abas do aluno: só o desenho */
 #app[data-fora="0"] #abas[data-lado=aluno] button { height: 64px; color: var(--fraco); } #abas[data-lado=aluno] button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
