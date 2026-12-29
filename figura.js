@@ -130,10 +130,12 @@ window.criarFigura = (canvas, aoMudar) => {
       atual = c; mov = MOV[c.id] || MOV.parado; tempo = relogio = 0; luz = null; preso = false; querErro = erro = 0; folga = c.folga || 0; vista = solta = ponte = null; mao = false; inc = querInc = 0; taxa = 7;
       const g = c.giros || [mov.giro * Math.PI / 180]; giro = querGiro = g[0]; viradas = c.pisca && g[1] != null ? Object.assign([...g], { agora: g[0] }) : null; piscando = !!c.pisca;
       fig.usar(mov, c.perto).carga(c.kg || 0).acender(c.alvo || {});
+      if (c.forca) { let m = -1; for (let t = 0; t < 8; t += .1) { const l = window.Boneco.passo(mov, t).luz, v = l[0] + l[1]; if (v > m + .01) { m = v; tempo = t; } } } // parado no ponto de mais força, para a foto
       if (canvas.clientWidth) { medir(); quadro(0, true); }
     },
     // uma cópia parada do que está na tela agora, para a página que sai enquanto o dedo arrasta
     copiar() { const f = document.createElement('canvas'); quadro(0, true); f.width = canvas.width; f.height = canvas.height; f.getContext('2d').drawImage(canvas, 0, 0); return f; },
+    semChao() { fig.semChao(); },
     tem: id => id !== 'parado' && !!MOV[id],
     girar(v) { girar = v; },
     virar() { if (!solta) viradas = null; mao = false; taxa = 7; api.ver(querGiro + Math.PI); },

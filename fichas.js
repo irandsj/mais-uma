@@ -2,20 +2,20 @@
 // Uma ficha pronta tem nome, treinos e agenda, como a do aluno; por isso as telas de treino de treinador.js servem para as duas.
 // Mandar é copiar: mudar a ficha pronta depois não mexe em quem já recebeu. Para atualizar, é só mandar de novo.
 {
-const { S, tela, esc, quantos, iso, SEM_DIAS, copia, fimDoMesQueVem, alunoDe, guardar, avisar, paginas, acoes, mudou, desenhar, ir, voltar, abrir, fechar, ic, linha, vazio } = MU;
+const { S, tela, esc, dado, quantos, iso, SEM_DIAS, copia, fimDoMesQueVem, alunoDe, guardar, avisar, paginas, acoes, mudou, desenhar, ir, voltar, abrir, fechar, ic, linha, vazio } = MU;
 const { novoId, juntos, temExercicio, situacao, listaTreinos, prontaDe, pedeNome, LETRAS } = MU.dasFichas;
 const recebeu = (a, id) => !!a.prontas?.includes(id);
 const marca = `<span class="foto">${ic('treinos')}</span>`;
 const resumo = f => {
-  if (!temExercicio(f)) return 'Sem exercícios ainda';
+  if (!temExercicio(f)) return dado('halter', 'Vazia', 'olho');
   const n = S.alunos.filter(a => recebeu(a, f.id)).length;
-  return quantos(f.treinos.length, 'treino', 'treinos') + (n ? `, já foi para ${quantos(n, 'aluno', 'alunos')}` : '');
+  return dado('', quantos(f.treinos.length, 'treino', 'treinos')) + (n ? dado('alunos', n, '', `Com ${quantos(n, 'aluno', 'alunos')}`) : '');
 };
 
 // ---------- a lista
-paginas.fichas = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Fichas prontas</h1>
-  ${S.fichas.length ? `<p class="fraco">Monte uma vez e mande para quantos alunos quiser.</p><ul class="lista">${S.fichas.map(f => linha(`pronta:${f.id}`, marca, esc(f.nome), resumo(f))).join('')}</ul>` : ''}</section>
-  ${S.fichas.length ? '' : vazio('treinos', 'Nenhuma ficha pronta', 'Monte uma vez, guarde aqui e mande para quantos alunos quiser. A ficha de um aluno também pode virar ficha pronta.')}`,
+paginas.fichas = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Fichas</h1>
+  ${S.fichas.length ? `<ul class="lista">${S.fichas.map(f => linha(`pronta:${f.id}`, marca, esc(f.nome), resumo(f))).join('')}</ul>` : ''}</section>
+  ${S.fichas.length ? '' : vazio('treinos', 'Nenhuma ficha pronta', 'Monte uma vez e mande para vários.')}`,
   rodape: '<button class="grande" data-a="novaPronta">Nova ficha</button>' });
 const cabe = () => S.fichas.length < 200 || (avisar('Cabem 200 fichas prontas. Apague uma antes.'), false);
 acoes.novaPronta = () => cabe() && pedeNome({ titulo: 'Nova ficha', rotulo: 'Nome da ficha', exemplo: 'Iniciante, 3 dias', botao: 'Criar', falta: 'Escreva o nome da ficha.' }, nome => {
@@ -26,9 +26,9 @@ acoes.novaPronta = () => cabe() && pedeNome({ titulo: 'Nova ficha', rotulo: 'Nom
 paginas.pronta = id => {
   const f = prontaDe(id); if (!f) return null;
   return { titulo: esc(f.nome), html: `
-    <section class="bloco"><h2>Treinos</h2>${listaTreinos(f, 'Ainda não tem treino. Crie o primeiro e marque os exercícios.')}</section>
-    <section class="bloco"><label class="campo">Nome da ficha<input data-c="nomePronta" name="${f.id}" autocomplete="off" maxlength="40" value="${esc(f.nome)}"></label>
-      <p class="nota">Salva sozinho. Mudar aqui não mexe na ficha de quem já recebeu. Para atualizar, mande de novo.</p>
+    <section class="bloco"><h2 class="oculto">Treinos</h2>${listaTreinos(f)}</section>
+    <section class="bloco"><label class="campo">Nome<input data-c="nomePronta" name="${f.id}" autocomplete="off" maxlength="40" value="${esc(f.nome)}"></label>
+      <p class="nota">Quem já recebeu só muda se você mandar de novo.</p>
       <div class="dupla"><button class="contorno" data-a="duplicarPronta" data-v="${f.id}">Duplicar</button><button class="contorno perigo" data-a="apagarPronta" data-v="${f.id}">Apagar</button></div></section>`,
     rodape: temExercicio(f) ? `<button class="grande" data-a="mandar" data-v="${f.id}">Mandar para alunos</button>` : '' };
 };
@@ -58,7 +58,7 @@ const levar = (a, f, junta) => { (junta ? juntar : trocar)(a, f); a.prontas = [.
 function comoLevar(alunos, feito) {
   const tem = alunos.filter(temExercicio); if (!tem.length) return feito(false);
   const um = tem.length === 1, sim = junta => () => { fechar(); feito(junta); };
-  abrir(um ? `${esc(tem[0].nome)} já tem ficha` : `${tem.length} alunos já têm ficha`, `<p><b>Trocar:</b> a ficha nova entra no lugar da que ${um ? 'está lá' : 'cada um tem'}.</p><p><b>Juntar:</b> os treinos de agora continuam, e os novos entram nos dias livres.</p>
+  abrir(um ? `${esc(tem[0].nome)} já tem ficha` : `${tem.length} alunos já têm ficha`, `<p><b>Trocar:</b> sai a antiga, entra a nova.</p><p><b>Juntar:</b> ficam as duas. A nova usa os dias livres.</p>
     <div class="dupla"><button class="contorno" data-f="junta">Juntar</button><button class="grande" data-f="troca">Trocar</button></div>`, { troca: sim(false), junta: sim(true) });
 }
 
@@ -69,13 +69,12 @@ const mandarTxt = () => envio.para.size ? `Mandar para ${quantos(envio.para.size
 paginas.mandar = id => {
   const f = prontaDe(id); if (!f || !temExercicio(f)) return null; if (envio?.id !== id) envio = novoEnvio(id);
   const ja = S.alunos.filter(a => recebeu(a, id)).length, todos = envio.para.size === S.alunos.length;
-  if (!S.alunos.length) return { titulo: 'Mandar ficha', html: vazio('alunos', 'Nenhum aluno ainda', 'Cadastre um aluno e volte aqui para mandar a ficha.'), rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' };
+  if (!S.alunos.length) return { titulo: 'Mandar ficha', html: vazio('alunos', 'Nenhum aluno ainda'), rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' };
   return { titulo: 'Mandar ficha', html: `
-    <section class="bloco"><p class="fraco">${esc(f.nome)}, ${quantos(f.treinos.length, 'treino', 'treinos')}</p>
-      <div class="lado"><h2>Para quem?</h2>${S.alunos.length > 1 ? `<button class="link" data-a="marcarAlunos" data-v="${todos ? '' : 'todos'}">${todos ? 'Desmarcar todos' : 'Marcar todos'}</button>` : ''}</div>
-      ${ja && ja < S.alunos.length ? '<button class="contorno" data-a="marcarAlunos" data-v="ja">Marcar quem já recebeu esta</button>' : ''}
-      <ul class="lista">${S.alunos.map(a => `<li><label class="linha">${MU.retrato('', a)}<span class="txt"><b>${esc(a.nome)}</b><small>${recebeu(a, id) ? 'Já recebeu esta ficha' : situacao(a)}</small></span><input type="checkbox" data-c="mandarPara" name="${a.id}"${envio.para.has(a.id) ? ' checked' : ''}></label></li>`).join('')}</ul></section>
-    <section class="bloco"><label class="campo">A ficha vale até<input type="date" data-c="mandarAte" value="${envio.ate}"></label></section>`,
+    <section class="bloco"><div class="lado"><h2>${esc(f.nome)}</h2>${S.alunos.length > 1 ? `<button class="link" data-a="marcarAlunos" data-v="${todos ? '' : 'todos'}">${todos ? 'Nenhum' : 'Todos'}</button>` : ''}</div>
+      ${ja && ja < S.alunos.length ? '<button class="contorno" data-a="marcarAlunos" data-v="ja">Marcar quem já recebeu</button>' : ''}
+      <ul class="lista">${S.alunos.map(a => `<li><label class="linha">${MU.retrato('', a)}<span class="txt"><b>${esc(a.nome)}</b><small>${recebeu(a, id) ? dado('visto', 'Já recebeu', 'bom') : situacao(a)}</small></span><input type="checkbox" data-c="mandarPara" name="${a.id}"${envio.para.has(a.id) ? ' checked' : ''}></label></li>`).join('')}</ul></section>
+    <section class="bloco"><label class="campo">Vale até<input type="date" data-c="mandarAte" value="${envio.ate}"></label></section>`,
     rodape: `<button class="grande" data-a="mandarJa" id="m-mandar"${envio.para.size ? '' : ' disabled'}>${mandarTxt()}</button>` };
 };
 mudou.mandarPara = c => { envio.para[c.checked ? 'add' : 'delete'](c.name); desenhar(); tela.querySelector(`[name="${c.name}"]`)?.focus({ preventScroll: true }); };
@@ -96,7 +95,7 @@ acoes.usarPronta = id => {
 };
 acoes.salvarPronta = id => {
   const a = alunoDe(id); if (!cabe()) return;
-  pedeNome({ titulo: 'Salvar como ficha pronta', nota: 'Ela vai para a aba Fichas, e você pode mandar para outros alunos.', rotulo: 'Nome da ficha', valor: `Ficha de ${a.nome}`.slice(0, 40), botao: 'Salvar', falta: 'Escreva o nome da ficha.' }, nome => {
+  pedeNome({ titulo: 'Salvar como ficha pronta', rotulo: 'Nome da ficha', valor: `Ficha de ${a.nome}`.slice(0, 40), botao: 'Salvar', falta: 'Escreva o nome da ficha.' }, nome => {
     const f = { id: novoId(), nome, treinos: copia(a.treinos), agenda: { ...a.agenda } }; S.fichas.push(f); a.prontas = [...new Set([...(a.prontas || []), f.id])]; desenhar(); avisar('Ficha pronta salva');
   });
 };

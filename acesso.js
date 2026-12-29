@@ -40,28 +40,29 @@ paginas.personal = () => {
 // ---------- a primeira tela: aluno ou personal
 // No iPhone, o aplicativo da Tela de Início guarda os dados separado do Safari: por isso o convite vem antes de entrar.
 const noSafari = () => 'instalar' in document.documentElement.dataset && 'standalone' in navigator && !navigator.standalone;
-const MARCA = '<svg class="marca" viewBox="26 32 54 44" aria-hidden="true"><path fill="#ffce1f" d="M37 43h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path fill="#fff" d="M67 35h10v38h-10v-26l-7 4v-10z"/></svg>';
+const MARCA = '<svg class="marca" viewBox="26 32 54 44" aria-hidden="true"><path fill="var(--marca)" d="M37 43h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path fill="currentColor" d="M67 35h10v38h-10v-26l-7 4v-10z"/></svg>';
 const VOLTAR = `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button></header>`;
-const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="papel" data-v="${papel}"><span class="foto">${ic(icone)}</span><span class="txt"><b>${nome}</b><small>${sub}</small></span>${ic('seta')}</button>`;
+const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="papel" data-v="${papel}"><span class="foto">${ic(icone)}</span><span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('seta')}</button>`;
 paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entrada comeco">
-  ${MARCA}<h1 tabindex="-1">Como você vai usar o Mais Uma?</h1>
-  ${escolha('aluno', 'halter', 'Sou aluno', 'Entrar com a senha do personal')}
-  ${escolha('personal', 'alunos', 'Sou personal', S.nuvem?.outro ? 'Trazer seu cadastro com o código' : S.treinador ? `Continuar como ${esc(S.treinador.nome)}` : 'Cadastrar alunos e montar fichas')}
-  ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b><small>Leva menos de um minuto</small></span>${ic('seta')}</button>` : ''}</section>` });
+  ${MARCA}<h1 tabindex="-1">Mais Uma</h1>
+  ${escolha('aluno', 'halter', 'Sou aluno', '')}
+  ${escolha('personal', 'alunos', 'Sou personal', S.nuvem?.outro ? 'Entrar com o código' : S.treinador ? esc(S.treinador.nome) : '')}
+  ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b></span>${ic('seta')}</button>` : ''}</section>` });
 acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.nuvem?.outro) return MU.ir('trazer'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
 const guardarSempre = () => { try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ } };
 const comoPersonal = () => { S.papel = 'personal'; S.personal = null; S.convite = ''; MU.aba('alunos'); guardarSempre(); };
 
 // ---------- entrada do aluno
 paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
-  <h1 tabindex="-1">${S.convite ? 'Seu convite chegou' : 'Entre com a senha do seu personal'}</h1>${S.convite ? '<p>A senha que o seu personal mandou já está preenchida.</p>' : ''}
-  <label class="campo">Senha<input id="senha" value="${comEspaco(esc(S.convite))}" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
+  <h1 tabindex="-1">${S.convite ? 'Seu convite chegou' : 'Senha do seu personal'}</h1>
+  <label class="campo"><span class="oculto">Senha</span><input id="senha" value="${comEspaco(esc(S.convite))}" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
   <p id="senha-erro" class="recado" role="alert"></p>
   <button class="grande claro" data-a="entrar">Entrar</button>
-  ${S.convite && noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Quer o ícone na tela do iPhone?</b><small>Instale antes e entre por ele com esta senha</small></span>${ic('seta')}</button>` : ''}
-  <p>${S.convite ? '' : 'Não tem senha? Peça ao seu personal. '}Os treinos, o peso e as medidas que você anotar ficam guardados com ${S.convite ? 'a sua senha, e o seu personal' : 'ela, e ele'} acompanha.</p>
-  ${MU.alunoDe('exemplo') && !S.convite ? '<p class="teste">Só para conhecer? A senha <b>1234</b> abre um aluno de exemplo.</p>' : ''}</section>`,
+  ${S.convite && noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Instalar no iPhone antes</b></span>${ic('seta')}</button>` : ''}
+  <p class="ve">${ic('olho')}Seu personal vê seus treinos, peso e medidas.</p>
+  ${MU.alunoDe('exemplo') && !S.convite ? '<button class="link so" data-a="verExemplo">Ver um exemplo</button>' : ''}</section>`,
   depois() { $('senha').addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.entrar(); }); } });
+acoes.verExemplo = () => { $('senha').value = '1234'; acoes.entrar(); };
 let entrando = false;
 const naoEntrou = r => r.erro === 'senha' || r.erro === 'formato' ? 'Essa senha não existe. Confira com o seu personal.'
   : r.erro === 'espere' ? `Muitas tentativas. Espere ${quantos(r.minutos || 10, 'minuto', 'minutos')} e tente de novo.`
@@ -106,7 +107,7 @@ MU.abrirConvite = abrirConvite; addEventListener('hashchange', abrirConvite);
 // ---------- cadastro do personal: o que o aluno vê no topo do aplicativo dele
 let rascunho = { nome: '', zap: '', foto: '' };
 const dono = () => S.papel === 'personal' ? S.treinador : rascunho;
-MU.camposDele = () => { const p = dono(); return `<div class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><label class="contorno">${p.foto ? 'Trocar a foto' : 'Escolher foto'}<input type="file" accept="image/*" class="oculto" data-c="fotoDele"></label></div>
+MU.camposDele = () => { const p = dono(); return `<label class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><span class="troca" aria-hidden="true">${ic('camera')}</span><input type="file" accept="image/*" class="oculto" data-c="fotoDele" aria-label="${p.foto ? 'Trocar a foto' : 'Escolher foto'}"></label>
   <label class="campo">Nome<input id="p-nome" data-c="dele" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(p.nome)}" aria-describedby="p-erro"></label>
   <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="11 98765-4321" value="${esc(p.zap)}" aria-describedby="p-erro"></label>
   <p id="p-erro" class="recado" role="alert"></p>`; };
@@ -125,14 +126,14 @@ mudou.fotoDele = c => {
   img.src = url;
 };
 paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
-  <h1 tabindex="-1">Seu cadastro</h1><p>É assim que os seus alunos vão ver você.</p>
+  <h1 tabindex="-1">Seu cadastro</h1>
   ${MU.camposDele()}
   <button class="grande claro" data-a="cadastrar">Começar</button>
   <button class="link so" data-a="ir" data-v="trazer">Já tenho cadastro</button>
-  <p class="teste">Seu nome, sua foto e seu WhatsApp aparecem só para os alunos que entram com a senha que você der.</p></section>` });
+  <p class="teste">Só os seus alunos veem.</p></section>` });
 acoes.cadastrar = () => {
   for (const id of ['p-nome', 'p-zap']) if (!confere($(id))) return setTimeout(() => $(id)?.focus());
-  S.treinador = { nome: $('p-nome').value.trim(), zap: $('p-zap').value.trim(), foto: rascunho.foto }; comoPersonal();
+  S.treinador = { nome: $('p-nome').value.trim(), zap: $('p-zap').value.trim(), foto: rascunho.foto, ...(S.treinador?.marca ? { marca: S.treinador.marca } : {}) }; comoPersonal();
 };
 
 // ---------- o personal que trocou de celular traz tudo com o código

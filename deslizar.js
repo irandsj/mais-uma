@@ -1,9 +1,9 @@
-// Os gestos. Arrastar para o lado troca de aba; na aba Treino, um toque na tela troca de exercício, como nos stories.
+// Os gestos. Arrastar para o lado troca de aba; no treino, arrastar ou tocar na tela troca de exercício, como nos stories.
 // A tela acompanha o dedo, sai na velocidade em que ele soltou e pode ser pega de novo no meio do caminho.
 (() => {
   const { app, quadro, folha, S, calmo, desenhar } = MU, OMEGA = 18, FOLGA = 10;
   let dedo = null, toque = null, lado = null, x = 0, vel = 0, quadroRaf = 0, engole = false;
-  const largura = () => app.clientWidth;
+  const largura = () => app.clientWidth, anda = () => app.dataset.abas === '1' || MU.temPasso();
   const elastico = v => { const w = largura(); return v * w * .55 / (w + .55 * Math.abs(v)); };
 
   function por() {
@@ -58,7 +58,7 @@
     engole = false; apertar(e);
     if (e.target.closest('#pe')) { if (quadroRaf) pousar(alvoAtual()); return; }
     if (quadroRaf) { cancelAnimationFrame(quadroRaf); quadroRaf = 0; dedo = { id: e.pointerId, x0: e.clientX, base: x, pontos: [], solto: true }; app.setPointerCapture(e.pointerId); engole = true; return; }
-    if (S.pilha.length > 1 || app.dataset.abas !== '1' || e.target.closest('input, select')) return;
+    if (S.pilha.length > 1 || !anda() || e.target.closest('input, select')) return;
     dedo = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: 0, pontos: [], solto: false };
   });
   app.addEventListener('pointermove', e => {
@@ -89,7 +89,7 @@
   app.addEventListener('pointerup', soltar); app.addEventListener('pointercancel', soltar);
   app.addEventListener('click', e => { if (engole) { engole = false; e.stopPropagation(); e.preventDefault(); } }, true);
   addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.ctrlKey || e.altKey || e.metaKey || folha.open || MU.perto.aberto || dedo || quadroRaf || app.dataset.abas !== '1' || e.target.closest?.('input, select')) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.ctrlKey || e.altKey || e.metaKey || folha.open || MU.perto.aberto || dedo || quadroRaf || !anda() || e.target.closest?.('input, select')) return;
     const d = e.key === 'ArrowRight' ? 1 : -1; if (MU.temPasso()) { e.preventDefault(); return MU.passo(d); }
     const p = MU.vizinha(d); if (p) { e.preventDefault(); p.vai(); desenhar({ foco: true }); }
   });

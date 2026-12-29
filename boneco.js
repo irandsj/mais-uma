@@ -110,16 +110,16 @@ vec3 iris(Pt q, vec3 br, vec3 ir, vec3 pu){ float g = vF*3.2, w = fwidth(g)+.6; 
 vec3 fogo(Pt q){ float x = clamp(.30+.75*pow(max(dot(q.n, q.v), 0.), 1.4), 0., 1.2); float g = gana(q.k); vec3 c = mix(vec3(.86, .34, .17)*mix(.34, 1., x), mix(quente2, mix(quente, vec3(1., .45, .10), .5*g*g), x)*(1.+.12*g*g), g); c = mix(c, vec3(1., .84, .58), pow(q.fio, 4.)*mix(.14, .42, g)*q.rel*x); return c*(1.-.55*(1.-q.fio)*q.rel)*(1.-.45*q.linha); }
 `;
 const CORPO = `void main(){ Pt q = ponto(); float wr = dot(q.n, normalize(vec3(-.5, .72, .62)))*.5+.5; float luz = wr*wr, contra = pow(q.fr, 3.)*clamp(dot(q.n, vec3(.85, .25, -.2))*.7+.45, 0., 1.);
-  vec3 b = vec3(.80, .83, .88); vec3 c = b*mix(vec3(.10, .12, .17), vec3(1.02, 1., .98), luz); vec3 hf = normalize(q.v+normalize(vec3(-.5, .72, .62))); c += vec3(.16)*pow(max(dot(q.n, hf), 0.), 26.); c *= 1.-.75*(1.-q.fio)*q.rel; c *= (1.-.55*q.linha)*q.vol; c += vec3(.35, .50, 1.)*contra*.55;
-  vec3 pano = vec3(.055, .06, .072)*(.5+1.5*luz)+vec3(.30, .42, .9)*contra*.35+vec3(.05)*pow(max(dot(q.n, hf), 0.), 14.); c = mix(c, pano, q.sh);
-  c = mix(c, iris(q, vec3(.78, .80, .84), vec3(.26, .30, .37), vec3(.03)), q.olho); float l = luzK(q); vec3 h = fogo(q)*q.vol*(.45+.75*luz)+(vec3(1., .5, .2)*pow(max(dot(q.n, hf), 0.), 22.)*.35+vec3(1., .4, .15)*contra*.5)*mix(.35, 1., gana(q.k)); c = mix(c, h, l); gl_FragColor = vec4(c, 1.); }`;
+  vec3 b = vec3(.80, .83, .88); vec3 c = b*mix(vec3(.12, .12, .12), vec3(1.02, 1., .98), luz); vec3 hf = normalize(q.v+normalize(vec3(-.5, .72, .62))); c += vec3(.16)*pow(max(dot(q.n, hf), 0.), 26.); c *= 1.-.75*(1.-q.fio)*q.rel; c *= (1.-.55*q.linha)*q.vol; c += vec3(.62, .62, .62)*contra*.55;
+  vec3 pano = vec3(.06, .06, .06)*(.5+1.5*luz)+vec3(.5, .5, .5)*contra*.35+vec3(.05)*pow(max(dot(q.n, hf), 0.), 14.); c = mix(c, pano, q.sh);
+  c = mix(c, iris(q, vec3(.78, .80, .84), vec3(.30, .30, .30), vec3(.03)), q.olho); float l = luzK(q); vec3 h = fogo(q)*q.vol*(.45+.75*luz)+(vec3(1., .5, .2)*pow(max(dot(q.n, hf), 0.), 22.)*.35+vec3(1., .4, .15)*contra*.5)*mix(.35, 1., gana(q.k)); c = mix(c, h, l); gl_FragColor = vec4(c, 1.); }`;
 const HALO = `void main(){ float n = clamp(dot(normalize(vN), normalize(-vP)), 0., 1.); float l = (1.-smoothstep(-.9, .5, vD))*vK*pow(gana(vK), 1.6); gl_FragColor = vec4(quente, clamp(l*pow(n, 1.6)*forca, 0., 1.)); }`;
 function material(U, frag, op, extra = '') {
   const m = new T.MeshBasicMaterial(op); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = VERT; s.fragmentShader = extra+COMUM+frag; }; m.customProgramCacheKey = () => frag.length+':'+frag.slice(0, 90)+extra; m.toneMapped = false; return m; }
 // ---------- peças dos aparelhos
 const V3 = a => new T.Vector3(a[0], a[1], a[2]), CIMA = new T.Vector3(0, 1, 0);
 function pecas() {
-  const st = (c, r, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), M = { espuma: st(0x232936, .62), quadro: st(0x6d7a96, .42, .25), aco: st(0xd9e0ec, .3, .35), preto: st(0x171b24, .5), borda: st(0xaab4c8, .4, .3), cabo: st(0x10131b, .5) };
+  const st = (c, r, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), M = { espuma: st(0x2b2b2a, .62), quadro: st(0x83827e, .42, .25), aco: st(0xe0dfdb, .3, .35), preto: st(0x1d1d1c, .5), borda: st(0xb7b6b2, .4, .3), cabo: st(0x161615, .5) };
   const K = { M, grupo: new T.Group(), sombras: [], cabe: [] }, por = (g, m) => { const o = new T.Mesh(g, M[m] || m); K.grupo.add(o); return o; };
   // bloco de cantos redondos: largura (x), fundo (y), altura (z)
   K.bloco = (w, d, h, em, m = 'espuma', { r = 2.2, giro = 0 } = {}) => { const n = 7, g = new T.BoxGeometry(1, 1, 1, n, n, n), P = g.attributes.position, N = g.attributes.normal, q = [w/2-r, d/2-r, h/2-r], f = .5/n;
@@ -149,7 +149,7 @@ function pecas() {
   const COR = {}; return K;
 }
 // anilhas de cada lado da barra de 20 kg: [kg, raio, espessura, cor do anel]
-const PLACA = [[25, 22.5, 4.2, 0xe25a4d], [20, 22.5, 3.6, 0x5b8cff], [15, 20, 3.2, 0xffd24a], [10, 16.5, 3, 0x4fc98a], [5, 11.5, 2.6, 0xf1f4fa], [2.5, 9.5, 2, 0xe25a4d], [1.25, 7.8, 1.6, 0xb9c2d3]];
+const PLACA = [[25, 22.5, 4.2, 0xe25a4d], [20, 22.5, 3.6, 0x5b8cff], [15, 20, 3.2, 0xffd24a], [10, 16.5, 3, 0x4fc98a], [5, 11.5, 2.6, 0xf1f4fa], [2.5, 9.5, 2, 0xe25a4d], [1.25, 7.8, 1.6, 0xc6c5c1]];
 const anilhas = kg => { let r = (kg-20)/2; const l = []; for (const [p] of PLACA) while (r >= p-.001 && l.length < 5) { l.push(p); r -= p; } return l; };
 // ---------- cena
 const CORPO_SOMBRA = [['coxaE', 'pernaE', 7], ['pernaE', 'peE', 5], ['peE', 'pontaE', 5.5], ['quadril', 'peito', 14], ['peito', 'pescoco', 15], ['cabeca', 'cabeca', 9], ['bracoE', 'anteE', 5], ['anteE', 'maoE', 4], ['maoE', 'maoE', 5]].flatMap(([a, b, r]) => /E$/.test(a) ? [[a, b, r], [a.replace(/E$/, 'D'), b.replace(/E$/, 'D'), r]] : [[a, b, r]]), NS = 24;
@@ -157,14 +157,14 @@ const CABE = [['cabeca', [0, -5, 170], 3], ['peE', [17, 10, 0], 3], ['peD', [-17
 window.Boneco = { MOV: {}, Pose, anilhas, D, conta: { I, mm, mv, so, su, ve, po, cr, co, un, mx, girar, X, tr, suave }, criar(tela, op = {}) {
   const R = new T.WebGLRenderer({ canvas: tela, antialias: true, alpha: true, preserveDrawingBuffer: !!op.guardar }); R.setClearColor(0, 0);
   const cena = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, 20, 4000), mundo = new T.Group(), vira = new T.Group(); mundo.rotation.x = -Math.PI/2; vira.add(mundo); cena.add(vira);
-  cena.add(new T.HemisphereLight(0xe4ecff, 0x2a3a78, 1.5)); const sol = new T.DirectionalLight(0xffffff, 2.7); sol.position.set(-140, 220, 230); cena.add(sol); const con = new T.DirectionalLight(0x86a8ff, 1.6); con.position.set(200, 90, -160); cena.add(con);
+  cena.add(new T.HemisphereLight(0xffffff, 0x55534f, 1.5)); const sol = new T.DirectionalLight(0xffffff, 2.7); sol.position.set(-140, 220, 230); cena.add(sol); const con = new T.DirectionalLight(0xffffff, 1.6); con.position.set(200, 90, -160); cena.add(con);
   const B = new Float32Array(NB*12), L = new Float32Array(16), U = { B: { value: B }, L: { value: L }, casca: { value: 0 }, flexa: { value: 0 }, tempo: { value: 0 }, pulso: { value: [1, 1] }, estilo: { value: 0 }, fibra: { value: 1 }, divisa: { value: .15 }, volume: { value: .4 }, quente: { value: new T.Color() }, quente2: { value: new T.Color() }, forca: { value: 1 } };
   U.quente.value.setRGB(1, .36, .07); U.quente2.value.setRGB(.46, .035, .02); const g = malha(), faz = (m, o) => { const x = new T.Mesh(g, m); x.frustumCulled = false; x.renderOrder = o; mundo.add(x); return x; };
   faz(material(U, CORPO, {}), 2); const U2 = { ...U, casca: { value: 2.0 }, forca: { value: .38 } }, hm = material(U2, HALO, { transparent: true, depthWrite: false, blending: 2 }, 'uniform float forca;\n'); hm.customProgramCacheKey = () => 'halo'; faz(hm, 4);
   // sombra macia no chão: cada parte do corpo escurece o chão, mais forte quanto mais perto dele
   const SA = Array.from({ length: NS }, () => new Float32Array(4)), SB = Array.from({ length: NS }, () => new Float32Array(2)), fa = new Float32Array(NS*4), fb = new Float32Array(NS*2), UC = { A: { value: fa }, H: { value: fb } }, cm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
   cm.onBeforeCompile = s => { Object.assign(s.uniforms, UC); s.vertexShader = 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }'; s.fragmentShader = `varying vec2 q; uniform vec4 A[${NS}]; uniform vec2 H[${NS}];
-    void main(){ float luz = 1.; for (int i = 0; i < ${NS}; i++) { float r = H[i].x; if (r <= 0.) continue; vec2 a = A[i].xy, d = A[i].zw-a, p = q-a; float t = clamp(dot(p, d)/max(dot(d, d), .01), 0., 1.), h = H[i].y, w = r+h*.42, k = length(p-d*t)/w; luz *= 1.-.62*exp(-k*k*1.4)*r/(r+h*.55); } float a = (1.-luz)*(1.-smoothstep(150., 210., length(q)))*.85; gl_FragColor = vec4(.012, .035, .20, a); }`; };
+    void main(){ float luz = 1.; for (int i = 0; i < ${NS}; i++) { float r = H[i].x; if (r <= 0.) continue; vec2 a = A[i].xy, d = A[i].zw-a, p = q-a; float t = clamp(dot(p, d)/max(dot(d, d), .01), 0., 1.), h = H[i].y, w = r+h*.42, k = length(p-d*t)/w; luz *= 1.-.62*exp(-k*k*1.4)*r/(r+h*.55); } float a = (1.-luz)*(1.-smoothstep(150., 210., length(q)))*.85; gl_FragColor = vec4(.03, .03, .03, a); }`; };
   const chao = new T.Mesh(new T.CircleGeometry(210, 48), cm); chao.renderOrder = 1; mundo.add(chao);
   let mov, K, P, kgA = 0, cabe = [], corpo = [], centro = [0, 0], larg = 1;
   const pega = () => ({ E: P.pega('E'), D: P.pega('D') });
@@ -177,6 +177,7 @@ window.Boneco = { MOV: {}, Pose, anilhas, D, conta: { I, mm, mv, so, su, ve, po,
       if (chao) { cabe = cabe.filter(q => q[2]-q[3] >= chao); cabe.push([0, 0, chao, 0]); } return api; }, // chao: altura em cm onde o quadro começa; o que está abaixo pode ficar de fora
     carga(kg) { kgA = kg; K?.carga(kg); return api; },
     acender(o) { L.fill(0); for (const k in o) { const i = D.grupos.indexOf(k); if (i >= 0) L[i] = o[k]; } return api; },
+    semChao() { chao.visible = false; return api; }, // só o boneco, para recortar
     por(t, e = 0) { arruma(t, e); U.flexa.value = mov.parado ? 0 : .10+.45*t; sombra(); return api; },
     tamanho(w, h, dpr) { R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w/h; return api; },
     // acha sozinha a distância e o centro para o movimento inteiro caber. folga: parte de baixo da tela que fica livre (0 a 1)

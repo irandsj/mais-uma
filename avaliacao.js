@@ -1,9 +1,9 @@
 // A avaliação física: o personal anota o que mediu, o aplicativo faz as contas (contas.js) e os dois veem a evolução.
 {
-const { S, $, esc, ic, fmt, iso, quando, maiuscula, minuscula, juntos, paginas, acoes, mudou, avisar, desenhar, guardar, ir, linha, vazio, opcoes, alunoDe, meuAluno, numeros } = MU, { FITA, DOBRAS, BALANCA, TRES, RITMO, analisar } = MU.contas;
+const { S, $, esc, ic, fmt, iso, quando, minuscula, juntos, paginas, acoes, mudou, avisar, desenhar, guardar, ir, linha, vazio, opcoes, alunoDe, meuAluno, dado, quadros, diaMes } = MU, { FITA, DOBRAS, BALANCA, TRES, RITMO, analisar } = MU.contas;
 const dono = id => S.papel === 'aluno' ? meuAluno()?.id === id ? meuAluno() : null : alunoDe(id);
 const cadDe = a => S.papel === 'aluno' ? MU.cad.meu() : MU.cad.deUm(a), emOrdem = a => [...a.avs || []].sort((x, y) => x.data - y.data);
-const dataTxt = t => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+const dataTxt = t => diaMes(t) + (new Date(t).getFullYear() === new Date().getFullYear() ? '' : ` ${new Date(t).getFullYear()}`);
 const dados = a => { if (S.papel === 'aluno') return { pesos: S.pesos, medidas: S.medidas, ia: '' }; const v = MU.acompanhar.ver(a, true); return { pesos: v.pesos, medidas: v.medidas, ia: v.ia || '' }; };
 
 // ---------- evolução: uma linha de cada vez. A gordura só se compara com a do mesmo método
@@ -13,8 +13,8 @@ function series(a) {
   const l = emOrdem(a), c = cadDe(a), D = dados(a), r = l.map(x => ({ t: x.data, x, r: analisar(x, c) })), metodo = [...r].reverse().find(q => q.r.metodo)?.r.metodo, g = r.map(q => ({ t: q.t, kg: q.x.peso, v: metodo ? doMetodo(q.r, metodo) : 0 })).filter(q => q.v);
   const ponto = (un, casas = 1) => q => ({ t: q.t, v: Math.round(q.v * 10) / 10, txt: `${fmt(q.v, casas)}${un}` });
   return { peso: { nome: 'Peso', un: ' kg', p: porDia([...D.pesos.map(p => ({ t: p.data, v: p.kg })), ...l.filter(x => x.peso).map(x => ({ t: x.data, v: x.peso }))]).map(ponto(' kg')) },
-    gordura: { nome: 'Gordura', un: '%', p: g.map(ponto('%')), nota: metodo && `Medida por: ${minuscula(metodo)}.` },
-    magra: { nome: 'Massa magra', un: ' kg', p: g.filter(q => q.kg).map(q => ({ t: q.t, v: q.kg * (1 - q.v / 100) })).map(ponto(' kg')), nota: metodo && `Calculada com a gordura medida por: ${minuscula(metodo)}.` },
+    gordura: { nome: 'Gordura', un: '%', p: g.map(ponto('%')), nota: metodo && `Por ${minuscula(metodo)}` },
+    magra: { nome: 'Massa magra', un: ' kg', p: g.filter(q => q.kg).map(q => ({ t: q.t, v: q.kg * (1 - q.v / 100) })).map(ponto(' kg')), nota: metodo && `Gordura por ${minuscula(metodo)}` },
     cintura: { nome: 'Cintura', un: ' cm', p: porDia([...D.medidas.filter(m => m.cintura).map(m => ({ t: m.data, v: m.cintura })), ...l.filter(x => x.fita?.cintura).map(x => ({ t: x.data, v: x.fita.cintura }))]).map(ponto(' cm')) } };
 }
 let olhando = 'peso';
@@ -22,23 +22,28 @@ function evolucao(a) {
   const s = Object.entries(series(a)).filter(([, x]) => x.p.length > 1); if (!s.length) return '';
   const [k, x] = s.find(([k]) => k === olhando) || s[0], u = x.p[x.p.length - 1], p = x.p[0];
   return `<section class="bloco"><h2>Evolução</h2>${s.length > 1 ? opcoes('verSerie', s.map(([k, x]) => [k, x.nome]), k) : ''}
-    <div class="destaque"><p class="valor">${fmt(u.v, 1)}<small>${x.un}</small></p><p class="fraco">${MU.mudanca(Math.round((u.v - p.v) * 10) / 10, x.un === '%' ? 'pontos' : x.un.trim(), p.t)}</p></div>${MU.grafico(x.p.slice(-14), x.un, 'Toque na linha para ver cada dia.')}${x.nota ? `<p class="nota">${x.nota}</p>` : ''}</section>`;
+    <div class="destaque"><p class="valor">${fmt(u.v, 1)}<small>${x.un}</small></p><p class="fraco">${MU.mudanca(Math.round((u.v - p.v) * 10) / 10, x.un === '%' ? 'pontos' : x.un.trim(), p.t)}</p></div>${MU.grafico(x.p.slice(-14), x.un)}${x.nota ? `<p class="nota">${x.nota}</p>` : ''}</section>`;
 }
 acoes.verSerie = k => { olhando = k; desenhar(); };
-const resumo = (x, c) => { const r = analisar(x, c); return [x.peso ? `${fmt(x.peso, 1)} kg` : '', r.gordura ? `${fmt(r.gordura, 1)}% de gordura` : r.imc ? `IMC ${fmt(r.imc, 1)}` : ''].filter(Boolean).join(', ') || 'Só medidas'; };
+const resumo = (x, c) => { const r = analisar(x, c); return [x.peso ? `${fmt(x.peso, 1)} kg` : '', r.gordura ? `${fmt(r.gordura, 1)}% gordura` : r.imc ? `IMC ${fmt(r.imc, 1)}` : ''].filter(Boolean).map(t => dado('', t)).join('') || dado('regua', 'Só medidas'); };
 const lista = a => `<ul class="lista">${emOrdem(a).reverse().map(x => linha(`avaliacao:${a.id}/${x.data}`, `<span class="foto">${ic('regua')}</span>`, dataTxt(x.data), resumo(x, cadDe(a)))).join('')}</ul>`;
 
+// a aba do personal: quem nunca foi avaliado primeiro, depois quem está há mais tempo sem avaliação
+paginas.avals = () => {
+  const l = S.alunos.map(a => ({ a, u: emOrdem(a).pop() })).sort((p, q) => (p.u?.data || 0) - (q.u?.data || 0));
+  return { html: `<section class="bloco"><h1 tabindex="-1">Avaliações</h1>${l.length ? `<ul class="lista">${l.map(({ a, u }) => linha(`avaliacoesDe:${a.id}`, MU.retrato('', a), esc(a.nome), u ? dado('calendario', dataTxt(u.data), '', `Última ${quando(u.data)}`) + resumo(u, cadDe(a)) : dado('calendario', 'Nunca', 'olho', 'Nunca avaliado'))).join('')}</ul>` : ''}</section>${l.length ? '' : vazio('alunos', 'Nenhum aluno ainda')}` };
+};
 paginas.avaliacoesDe = id => {
-  const a = alunoDe(id); if (!a) return null; const v = MU.acompanhar.ver(a, true), tem = a.avs?.length, rodape = `<button class="grande" data-a="avaliar" data-v="${id}">Nova avaliação</button>`, titulo = 'Avaliação física', e = evolucao(a);
-  if (!tem && !e) return { titulo, rodape, html: vazio('regua', 'Nenhuma avaliação ainda', 'Anote o peso, a fita, as dobras ou a balança de bioimpedância. O aplicativo faz as contas.') };
-  return { titulo, rodape, depois: MU.ligarGrafico, html: `<section class="bloco"><h2 class="nome">${esc(a.nome)}</h2>${v.erro ? '<p class="nota" role="status">Sem resposta do servidor. O que o aluno anotou pode estar faltando.</p>' : ''}${tem ? lista(a) : '<p class="fraco">Nenhuma avaliação ainda. A linha abaixo vem do que o aluno anotou.</p>'}</section>${e}` };
+  const a = alunoDe(id); if (!a) return null; const v = MU.acompanhar.ver(a, true), tem = a.avs?.length, rodape = `<button class="grande" data-a="avaliar" data-v="${id}">Nova avaliação</button>`, titulo = 'Avaliações', canto = MU.dono(a), e = evolucao(a);
+  if (!tem && !e) return { titulo, canto, rodape, html: vazio('regua', 'Nenhuma ainda') };
+  return { titulo, canto, rodape, depois: MU.ligarGrafico, html: `<section class="bloco">${v.erro ? '<p class="nota" role="status">Sem resposta do servidor. O que o aluno anotou pode estar faltando.</p>' : ''}${tem ? lista(a) : `<p>${dado('lapis', 'Só o que o aluno anotou')}</p>`}</section>${e}` };
 };
 // o aluno vê a mesma evolução, e a anamnese e o peso que ele mesmo anota
 paginas.avaliacoes = () => {
-  const a = meuAluno(), l = [...S.pesos].sort((x, y) => y.data - x.data)[0], em = MU.cad.enviada();
-  return { titulo: 'Avaliações', depois: MU.ligarGrafico, html: `<section class="bloco"><ul class="lista">${linha('anamnese', `<span class="foto">${ic('avaliacao')}</span>`, 'Anamnese', MU.cad.deve() ? 'Seu personal pediu a resposta' : em ? `Enviada ${quando(em)}` : 'Ainda não respondida')}
-      ${linha('corpo', `<span class="foto">${ic('evolucao')}</span>`, 'Peso e medidas', l ? `${fmt(l.kg, 1)} kg, ${quando(l.data)}` : 'Nada anotado ainda')}</ul></section>
-    <section class="bloco"><h2>Feitas pelo seu personal</h2>${a?.avs?.length ? lista(a) : '<p class="fraco">Quando seu personal fizer uma avaliação, o resultado aparece aqui.</p>'}</section>${a ? evolucao(a) : ''}` };
+  const a = meuAluno(), l = [...S.pesos].sort((x, y) => y.data - x.data)[0], em = MU.cad.enviada(), deve = MU.cad.deve();
+  return { titulo: 'Avaliações', depois: MU.ligarGrafico, html: `<section class="bloco">${quadros([['anamnese', 'avaliacao', 'Anamnese', deve ? dado('alerta', 'Responder', 'olho') : em ? dado('visto', diaMes(em), 'bom') : '', deve ? 'seu personal pediu a resposta' : em ? `enviada ${quando(em)}` : 'ainda não respondida', deve ? 'vivo' : ''],
+      ['corpo', 'evolucao', 'Peso e medidas', l ? dado('', `${fmt(l.kg, 1)} kg`) : '', l ? `${fmt(l.kg, 1)} kg, ${quando(l.data)}` : 'nada anotado ainda']])}</section>
+    <section class="bloco"><h2>Do seu personal</h2>${a?.avs?.length ? lista(a) : '<p class="fraco">Nenhuma ainda</p>'}</section>${a ? evolucao(a) : ''}` };
 };
 
 // ---------- o resultado de uma avaliação
@@ -51,19 +56,19 @@ paginas.avaliacao = arg => {
   const c = cadDe(a), r = analisar(x, c), y = l[i - 1], q = y && analisar(y, c), eu = S.papel === 'aluno', g = q && r.metodo ? doMetodo(q, r.metodo) : 0;
   const dif = (n, o, un) => o ? MU.mudanca(seg(seg(n) - seg(o)), un, y.data) : '', faixa = (p, f = 0) => `${fmt(p[0], f)} a ${fmt(p[1], f)}`, com = (...t) => t.filter(Boolean).join('<br>');
   const falta = [c.sexo ? '' : 'sexo', r.anos ? '' : 'nascimento', r.altura ? '' : 'altura'].filter(Boolean), B = x.balanca || {}, F = x.fita || {}, D = x.dobras || {};
-  return { titulo: 'Avaliação', html: `<section class="bloco"><h2 class="nome">${eu ? dataTxt(x.data) : esc(a.nome)}</h2>${eu ? '' : `<p class="fraco">${dataTxt(x.data)}</p>`}
+  return { titulo: 'Avaliação', canto: eu ? '' : MU.dono(a), html: `<section class="bloco"><p class="dados">${dado('calendario', dataTxt(x.data))}</p>
       ${r.gordura ? `<div class="destaque"><p class="valor">${fmt(r.gordura, 1)}<small>% de gordura</small></p><p class="fraco">${com(tom(r.gorduraTxt), dif(r.gordura, g, 'pontos'))}</p></div>${r.magra ? `<div class="divide" role="img" aria-label="${fmt(r.magra, 1)} kg de massa magra e ${fmt(r.gorda, 1)} kg de gordura"><i style="flex:${r.magra.toFixed(1)}"></i><i style="flex:${r.gorda.toFixed(1)}"></i></div><div class="divide-txt"><span><b class="num">${fmt(r.magra, 1)} kg</b>massa magra</span><span><b class="num">${fmt(r.gorda, 1)} kg</b>gordura</span></div>` : ''}`
         : x.peso ? `<div class="destaque"><p class="valor">${fmt(x.peso, 1)}<small> kg</small></p><p class="fraco">${dif(x.peso, y?.peso, 'kg')}</p></div>` : ''}
-      ${!eu && falta.length ? `<button class="guarda" data-a="ir" data-v="cadastroDe:${id}"><span class="txt"><b>Complete o cadastro</b><small>Sem ${juntos(falta)}, algumas contas não saem</small></span>${ic('seta')}</button>` : ''}</section>
+      ${!eu && falta.length ? `<button class="guarda" data-a="ir" data-v="cadastroDe:${id}"><span class="txt"><b>Complete o cadastro</b><small>Falta ${juntos(falta)}</small></span>${ic('seta')}</button>` : ''}</section>
     ${eu ? x.txt ? `<section class="bloco"><h2>Recado do seu personal</h2><p class="frase recadao">${esc(x.txt)}</p></section>` : '' : recado(a, x)}
-    ${secao('Peso', [r.gordura && x.peso && valor('Peso', `${fmt(x.peso, 1)} kg`, dif(x.peso, y?.peso, 'kg')), r.imc && valor('IMC', fmt(r.imc, 1), tom(r.imcTxt)), r.pesoBom && valor('Peso adequado pelo IMC', `${faixa(r.pesoBom)} kg`), r.pesoMeta && valor(`Peso com ${fmt(x.meta)}% de gordura`, `${fmt(r.pesoMeta, 1)} kg`, 'Mantendo a massa magra de hoje'), r.ffmi && valor('Índice de massa magra', fmt(r.ffmi, 1), 'Massa magra pela altura (FFMI)')])}
+    ${secao('Peso', [r.gordura && x.peso && valor('Peso', `${fmt(x.peso, 1)} kg`, dif(x.peso, y?.peso, 'kg')), r.imc && valor('IMC', fmt(r.imc, 1), tom(r.imcTxt)), r.pesoBom && valor('Peso ideal pelo IMC', `${faixa(r.pesoBom)} kg`), r.pesoMeta && valor(`Peso com ${fmt(x.meta)}% de gordura`, `${fmt(r.pesoMeta, 1)} kg`), r.ffmi && valor('Massa magra (FFMI)', fmt(r.ffmi, 1))])}
     ${secao('Balança de bioimpedância', Object.entries(BALANCA).filter(([k]) => B[k]).map(([k, [n, un]]) => valor(n, un === 'nível' ? `nível ${fmt(B[k], 1)}` : `${fmt(B[k], un === 'kcal' || un === 'anos' ? 0 : 1)}${un === '%' ? '%' : ` ${un}`}`, dif(B[k], y?.balanca?.[k], un === '%' ? 'pontos' : un === 'nível' ? 'níveis' : un))))}
     ${secao('Gordura na cintura', [r.rcq && valor('Cintura e quadril', fmt(r.rcq, 2), tom(r.rcqTxt)), r.rce && valor('Cintura e altura', fmt(r.rce, 2), tom(r.rceTxt))])}
-    ${secao('Energia por dia', [r.tmb && valor('Em repouso', `${fmt(r.tmb, 0)} kcal`, `Metabolismo basal, por ${r.tmbDe === 'Balança' ? 'balança' : r.tmbDe}`), r.gasto && valor('Com a rotina', `${fmt(r.gasto, 0)} kcal`, RITMO[x.ritmo][0])])}
-    ${secao('Medidas', Object.entries(FITA).filter(([k]) => F[k]).map(([k, n]) => valor(n, `${fmt(F[k], 1)} cm`, dif(F[k], y?.fita?.[k], 'cm'))).concat(r.musculoBraco ? valor('Músculo do braço', `${fmt(r.musculoBraco, 1)} cm`, 'Volta do braço sem a dobra') : ''), r.lados.length ? `<p class="nota">${r.lados.some(([, d]) => Math.abs(d) >= 1) ? r.lados.filter(([, d]) => Math.abs(d) >= 1).map(([n, d]) => `${n} ${d > 0 ? 'direit' : 'esquerd'}${/a$/.test(n) ? 'a' : 'o'} ${fmt(Math.abs(d), 1)} cm maior.`).join(' ') : 'Os dois lados estão parecidos.'}</p>` : '')}
+    ${secao('Energia por dia', [r.tmb && valor('Em repouso', `${fmt(r.tmb, 0)} kcal`, `Por ${r.tmbDe === 'Balança' ? 'balança' : r.tmbDe}`), r.gasto && valor('Com a rotina', `${fmt(r.gasto, 0)} kcal`, RITMO[x.ritmo][0])])}
+    ${secao('Medidas', Object.entries(FITA).filter(([k]) => F[k]).map(([k, n]) => valor(n, `${fmt(F[k], 1)} cm`, dif(F[k], y?.fita?.[k], 'cm'))).concat(r.musculoBraco ? valor('Músculo do braço', `${fmt(r.musculoBraco, 1)} cm`) : ''), r.lados.length ? `<p class="nota">${r.lados.some(([, d]) => Math.abs(d) >= 1) ? r.lados.filter(([, d]) => Math.abs(d) >= 1).map(([n, d]) => `${n} ${d > 0 ? 'direit' : 'esquerd'}${/a$/.test(n) ? 'a' : 'o'} ${fmt(Math.abs(d), 1)} cm maior.`).join(' ') : 'Lados parecidos'}</p>` : '')}
     ${secao('Dobras', Object.entries(DOBRAS).filter(([k]) => D[k]).map(([k, n]) => valor(n, `${fmt(D[k], 1)} mm`, dif(D[k], y?.dobras?.[k], 'mm'))))}
-    ${r.zonas ? secao('Coração no cardio', r.zonas.map(([n, p, u]) => valor(n, `${p} a ${u}`)), `<p class="nota">Em batidas por minuto. Máximo estimado pela idade: ${Math.round(r.fcMax)}.</p>`) : ''}
-    <section class="bloco">${r.metodos.length > 1 ? abre('Gordura em cada método', `<ul class="lista">${r.metodos.map(([n, v]) => valor(n, `${fmt(v, 1)}%`)).join('')}</ul><p class="nota">Cada método tem seu erro. Para ver a evolução, compare sempre o mesmo.</p>`) : ''}<p class="nota">São estimativas para acompanhar o treino. Não são diagnóstico.</p>
+    ${r.zonas ? secao('Coração no cardio', r.zonas.map(([n, p, u]) => valor(n, `${p} a ${u}`)), `<p class="nota">Batidas por minuto. Máximo pela idade: ${Math.round(r.fcMax)}.</p>`) : ''}
+    <section class="bloco">${r.metodos.length > 1 ? abre('Gordura em cada método', `<ul class="lista">${r.metodos.map(([n, v]) => valor(n, `${fmt(v, 1)}%`)).join('')}</ul><p class="nota">Compare sempre o mesmo método.</p>`) : ''}<p class="nota">São estimativas, não diagnóstico.</p>
       ${eu ? '' : `<button class="contorno" data-a="ir" data-v="avaliar:${id}/${x.data}">Corrigir</button><button class="link perigo so" data-a="apagarAvaliacao" data-v="${id}/${x.data}">Apagar avaliação</button>`}</section>` };
 };
 acoes.apagarAvaliacao = arg => {
@@ -78,12 +83,11 @@ const chaveR = (a, x) => `recado:${a.id}/${x.data}`, chaveA = (a, x) => `${a.id}
 const CADEADO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function recado(a, x) {
   const k = chaveR(a, x), r = S.rascunhos[k], v = r?.txt ?? x.txt ?? '', ia = dados(a).ia, nome = esc(MU.primeiro(a)), ocupada = pedindo === k, analise = S.analises[chaveA(a, x)];
-  return `${ia === 'sim' ? `<section class="bloco"><h2>Análise da IA</h2><p class="fraco so-voce">${CADEADO}Só você vê</p>
-    <p class="${analise ? 'analise' : 'fraco'}">${analise ? esc(analise) : `Ela explica o que mudou e deixa um recado pronto para ${nome}, sempre seguindo a sua ficha.`}</p>
+  return `${ia === 'sim' ? `<section class="bloco"><h2>Análise da IA</h2><p class="fraco so-voce">${CADEADO}Só você vê</p>${analise ? `<p class="analise">${esc(analise)}</p>` : ''}
     <label class="campo">Pedido para a IA<input id="ia-pergunta" data-c="iaPergunta" name="${k}" maxlength="300" autocomplete="off" placeholder="Ex.: elogie a constância" value="${esc(r?.p || '')}"></label>
-    <button class="contorno" data-a="pedirIa" data-v="${a.id}/${x.data}"${ocupada ? ' disabled aria-busy="true"' : ''}>${ocupada ? 'Escrevendo' : analise ? 'Escrever de novo' : 'Escrever com a IA'}</button>${falhouIa ? `<p class="recado" role="alert">${falhouIa}</p>` : ''}<p class="nota">A IA pode errar. Não escreva nomes no pedido.</p></section>` : ''}
-    <section class="bloco"><h2>Recado para ${nome}</h2>${r?.daIa ? '<p class="fraco">A IA já deixou escrito. Mude o que quiser antes de enviar.</p>' : ''}${ia === 'falta' ? `<p class="nota">Para usar a IA aqui, ${nome} precisa autorizar em Perfil, Meus dados.</p>` : ''}
-    <label class="campo">Mensagem<textarea id="av-txt" data-c="avTxt" name="${k}" rows="${v.length > 200 ? 9 : v.length > 90 ? 6 : 3}" maxlength="1500">${esc(v)}</textarea></label>
+    <button class="contorno" data-a="pedirIa" data-v="${a.id}/${x.data}"${ocupada ? ' disabled aria-busy="true"' : ''}>${ic('faisca')}${ocupada ? 'Escrevendo' : analise ? 'Escrever de novo' : 'Escrever com a IA'}</button>${falhouIa ? `<p class="recado" role="alert">${falhouIa}</p>` : ''}<p class="nota">A IA pode errar. Não escreva nomes no pedido.</p></section>` : ''}
+    <section class="bloco"><h2>Recado para ${nome}</h2>${r?.daIa ? '<p>' + dado('faisca', 'Escrito pela IA. Leia antes de enviar.') + '</p>' : ''}${ia === 'falta' ? `<p class="nota sinal">${ic('faisca')}Para usar a IA, ${nome} autoriza em Perfil, Meus dados.</p>` : ''}
+    <label class="campo"><span class="oculto">Mensagem</span><textarea id="av-txt" data-c="avTxt" name="${k}" rows="${v.length > 200 ? 9 : v.length > 90 ? 6 : 3}" maxlength="1500">${esc(v)}</textarea></label>
     <button class="${v.trim() && v !== x.txt ? 'grande' : 'contorno'}" data-a="enviarRecado" data-v="${a.id}/${x.data}">${x.txt ? 'Atualizar o recado' : `Enviar para ${nome}`}</button></section>`;
 }
 mudou.avTxt = el => { (S.rascunhos[el.name] ??= {}).txt = el.value; }; mudou.iaPergunta = el => { (S.rascunhos[el.name] ??= {}).p = el.value; };
@@ -112,14 +116,14 @@ const lim = k => { const [g, c] = k.split('.'); return c && g === 'balanca' ? BA
 paginas.avaliar = arg => {
   const [id, data] = arg.split('/'), a = alunoDe(id); if (!a) return null; const x = data && a.avs?.find(x => x.data === +data); if (data && !x) return paginas.avaliacoesDe(id);
   const u = emOrdem(a).filter(q => !x || q.data < x.data).pop(), c = MU.cad.deUm(a), v = { ...plano(x || { altura: c.altura, ritmo: u?.ritmo, meta: u?.meta }), data: iso(x?.data || Date.now()), ...S.rascunhos[MU.topo()] }, o = u ? plano(u) : {}, tres = TRES[c.sexo] || [];
-  const campo = (k, nome, un) => `<div class="junto"><label class="campo">${nome}${un ? `, ${un}` : ''}<input id="av-${k}" name="${k}" data-c="av" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(v[k] ?? '')}" placeholder="${o[k] ? `Antes: ${o[k]}` : ''}" aria-describedby="av-${k}-erro"></label><p id="av-${k}-erro" class="recado" role="alert"></p></div>`;
-  const grupo = (g, nome, sub, l) => { const n = l.filter(([k]) => v[`${g}.${k}`]).length; return `<details class="grupo"${n || o && l.some(([k]) => o[`${g}.${k}`]) ? ' open' : ''}><summary><span class="txt"><b>${nome}</b><small>${sub}</small></span>${ic('desce')}</summary><div class="dois">${l.map(([k, nome, un]) => campo(`${g}.${k}`, nome, un)).join('')}</div></details>`; };
-  return { titulo: x ? 'Corrigir avaliação' : 'Nova avaliação', rodape: `<button class="grande" data-a="salvarAvaliacao" data-v="${arg}">Salvar e ver o resultado</button>`, html: `<section class="bloco"><h2 class="nome">${esc(a.nome)}</h2><p class="fraco">Preencha só o que você mediu.</p>
+  const campo = (k, nome, un) => `<div class="junto"><label class="campo">${nome}<span class="com-un"><input id="av-${k}" name="${k}" data-c="av" inputmode="decimal" maxlength="6" autocomplete="off" value="${esc(v[k] ?? '')}" placeholder="${o[k] ? `Antes: ${o[k]}` : ''}" aria-describedby="av-${k}-erro">${un ? `<i>${un}</i>` : ''}</span></label><p id="av-${k}-erro" class="recado" role="alert"></p></div>`;
+  const grupo = (g, nome, sub, l) => { const n = l.filter(([k]) => v[`${g}.${k}`]).length; return `<details class="grupo"${n || o && l.some(([k]) => o[`${g}.${k}`]) ? ' open' : ''}><summary><span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('desce')}</summary><div class="dois">${l.map(([k, nome, un]) => campo(`${g}.${k}`, nome, un)).join('')}</div></details>`; };
+  return { titulo: x ? 'Corrigir' : 'Nova avaliação', canto: MU.dono(a), rodape: `<button class="grande" data-a="salvarAvaliacao" data-v="${arg}">Ver o resultado</button>`, html: `<section class="bloco">
       <label class="campo">Data<input type="date" id="av-data" name="data" data-c="av" max="${iso(Date.now())}" value="${esc(v.data)}"></label><div class="dois">${campo('peso', 'Peso', 'kg')}${campo('altura', 'Altura', 'cm')}</div></section>
-    <section class="bloco">${grupo('balanca', 'Balança de bioimpedância', 'Copie os números que ela mostra', Object.entries(BALANCA).map(([k, [n, un]]) => [k, n, un === 'nível' ? '' : un]))}
-      ${grupo('fita', 'Fita métrica', 'Em centímetros', Object.entries(FITA))}
-      ${grupo('dobras', 'Dobras cutâneas', tres.length ? `Em mm. ${maiuscula(juntos(tres.map(k => minuscula(DOBRAS[k]))))} já bastam` : 'Em milímetros, com o adipômetro', Object.entries(DOBRAS).sort(([p], [q]) => tres.includes(q) - tres.includes(p)))}</section>
-    <section class="bloco"><h2>Rotina e meta</h2><label class="campo">Movimento na semana<select name="ritmo" id="av-ritmo" data-c="av"><option value="">Escolher</option>${RITMO.map(([n], i) => `<option value="${i}"${String(i) === String(v.ritmo ?? '') ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${campo('meta', 'Meta de gordura', '%')}</section><p id="av-erro" class="recado" role="alert"></p>` };
+    <section class="bloco">${grupo('balanca', 'Bioimpedância', '', Object.entries(BALANCA).map(([k, [n, un]]) => [k, n, un === 'nível' ? '' : un]))}
+      ${grupo('fita', 'Fita métrica', '', Object.entries(FITA).map(([k, n]) => [k, n, 'cm']))}
+      ${grupo('dobras', 'Dobras', tres.length ? 'As 3 primeiras já bastam' : '', Object.entries(DOBRAS).sort(([p], [q]) => tres.includes(q) - tres.includes(p)).map(([k, n]) => [k, n, 'mm']))}</section>
+    <section class="bloco"><label class="campo">Movimento na semana<select name="ritmo" id="av-ritmo" data-c="av"><option value="">Escolher</option>${RITMO.map(([n], i) => `<option value="${i}"${String(i) === String(v.ritmo ?? '') ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${campo('meta', 'Meta de gordura', '%')}</section><p id="av-erro" class="recado" role="alert"></p>` };
 };
 // a avaliação vira uma lista plana de campos de texto, e volta
 const plano = x => Object.fromEntries([['peso', x.peso], ['altura', x.altura], ['meta', x.meta], ['ritmo', x.ritmo], ...['fita', 'dobras', 'balanca'].flatMap(g => Object.entries(x[g] || {}).map(([k, v]) => [`${g}.${k}`, v]))].filter(([k, v]) => v || k === 'ritmo' && v === 0).map(([k, v]) => [k, k === 'ritmo' ? String(v) : fmt(v, 1).replace('.', '')]));
@@ -143,6 +147,6 @@ acoes.salvarAvaliacao = arg => {
   S.pilha.pop(); if (/^avaliacao:/.test(MU.topo())) S.pilha.pop(); ir(`avaliacao:${id}/${t}`); avisar('Avaliação salva');
 };
 
-const entrada = a => { const l = emOrdem(a), u = l[l.length - 1]; return linha(`avaliacoesDe:${a.id}`, `<span class="foto">${ic('regua')}</span>`, 'Avaliação física', u ? `${maiuscula(quando(u.data))}. ${resumo(u, cadDe(a))}` : 'Nenhuma ainda'); };
-MU.avaliacao = { entrada, series, resumo };
+const entrada = a => { const l = emOrdem(a), u = l[l.length - 1]; return [`avaliacoesDe:${a.id}`, 'regua', 'Avaliações', dado('', u ? dataTxt(u.data) : 'Nenhuma'), u ? `última ${quando(u.data)}` : 'nenhuma ainda']; };
+MU.avaliacao = { entrada, series };
 }

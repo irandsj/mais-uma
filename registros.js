@@ -116,7 +116,7 @@ function trazer(id) {
   delete S.guardados[id]; desenhar(); guardar(); agora(); avisar('Seus registros vieram para esta ficha', true);
 }
 const tem = (id = S.aluno) => !!acesso(id);
-const estadoTxt = () => { const n = falta(S).length; return !n ? 'Tudo guardado.' : `Falta enviar ${quantos(n, 'registro', 'registros')}. ${semRede() ? 'Vai sozinho quando a internet voltar.' : 'Vai sozinho.'}`; };
+const estadoTxt = () => { const n = falta(S).length; return !n ? 'Tudo guardado.' : `Falta enviar ${n}. ${semRede() ? 'Vai quando a internet voltar.' : 'Vai sozinho.'}`; };
 
 MU.registros = { logo, agora, contar, entrou, perguntar, outras, tem, estadoTxt, lerRegistro, falta: id => { const d = de(id); return d && acesso(id) ? falta(d).length : 0; }, ligar() { contar(); if (tem()) agora(); logo(300); } };
 }

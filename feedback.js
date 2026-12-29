@@ -1,7 +1,7 @@
 // Feedback: o aluno conta como foi o treino e o personal responde ou resolve.
 // O comentário vai junto com o treino feito (registros.js). A resposta fica no servidor e chega ao aluno pelo mesmo caminho.
 {
-const { S, $, folha, esc, minuscula, quantos, quando, horas, alunoDe, paginas, acoes, desenhar, guardar, avisar, abrir, fechar, topo, ic, vazio } = MU, { pede } = MU.nuvem, { lerRegistro } = MU.registros;
+const { S, $, folha, esc, minuscula, quantos, quando, horas, alunoDe, paginas, acoes, desenhar, guardar, avisar, abrir, fechar, topo, ic, vazio, dado } = MU, { pede } = MU.nuvem, { lerRegistro } = MU.registros;
 const DIAS30 = 30 * 864e5, calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const ERRO = { rede: 'Sem internet agora.', outro: 'O servidor não respondeu.' }, erroTxt = e => ERRO[e] || ERRO.outro;
 const fala = (avatar, quem, txt, classe = '') => `<li class="fala">${avatar}<p class="balao ${classe}"><b>${quem}</b>${esc(txt)}</p></li>`;
@@ -48,12 +48,11 @@ const naAba = q => [...F[q].l.filter(x => alunoDe(x.id)), ...locais().filter(x =
 const total = () => noServidor + locais().filter(x => !x.h.resolvido).length;
 
 // a entrada fica no alto da aba Alunos e se atualiza sem mexer no resto da tela
-const resumo = n => n ? `${quantos(n, 'treino', 'treinos')} para ver` : 'O que os alunos acharam dos treinos', conta = n => n > 99 ? '99+' : n;
-const entrada = () => { confere(); const n = total(); return `<button class="linha atalho" data-a="ir" data-v="feedbacks"><span class="foto">${ic('conversa')}</span><span class="txt"><b>Feedbacks</b><small>${resumo(n)}</small></span><span class="fim"><i class="conta-n" aria-hidden="true"${n ? '' : ' hidden'}>${conta(n)}</i>${ic('seta')}</span></button>`; };
+const conta = n => n ? `<i class="conta-n">${n > 99 ? '99+' : n}</i>` : '';
+const entrada = () => { confere(); const n = total(); return ['feedbacks', 'conversa', 'Feedbacks', conta(n), n ? `${quantos(n, 'treino', 'treinos')} para ver` : 'nenhum novo', n ? 'vivo' : '']; };
 function chegou(n) {
   confere(); if (pendentes || !Number.isFinite(n)) return; if (n !== noServidor) F.novos.quando = 0; noServidor = n; // conta diferente: a lista que está guardada ficou velha
-  const b = document.querySelector('#tela .atalho[data-v="feedbacks"]'), t = total(); if (!b) return;
-  b.querySelector('small').textContent = resumo(t); const i = b.querySelector('.conta-n'); i.textContent = conta(t); i.hidden = !t;
+  if (topo() === 'alunos') MU.trocar('feedbacks', MU.quadros([entrada()]));
 }
 async function buscar(q = aba, antes) {
   const f = F[q]; if (!ligado() || f.indo) return; f.indo = true; await fila; const era = mexi, meu = S.nuvem.chave;
@@ -69,24 +68,24 @@ async function buscar(q = aba, antes) {
 }
 
 // um treino: quem, quando, como foi, o que contou e os dois botões
-const achou = h => h.humor ? `<p><b>Achou ${minuscula(h.humor)}</b>${h.obs ? '' : '<span class="fraco"> e não deixou comentário</span>'}</p>` : h.obs ? '' : '<p class="fraco">Não disse como foi nem deixou comentário.</p>';
-const tempos = h => { const [a, b] = horas(h); return `<dl class="tempos">${[['Início', a], ['Fim', b], ['Tempo', h.min && `${h.min} min`], ['Anotado', h.depois && 'depois']].filter(x => x[1]).map(([n, v]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl>`; };
+const humor = h => h.humor ? `<b class="selo" data-h="${esc(h.humor)}"><span class="oculto">Achou </span>${esc(h.humor)}</b>` : '';
+const tempos = h => { const [a, b] = horas(h); return `<p class="dados">${humor(h)}${a ? dado('relogio', b ? `${a} → ${b}` : a, '', b ? `Das ${a} às ${b}` : `Começou às ${a}`) : ''}${h.min ? dado(a ? '' : 'relogio', `${h.min} min`) : ''}${h.depois ? dado('lapis', 'Anotado depois') : ''}</p>`; };
 const botoes = (k, r, novo) => { const b = `<button class="contorno" data-a="responderFeito" data-v="${k}">${r ? 'Editar resposta' : 'Responder'}</button>`; return novo ? `<div class="dupla">${b}<button class="contorno" data-a="resolverFeito" data-v="${k}">Resolver</button></div>` : b; };
 function cartao(x) {
   const a = alunoDe(x.id), k = chave(x);
-  return `<li class="retorno" data-k="${k}"><button class="linha" data-a="ir" data-v="registro:${k}">${doAluno(a)}<span class="txt"><b>${esc(a.nome)}</b><small>${x.h.nome}, ${quando(x.h.data)}${x.h.exemplo ? ', exemplo' : ''}</small></span><span class="fim">${ic('seta')}</span></button>
-    ${achou(x.h)}${x.h.obs ? `<p class="balao">${esc(x.h.obs)}</p>` : ''}${x.r ? `<p class="balao meu"><b>Você respondeu</b>${esc(x.r)}</p>` : ''}${tempos(x.h)}${botoes(k, x.r, aba === 'novos')}</li>`;
+  return `<li class="retorno" data-k="${k}"><button class="linha" data-a="ir" data-v="registro:${k}">${doAluno(a)}<span class="txt"><b>${esc(a.nome)}</b><small>${dado('', x.h.nome)}${dado('', quando(x.h.data))}</small></span><span class="fim">${ic('seta')}</span></button>
+    ${tempos(x.h)}${x.h.obs ? `<p class="balao">${esc(x.h.obs)}</p>` : ''}${x.r ? `<p class="balao meu"><b>Você</b>${esc(x.r)}</p>` : ''}${botoes(k, x.r, aba === 'novos')}</li>`;
 }
 const esqueleto = `<p class="oculto" role="status">Buscando os treinos</p><ul class="lista esperando" aria-hidden="true">${'<li><div class="linha"><span class="foto"></span><span class="txt"><i></i><i></i></span></div></li>'.repeat(4)}</ul>`;
 paginas.feedbacks = () => {
   confere(); const f = F[aba], l = naAba(aba); if (ligado() && !f.indo && Date.now() - f.quando > 4000) buscar(aba);
   const espera = ligado() && !f.pronto, n = aba === 'novos' ? Math.max(total(), l.length) : 0;
   const corpo = espera && !f.erro && !l.length ? esqueleto : `
-    ${f.erro ? `<p class="nota" role="status">${erroTxt(f.erro)} ${f.pronto ? 'Isto é o que já tinha chegado.' : 'Os treinos aparecem quando a conexão voltar.'}</p>` : ''}
-    ${n > 1 ? `<div class="entre"><p class="fraco">${quantos(n, 'treino', 'treinos')} para ver</p><button class="link" data-a="resolverTodos">Resolver todos</button></div>` : ''}
+    ${f.erro ? `<p class="nota" role="status">${erroTxt(f.erro)} ${f.pronto ? 'Isto é o que já tinha chegado.' : ''}</p>` : ''}
+    ${n > 1 ? `<button class="link so" data-a="resolverTodos">Resolver todos</button>` : ''}
     ${l.length ? `<ul class="lista">${l.map(cartao).join('')}</ul>` : ''}${espera && f.erro ? '<button class="contorno" data-a="verFeedbacks">Tentar de novo</button>' : ''}${f.mais ? '<button class="contorno" data-a="maisFeedbacks">Ver mais antigos</button>' : ''}`;
-  return { titulo: 'Feedbacks', html: `<section class="bloco"${espera && !f.erro ? ' aria-busy="true"' : ''}><div class="opcoes" role="group" aria-label="Quais treinos mostrar">${[['novos', 'Novos'], ['resolvidos', 'Resolvidos']].map(([q, nome]) => `<button data-a="verFeedbacks" data-v="${q}" aria-pressed="${q === aba}">${nome}</button>`).join('')}</div>${corpo}</section>
-    ${l.length || espera ? '' : aba === 'novos' ? vazio('visto', 'Tudo visto', 'Quando um aluno terminar um treino, ele aparece aqui com o que a pessoa achou.') : vazio('conversa', 'Nada resolvido ainda', 'Os treinos que você responder ou resolver ficam guardados aqui.')}` };
+  return { titulo: 'Feedbacks', html: `<section class="bloco"${espera && !f.erro ? ' aria-busy="true"' : ''}><div class="opcoes" role="group" aria-label="Quais treinos mostrar">${[['novos', 'Novos'], ['resolvidos', 'Resolvidos']].map(([q, nome]) => `<button data-a="verFeedbacks" data-v="${q}" aria-pressed="${q === aba}">${nome}${q === 'novos' ? conta(total()) : ''}</button>`).join('')}</div>${corpo}</section>
+    ${l.length || espera ? '' : aba === 'novos' ? vazio('visto', 'Tudo visto') : vazio('conversa', 'Nada aqui ainda')}` };
 };
 acoes.verFeedbacks = q => { if (q) aba = q; else { F[aba].erro = ''; F[aba].quando = 0; } desenhar(); };
 acoes.maisFeedbacks = (_, b) => { const f = F[aba], x = f.l[f.l.length - 1]; if (f.indo || !x) return; b.disabled = true; b.textContent = 'Buscando'; buscar(aba, [x.h.data, x.id]); };

@@ -1,26 +1,26 @@
-// O lado do personal, em quatro abas: Alunos (cadastro, senha e ficha de cada um), Fichas (as prontas, em fichas.js), Exercícios (a lista completa) e Perfil.
+// O lado do personal, em quatro abas: Alunos (cadastro, senha e ficha de cada um), Fichas (as prontas, em fichas.js), Avaliações (em avaliacao.js) e Perfil. A lista completa de exercícios só abre de dentro de uma ficha.
 // O que ele marca aqui é tudo o que o aluno vê: base.js leva a ficha para as telas do aluno quando ele entra.
 {
-const { S, EX, $, tela, fmt, esc, minuscula, quantos, DIAS, zero, somaDias, iso, itensDe, JUNTOS, blocosDe, seguidos, juntos, musculosDe, minutosDe, unDe, seriesTxt, SEM_DIAS, fimDoMesQueVem, alunoDe, guardar, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, linha, foto, vazio } = MU;
+const { S, EX, $, tela, fmt, esc, minuscula, quantos, DIAS, iso, itensDe, JUNTOS, blocosDe, seguidos, juntos, musculosDe, minutosDe, unDe, seriesTxt, alunoDe, guardar, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, linha, foto, vazio, dado, quadros, diaMes } = MU;
 const SEMANA = [1, 2, 3, 4, 5, 6, 0], LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', TOTAL = Object.keys(EX).length;
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const tempo = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
 
-const dia = a => new Date(`${a}T12:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-
+const relogio = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // ---------- Alunos
 const temExercicio = a => a.treinos.some(t => (t.itens || t.etapas).length);
 const situacao = a => {
-  if (!temExercicio(a)) return 'Sem ficha ainda';
-  const n = MU.acompanhar.treinou(a.id) || quantos(a.treinos.length, 'treino', 'treinos');
-  return !a.ate ? n : `${n}, ${a.ate < iso(Date.now()) ? 'ficha venceu em' : 'ficha até'} ${dia(a.ate)}`;
+  if (!temExercicio(a)) return dado('fichas', 'Sem ficha', 'olho');
+  const venceu = a.ate < iso(Date.now()), d = a.ate && diaMes(`${a.ate}T12:00`);
+  return MU.acompanhar.selo(a.id) + (d ? dado('calendario', d, venceu ? 'ruim' : '', `${venceu ? 'Ficha venceu em' : 'Ficha até'} ${d}`) : '');
 };
+const linhaDe = a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situacao(a));
 // o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
-const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b><small>Com ele, tudo volta se você trocar de celular</small></span>${ic('seta')}</button>` : '';
+const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b></span>${ic('seta')}</button>` : '';
 MU.situacao = situacao;
-paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}${S.alunos.length ? MU.atencao.entrada() + MU.feedback.entrada() : ''}
-  ${S.alunos.length ? `<ul class="lista">${S.alunos.map(a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situacao(a))).join('')}</ul>` : ''}</section>
-  ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda', 'Cadastre o primeiro. O aplicativo cria a senha e você monta a ficha.')}`,
+paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}${S.alunos.length ? quadros([MU.atencao.entrada(), MU.feedback.entrada()]) : ''}
+  ${S.alunos.length ? `<ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>` : ''}</section>
+  ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda')}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
 function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota = '' }, feito) {
   const criar = () => {
@@ -33,22 +33,21 @@ function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota
 // ---------- um aluno: a senha, os treinos e a validade
 const diasDe = (a, t) => SEMANA.filter(d => a.agenda[d] === t.id);
 const letraNa = (a, t) => { const i = a.treinos.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : LETRAS[i] || i + 1; };
-const cabe = t => t.etapas ? `${minutosDe(t)} min` : t.itens.length ? quantos(t.itens.length, 'exercício', 'exercícios') : 'sem exercícios ainda';
-const quandoDe = (a, t) => { const d = diasDe(a, t); return d.length ? juntos(d.map((x, i) => i ? minuscula(DIAS[x]) : DIAS[x])) : t.grupo === 'extra' ? 'Treino extra' : 'Sem dia marcado'; };
-const listaTreinos = (a, vazia) => {
-  const l = a.treinos.map(t => { const l = letraNa(a, t); const m = musculosDe(t); return linha(`ficha:${a.id}/${t.id}`, l ? `<span class="foto letra" aria-hidden="true">${l}</span>` : m.length ? foto(m) : `<span class="foto">${ic('halter')}</span>`, esc(t.nome), `${quandoDe(a, t)}, ${cabe(t)}`); });
-  return `${l.length ? `<ul class="lista">${l.join('')}</ul>` : `<p class="fraco">${vazia}</p>`}<button class="${l.length ? 'contorno' : 'grande'}" data-a="novoTreino" data-v="${a.id}">Novo treino</button>`;
+const cabe = t => t.etapas ? dado('relogio', `${minutosDe(t)} min`) : t.itens.length ? dado('halter', t.itens.length, '', quantos(t.itens.length, 'exercício', 'exercícios')) : dado('halter', 'Vazio', 'olho');
+const quandoDe = (a, t) => { const d = diasDe(a, t); return d.length ? dado('calendario', d.map(x => DIAS[x].slice(0, 3)).join(' '), '', juntos(d.map(x => DIAS[x]))) : t.grupo === 'extra' ? dado('mais', 'Extra') : dado('calendario', 'Sem dia', 'olho'); };
+const listaTreinos = a => {
+  const l = a.treinos.map(t => { const l = letraNa(a, t); const m = musculosDe(t); return linha(`ficha:${a.id}/${t.id}`, l ? `<span class="foto letra" aria-hidden="true">${l}</span>` : m.length ? foto(m) : `<span class="foto">${ic('halter')}</span>`, esc(t.nome), quandoDe(a, t) + cabe(t)); });
+  return `${l.length ? `<ul class="lista">${l.join('')}</ul>` : ''}<button class="${l.length ? 'contorno' : 'grande'}" data-a="novoTreino" data-v="${a.id}">Novo treino</button>`;
 };
 paginas.aluno = id => {
   const a = alunoDe(id); if (!a) return null;
   return { titulo: esc(a.nome), depois() { MU.acompanhar.olhar(); MU.acompanhar.ver(a); }, html: `
-    <section class="bloco"><div class="senha"><span class="txt"><small>Senha do aluno</small><b class="num${MU.nuvem.tem(a) ? '' : ' falta'}" id="a-senha" data-id="${a.id}">${MU.nuvem.senhaTxt(a)}</b></span><button class="contorno" id="a-copiar"${MU.nuvem.tem(a) ? '' : ' disabled'} data-a="copiarSenha" data-v="${a.id}">${ic('copiar')}Copiar</button></div>
-      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${MU.convite(a, temExercicio(a) && !MU.acompanhar.treinou(a.id) ? 'grande' : 'contorno')}${temExercicio(a) ? MU.acompanhar.entrada(a) : ''}</section>
-    <section class="bloco"><h2>Sobre o aluno</h2><ul class="lista">${MU.cad.entradas(a)}${MU.avaliacao.entrada(a)}</ul></section>
-    <section class="bloco"><h2>Ficha de treino</h2>${listaTreinos(a, 'Ainda não tem treino. Crie o primeiro e marque os exercícios que o aluno vai fazer.')}
-      ${S.fichas.some(temExercicio) ? `<button class="contorno" data-a="usarPronta" data-v="${a.id}">Usar uma ficha pronta</button>` : ''}${temExercicio(a) ? `<button class="link so" data-a="salvarPronta" data-v="${a.id}">Salvar como ficha pronta</button>` : ''}</section>
+    <section class="bloco"><div class="senha"><span class="txt"><small>Senha</small><b class="num${MU.nuvem.tem(a) ? '' : ' falta'}" id="a-senha" data-id="${a.id}">${MU.nuvem.senhaTxt(a)}</b></span><button class="icone" id="a-copiar"${MU.nuvem.tem(a) ? '' : ' disabled'} data-a="copiarSenha" data-v="${a.id}" aria-label="Copiar a senha">${ic('copiar')}</button></div>
+      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${MU.convite(a, temExercicio(a) && !MU.acompanhar.treinou(a.id) ? 'grande' : 'contorno')}${quadros([MU.acompanhar.entrada(a), ...MU.cad.entradas(a), MU.avaliacao.entrada(a)])}</section>
+    <section class="bloco"><h2>Ficha</h2>${listaTreinos(a)}
+      ${S.fichas.some(temExercicio) ? `<button class="contorno" data-a="usarPronta" data-v="${a.id}">Usar ficha pronta</button>` : ''}${temExercicio(a) ? `<button class="link so" data-a="salvarPronta" data-v="${a.id}">Salvar como pronta</button>` : ''}</section>
     <section class="bloco"><h2>Período</h2><div class="dois"><label class="campo">Início<input type="date" id="a-desde" data-c="prazo" name="${a.id}" value="${a.desde || ''}"></label><label class="campo">Fim<input type="date" id="a-ate" data-c="prazo" name="${a.id}" value="${a.ate}"></label></div><p id="a-prazo" class="recado" role="alert"></p>
-      <p class="nota">Salva sozinho. O aluno recebe um aviso uma semana antes do fim.</p><button class="link perigo so" data-a="excluirAluno" data-v="${a.id}">Excluir aluno</button></section>` };
+      <button class="link perigo so" data-a="excluirAluno" data-v="${a.id}">Excluir aluno</button></section>` };
 };
 async function copiar(txt) {
   try { await navigator.clipboard.writeText(txt); return true; } catch { // dentro do APK não existe: copia do jeito antigo
@@ -77,16 +76,16 @@ acoes.novoTreino = id => {
   const livre = [1, 2, 3, 4, 5].find(d => !a.agenda[d]); if (livre) a.agenda[livre] = t.id; // já nasce no próximo dia livre, para o treino não ficar esquecido fora da semana
   ir(`ficha:${a.id}/${t.id}`);
 };
-const cargaDita = e => e.tipo === 'corpo' ? '' : e.combinado ? `, ${fmt(e.combinado)} kg` : ', carga livre';
+const cargaDita = e => e.tipo === 'corpo' ? '' : e.combinado ? dado('', `${fmt(e.combinado)} kg`) : dado('', 'Livre', '', 'Carga livre');
 paginas.ficha = arg => {
   filtro = semFiltro();
   const f = acha(arg); if (!f) return null; const { a, t } = f;
   const itens = t.etapas ? t.etapas.map(([n, m], i) => `<li><button class="linha" data-a="etapa" data-v="${i}"><span class="txt"><b>${esc(n)}</b><small>${m} min</small></span><span class="fim">${ic('seta')}</span></button></li>`)
-    : itensDe(t).length ? [MU.porJunto(itensDe(t), (e, i) => `<li><button class="linha" data-a="item" data-v="${i}">${foto(e.mus, e.mus2)}<span class="txt"><b>${e.nome}</b><small>${seriesTxt(e)}${cargaDita(e)}${e.junto.length > 1 ? '' : `, descanso ${tempo(e.descanso)}`}</small></span><span class="fim">${ic('seta')}</span></button></li>`, g => `<div class="lado"><p class="rotulo"><b>Alternados</b> Descanso de ${tempo(g[g.length - 1].descanso)} no fim</p><button class="link" data-a="separar" data-v="${itensDe(t).findIndex(e => e.id === g[0].id)}" aria-label="Separar estes alternados">Separar</button></div>`)] : [];
-  return { titulo: esc(t.nome), html: `
-    <section class="bloco"><p class="fraco">${prontaDe(a.id) ? 'Ficha pronta:' : 'Ficha de'} ${esc(a.nome)}</p><label class="campo">Nome do treino<input data-c="nomeTreino" autocomplete="off" maxlength="40" value="${esc(t.nome)}"></label>
-      <div class="campo" role="group" aria-labelledby="f-dias"><span id="f-dias">Dias da semana</span><div class="dias">${SEMANA.map(d => `<button data-a="diaTreino" data-v="${d}" aria-pressed="${a.agenda[d] === t.id}" aria-label="${DIAS[d]}">${DIAS[d].slice(0, 3)}</button>`).join('')}</div></div></section>
-    <section class="bloco"><h2>${t.etapas ? 'Etapas' : 'Exercícios'}</h2>${itens.length ? `<ul class="lista">${itens.join('')}</ul>${t.itens?.length > 1 ? '<button class="contorno" data-a="alternar">Alternar exercícios</button>' : ''}<p class="nota">Toque em ${t.etapas ? 'uma etapa para mudar o tempo.' : 'um exercício para mudar séries, carga, descanso e ordem.'} Salva sozinho.</p>` : `<p class="fraco">Nenhum ainda.${prontaDe(a.id) ? '' : ' O aluno só vê este treino depois que ele tiver exercícios.'}</p>`}
+    : itensDe(t).length ? [MU.porJunto(itensDe(t), (e, i) => `<li><button class="linha" data-a="item" data-v="${i}">${foto(e.mus, e.mus2)}<span class="txt"><b>${e.nome}</b><small>${dado('', seriesTxt(e))}${cargaDita(e)}${e.junto.length > 1 ? '' : dado('relogio', relogio(e.descanso), '', `Descanso de ${tempo(e.descanso)}`)}</small></span><span class="fim">${ic('seta')}</span></button></li>`, g => `<div class="lado"><p class="rotulo"><b>Alternados</b>${dado('relogio', relogio(g[g.length - 1].descanso), '', `Descanso de ${tempo(g[g.length - 1].descanso)} no fim`)}</p><button class="link" data-a="separar" data-v="${itensDe(t).findIndex(e => e.id === g[0].id)}" aria-label="Separar estes alternados">Separar</button></div>`)] : [];
+  return { titulo: esc(t.nome), canto: prontaDe(a.id) ? '' : MU.dono(a), html: `
+    <section class="bloco"><label class="campo">Nome<input data-c="nomeTreino" autocomplete="off" maxlength="40" value="${esc(t.nome)}"></label>
+      <div class="campo" role="group" aria-labelledby="f-dias"><span id="f-dias">Dias</span><div class="dias">${SEMANA.map(d => `<button data-a="diaTreino" data-v="${d}" aria-pressed="${a.agenda[d] === t.id}" aria-label="${DIAS[d]}">${DIAS[d].slice(0, 3)}</button>`).join('')}</div></div></section>
+    <section class="bloco"><h2>${t.etapas ? 'Etapas' : 'Exercícios'}</h2>${itens.length ? `<ul class="lista">${itens.join('')}</ul>${t.itens?.length > 1 ? '<button class="contorno" data-a="alternar">Alternar exercícios</button>' : ''}` : '<p class="fraco">Nenhum ainda</p>'}
       <button class="link perigo so" data-a="apagarTreino">Apagar treino</button></section>`,
     rodape: t.etapas ? '<button class="grande" data-a="etapa" data-v="">Adicionar etapa</button>' : '<button class="grande" data-a="adicionar">Adicionar exercícios</button>' };
 };
@@ -118,9 +117,9 @@ acoes.item = i => {
   const lugares = () => { const j = t.itens.indexOf(it); $('i-lugar').textContent = `${j + 1}º de ${t.itens.length}`; folhaBt('sobe').disabled = !j; folhaBt('desce').disabled = j === t.itens.length - 1; };
   const folhaBt = f => MU.folha.querySelector(`[data-f="${f}"]`);
   abrir(e.nome, `<div class="ajustes" id="i-campos">${campo('i-series', 'Séries', it[1])}${campo('i-reps', MU.maiuscula(u.mais), it[2])}${kg ? campo('i-kg', 'Carga (kg)', fmt(it[4] || 0), 'decimal') : ''}${campo('i-desc', 'Descanso (s)', it[3])}</div>
-    ${kg ? '<p class="nota">Com a carga em 0, o aluno escolhe o peso.</p>' : ''}${n > 1 ? `<p class="nota">Séries e descanso valem para os ${n} alternados.</p>` : ''}
-    <div class="lugar"><span class="txt"><b>Ordem no treino</b><small id="i-lugar" aria-live="polite"></small></span><button class="icone" data-f="sobe" aria-label="Fazer antes">${ic('sobe')}</button><button class="icone" data-f="desce" aria-label="Fazer depois">${ic('desce')}</button></div>
-    ${n > 1 ? '<button class="contorno" data-f="solta">Tirar dos alternados</button>' : t.itens.length > 1 ? '<button class="contorno" data-f="alterna">Alternar com outro exercício</button>' : ''}
+    ${kg ? '<p class="nota">Carga 0: o aluno escolhe.</p>' : ''}${n > 1 ? `<p class="nota">Séries e descanso valem para os ${n} alternados.</p>` : ''}
+    <div class="lugar"><span class="txt"><b>Ordem</b><small id="i-lugar" aria-live="polite"></small></span><button class="icone" data-f="sobe" aria-label="Fazer antes">${ic('sobe')}</button><button class="icone" data-f="desce" aria-label="Fazer depois">${ic('desce')}</button></div>
+    ${n > 1 ? '<button class="contorno" data-f="solta">Tirar dos alternados</button>' : t.itens.length > 1 ? '<button class="contorno" data-f="alterna">Alternar com outro</button>' : ''}
     <button class="link perigo so" data-f="tira">Tirar da ficha</button><div class="base"><button class="grande" data-f="fechar">Pronto</button></div>`, {
     alterna() { acoes.alternar(t.itens.indexOf(it)); },
     solta() { t.itens = seguidos(blocosDe(t.itens).flatMap(b => b.includes(it) ? [b.filter(x => x !== it), [it]] : [b])); fechar(); desenhar(); avisar(`${e.nome} ficou separado`); },
@@ -137,7 +136,7 @@ acoes.alternar = i => {
     const n = quais.size, b = MU.folha.querySelector('[data-f="junta"]'); b.disabled = n < 2; b.textContent = n < 2 ? 'Escolha 2 ou 3' : `Alternar estes ${n}`;
     MU.folha.querySelectorAll('#a-quais input').forEach(c => { c.disabled = n >= JUNTOS && !c.checked; });
   };
-  abrir('Alternar quais?', `<p>O aluno faz um atrás do outro e só descansa no fim da volta.</p><ul class="lista" id="a-quais">${itensDe(t).map((e, k) => `<li class="marcar"><label class="linha">${foto(e.mus, e.mus2)}<span class="txt"><b>${e.nome}</b><small>${e.junto.length > 1 ? `Já alterna com ${juntos(e.junto.filter(x => x !== e).map(x => minuscula(x.nome)))}` : seriesTxt(e)}</small></span><input type="checkbox" name="${k}"${quais.has(l[k]) ? ' checked' : ''}></label></li>`).join('')}</ul><div class="base"><button class="grande" data-f="junta"></button></div>`, { junta() {
+  abrir('Alternar quais?', `<p>Um atrás do outro. Só descansa no fim da volta.</p><ul class="lista" id="a-quais">${itensDe(t).map((e, k) => `<li class="marcar"><label class="linha">${foto(e.mus, e.mus2)}<span class="txt"><b>${e.nome}</b><small>${e.junto.length > 1 ? `Já alterna com ${juntos(e.junto.filter(x => x !== e).map(x => minuscula(x.nome)))}` : seriesTxt(e)}</small></span><input type="checkbox" name="${k}"${quais.has(l[k]) ? ' checked' : ''}></label></li>`).join('')}</ul><div class="base"><button class="grande" data-f="junta"></button></div>`, { junta() {
     const g = l.filter(x => quais.has(x)), fora = b => b.filter(x => !quais.has(x)), [um] = g; if (g.length < 2) return;
     for (const x of g) { x[1] = um[1]; x[3] = um[3]; }
     t.itens = seguidos(blocosDe(l).flatMap(b => { const p = b.indexOf(um); return p < 0 ? [fora(b)] : [fora(b.slice(0, p)), g, fora(b.slice(p))]; }));
@@ -157,7 +156,7 @@ acoes.etapa = i => {
   });
 };
 
-// ---------- a lista completa, para olhar (aba Exercícios) ou para marcar na ficha
+// ---------- a lista completa, para marcar na ficha
 const guardou = {}; // o que saiu da ficha volta com as mesmas séries e carga se for marcado de novo
 const limpa = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const APAR = [...new Set(Object.values(EX).map(e => e.apar))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -172,22 +171,22 @@ const FILTROS = {
 const semFiltro = () => ({ busca: '', mus: [], apar: [] }); let filtro = semFiltro();
 const passa = id => (!filtro.apar.length || filtro.apar.includes(EX[id].apar)) && limpa(filtro.busca).split(/\s+/).every(p => TEXTO[id].includes(p));
 function achados(t) {
-  let n = 0; const tem = t && new Set(t.itens.map(i => i[0]));
+  let n = 0; const tem = new Set(t.itens.map(i => i[0]));
   const html = MU.porMusculo(LISTA.filter(passa), filtro.mus).map(([m, l]) => { n += l.length; return `<section class="bloco"><h2>${regiao(m)}</h2><ul class="lista">${l.map(id => { const e = EX[id], img = foto(e.mus, e.mus2);
-    return t ? `<li class="marcar"><button data-a="ir" data-v="exercicio:${id}" aria-label="Ver ${minuscula(e.nome)}">${img}</button><label class="linha"><span class="txt"><b>${e.nome}</b><small>${e.apar}</small></span><input type="checkbox" data-c="marcar" name="${id}"${tem.has(id) ? ' checked' : ''}></label></li>` : linha(`exercicio:${id}`, img, e.nome, e.apar); }).join('')}</ul></section>`; }).join('');
-  return { n, html: html || `${vazio('busca', 'Nada encontrado', 'Tente outra palavra ou outro filtro.')}<p class="bloco"><button class="contorno" data-a="limparBusca">Mostrar todos</button></p>` };
+    return `<li class="marcar"><button data-a="ir" data-v="exercicio:${id}" aria-label="Ver ${minuscula(e.nome)}">${img}</button><label class="linha"><span class="txt"><b>${e.nome}</b>${limpa(e.nome).includes(limpa(e.apar).slice(0, 5)) ? '' : `<small>${e.apar}</small>`}</span><input type="checkbox" data-c="marcar" name="${id}"${tem.has(id) ? ' checked' : ''}></label></li>`; }).join('')}</ul></section>`; }).join('');
+  return { n, html: html || `${vazio('busca', 'Nada encontrado')}<p class="bloco"><button class="contorno" data-a="limparBusca">Mostrar todos</button></p>` };
 }
 const escolhidos = q => { const f = FILTROS[q], l = filtro[q]; return l.length > 2 ? `${l.length} ${f.mais}` : juntos(l.map((v, i) => i ? minuscula(f.de(v)) : f.de(v))); };
 const filtrando = () => !!(filtro.busca.trim() || filtro.mus.length || filtro.apar.length);
 const contaTxt = n => n === TOTAL ? `${TOTAL} exercícios` : `${quantos(n, 'exercício', 'exercícios')} de ${TOTAL}`;
 const procura = (t, r) => `<div class="procura"><label class="busca">${ic('busca')}<span class="oculto">Procurar exercício</span><input id="p-busca" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Procurar" value="${esc(filtro.busca)}"></label>
   <div class="filtros">${Object.keys(FILTROS).map(q => `<button data-a="filtrar" data-v="${q}" aria-haspopup="dialog"><span></span>${ic('abre')}</button>`).join('')}</div></div>
-  <div class="conta"><p class="nota" id="p-conta" role="status">${contaTxt(r.n)}</p><button class="link" data-a="limparBusca" id="p-limpa" hidden>Limpar</button></div><div id="p-lista">${r.html}</div>`;
+  <div class="conta"><p class="nota" id="p-conta" role="status">${contaTxt(r.n)}</p><button class="link" data-a="limparBusca" id="p-limpa" hidden>Limpar filtros</button></div><div id="p-lista">${r.html}</div>`;
 const mostraFiltros = () => { // muda só o texto dos botões, para o foco não se perder
   for (const b of tela.querySelectorAll('.filtros button')) { const f = FILTROS[b.dataset.v], txt = escolhidos(b.dataset.v); b.firstElementChild.textContent = txt || f.nome; b.setAttribute('aria-label', `${f.nome}: ${txt || 'todos'}`); b.toggleAttribute('data-tem', !!txt); }
-  $('p-limpa').hidden = !filtrando();
+  const f = filtrando(); $('p-limpa').hidden = !f; $('p-conta').parentElement.classList.toggle('oculto', !f);
 };
-const refaz = () => { const r = achados(daTela()?.t); $('p-lista').innerHTML = r.html; $('p-conta').textContent = contaTxt(r.n); mostraFiltros(); const y = tela.querySelector('.procura').offsetTop; if (tela.scrollTop > y) tela.scrollTop = y; return r.n; };
+const refaz = () => { const r = achados(daTela().t); $('p-lista').innerHTML = r.html; $('p-conta').textContent = contaTxt(r.n); mostraFiltros(); const y = tela.querySelector('.procura').offsetTop; if (tela.scrollTop > y) tela.scrollTop = y; return r.n; };
 const ligaBusca = () => { mostraFiltros(); $('p-busca').addEventListener('input', ev => { filtro.busca = ev.target.value; refaz(); }); };
 acoes.filtrar = q => {
   const f = FILTROS[q], botao = nome => MU.folha.querySelector(`[data-f="${nome}"].${nome === 'limpar' ? 'link' : 'grande'}`);
@@ -195,7 +194,7 @@ acoes.filtrar = q => {
     MU.folha.querySelectorAll('.escolhas button').forEach(b => b.setAttribute('aria-pressed', filtro[q].includes(b.dataset.v)));
     botao('fechar').textContent = n ? `Ver ${quantos(n, 'exercício', 'exercícios')}` : 'Nenhum exercício com essa escolha'; botao('limpar').disabled = !filtro[q].length;
   };
-  abrir(f.titulo, `<p class="fraco">Escolha um ou vários, na combinação que quiser.</p>${f.partes.map(([nome, l], i) => `<div role="group" aria-label="${nome || f.nome}">${nome && `<h3 class="nota">${nome}</h3>`}<div class="escolhas">${l.map(v => `<button data-f="escolhe" data-v="${esc(v)}">${esc(f.de(v))}</button>`).join('')}</div></div>`).join('')}
+  abrir(f.titulo, `${f.partes.map(([nome, l], i) => `<div role="group" aria-label="${nome || f.nome}">${nome && `<h3 class="nota">${nome}</h3>`}<div class="escolhas">${l.map(v => `<button data-f="escolhe" data-v="${esc(v)}">${esc(f.de(v))}</button>`).join('')}</div></div>`).join('')}
     <div class="base com-limpar"><button class="link" data-f="limpar">Limpar</button><button class="grande" data-f="fechar"></button></div>`, {
     escolhe(v) { const l = filtro[q], ordem = f.partes.flatMap(p => p[1]); filtro[q] = l.includes(v) ? l.filter(x => x !== v) : ordem.filter(x => x === v || l.includes(x)); mostra(refaz()); },
     limpar() { filtro[q] = []; mostra(refaz()); }
@@ -203,7 +202,6 @@ acoes.filtrar = q => {
   mostra(refaz());
 };
 acoes.limparBusca = () => { filtro = semFiltro(); desenhar(); };
-paginas.pool = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Exercícios</h1><p class="fraco">Toque em um para ver o movimento.</p></section>${procura(null, achados())}`, depois: ligaBusca });
 
 const pronto = t => t.itens.length ? `Pronto, ${quantos(t.itens.length, 'exercício', 'exercícios')}` : 'Voltar para o treino';
 acoes.adicionar = () => { filtro = semFiltro(); ir(`marcar:${MU.topo().split(':')[1]}`); };
@@ -217,22 +215,21 @@ mudou.marcar = c => {
   if (!c.checked && i >= 0) { const it = guardou[volta] = t.itens[i]; t.itens = semEle(t, it); it.length = 5; }
   $('m-pronto').textContent = pronto(t);
 };
-MU.novoId = novoId; MU.dasFichas = { novoId, juntos, temExercicio, situacao, listaTreinos, prontaDe, pedeNome, LETRAS };
+MU.novoId = novoId; MU.dasFichas = { novoId, juntos, temExercicio, situacao, linhaDe, listaTreinos, prontaDe, pedeNome, LETRAS };
 
 // ---------- Perfil do personal
-paginas.eu = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Perfil</h1><p class="fraco">É assim que os seus alunos veem você.</p>${MU.camposDele()}<p class="nota">Salva sozinho.</p></section>
-  <section class="bloco"><ul class="lista">${linha('copia', `<span class="foto">${ic('arquivo')}</span>`, 'Cópia de segurança', S.nuvem?.codigo && !S.nuvem.guardou ? 'Guarde o seu código' : 'Para quando você trocar de celular')}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Configurações', 'Tema, boneco 3D e seus dados')}</ul>
-  <button class="link perigo so" data-a="sair">Sair</button><p class="nota meio">Mais Uma, versão ${MU.VERSAO}</p></section>` });
+paginas.eu = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Perfil</h1>${MU.camposDele()}</section>
+  <section class="bloco"><ul class="lista">${linha('marca', `<span class="foto cor-dele">${ic('imagem')}</span>`, 'Sua marca')}${linha('copia', `<span class="foto">${ic('arquivo')}</span>`, 'Cópia de segurança', S.nuvem?.codigo && !S.nuvem.guardou ? dado('alerta', 'Guarde o seu código', 'olho') : '')}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Ajustes')}</ul>
+  <button class="link perigo so" data-a="sair">Sair</button><p class="nota meio">Mais Uma ${MU.VERSAO}</p></section>` });
 
 // ---------- a cópia de segurança: o código que traz tudo em outro celular
-paginas.copia = () => ({ titulo: 'Cópia de segurança', html: `<section class="bloco"><p class="fraco">Trocou de celular? No novo, toque em Sou personal, depois em Já tenho cadastro, e digite este código.</p>
+paginas.copia = () => ({ titulo: 'Cópia de segurança', html: `<section class="bloco"><p>Trocou de celular? Digite este código no novo.</p>
   <div class="senha"><span class="txt"><small>Seu código</small><b class="codigo${S.nuvem?.codigo ? '' : ' falta'}" id="c-codigo">${MU.nuvem.codigoTxt()}</b></span></div>
   <p class="nota" id="c-estado" aria-live="polite">${esc(MU.nuvem.copiaTxt())}</p>
   <button class="grande" id="c-copiar"${S.nuvem?.codigo ? '' : ' disabled'} data-a="copiarCodigo">Copiar código</button>
   ${S.nuvem?.codigo && !S.nuvem.guardou ? '<button class="contorno" data-a="guardouCodigo">Já anotei</button>' : ''}
-  <p class="nota">Cole numa conversa sua no WhatsApp ou anote num papel. Não passe para ninguém: quem tem o código abre o seu cadastro.</p></section>
-  <section class="bloco"><h2>Mais opções</h2><button class="contorno" data-a="trocarCodigo"${S.nuvem?.codigo ? '' : ' disabled'}>Criar outro código</button><button class="contorno" data-a="outraConta">Trazer cadastro de outro celular</button>
-  <p class="nota">O que os alunos anotam nos treinos fica só no celular deles e não entra nesta cópia.</p></section>` });
+  <p class="nota sinal">${ic('cadeado')}Quem tem o código abre o seu cadastro. Não mostre a ninguém.</p></section>
+  <section class="bloco"><button class="contorno" data-a="trocarCodigo"${S.nuvem?.codigo ? '' : ' disabled'}>Criar outro código</button><button class="contorno" data-a="outraConta">Trazer cadastro de outro celular</button></section>` });
 acoes.copiarCodigo = async () => { const ok = await copiar(MU.nuvem.codigoTxt()); if (ok) { S.nuvem.guardou = true; desenhar(); } avisar(ok ? 'Código copiado. Agora cole num lugar seguro' : 'Não deu para copiar. Anote o código.'); };
 acoes.guardouCodigo = () => { S.nuvem.guardou = true; desenhar(); avisar('Certo. O código fica sempre aqui'); };
 acoes.trocarCodigo = () => abrir('Criar outro código?', `<p>O código de agora deixa de valer. Faça isso se alguém viu o seu.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno" data-f="sim">Criar outro</button></div>`, { async sim(_, b) {

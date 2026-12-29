@@ -18,7 +18,7 @@ const semRede = () => navigator.onLine === false;
 // ---------- personal: manda só o que mudou desde a última vez
 const novaChave = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const marca = v => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of JSON.stringify(v)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
-const cadastroDe = p => ({ nome: p.nome, zap: p.zap || '', foto: p.foto || '' });
+const cadastroDe = p => ({ nome: p.nome, zap: p.zap || '', foto: p.foto || '', ...(p.marca ? { marca: p.marca } : {}) }); // a marca só vai depois de escolhida
 // o cadastro, o pedido de anamnese e as avaliações vão junto com a ficha, só quando existem: assim a marca de quem não tem continua a mesma
 const dele = a => ({ ...(a.cad ? { cad: a.cad } : {}), ...(a.anam ? { anam: a.anam } : {}), ...(a.avs?.length ? { avs: a.avs } : {}) });
 const fichaDe = a => ({ nome: a.nome, treinos: a.treinos, agenda: a.agenda, ate: a.ate || '', desde: a.desde || '', ...(a.prontas?.length ? { prontas: a.prontas.slice(-200) } : {}), ...dele(a), ...(a.nota ? { nota: a.nota } : {}) });
@@ -27,6 +27,7 @@ const recusado = {}; // o que o servidor não aceitou: espera mudar para tentar 
 let indo = false, falha = '', relogio = 0, espera = 15000;
 
 // o próximo recado para o servidor, sempre olhando como as coisas estão agora
+let insistiu = false;
 function proximo() {
   const fim = S.fins?.[0]; if (fim) return { rota: 'fim', dados: { chave: fim }, certo() { S.fins = S.fins.filter(c => c !== fim); } };
   if (!S.treinador || S.nuvem?.outro) return null;
@@ -34,7 +35,8 @@ function proximo() {
   const N = S.nuvem, chave = N.chave, sai = N.apagar[0]; N.prontas ??= {}; // quem vem da versão 0.11 ainda não tem
   if (sai && N.cadastro) return { rota: 'apagar', dados: { chave, id: sai }, certo() { N.apagar = N.apagar.filter(x => x !== sai); delete N.alunos[sai]; delete N.prontas[sai]; } };
   const p = cadastroDe(S.treinador), m = marca(p);
-  if (N.cadastro !== m && recusado.cadastro !== m) return { rota: 'personal', dados: { chave, ...p }, certo() { N.cadastro = m; }, nao() { recusado.cadastro = m; } };
+  // servidor antigo guarda o cadastro e joga a marca fora: enquanto ele não confirmar, ela vai de novo uma vez a cada abertura do aplicativo
+  if ((N.cadastro !== m || (N.semMarca && !insistiu)) && recusado.cadastro !== m) return { rota: 'personal', dados: { chave, ...p }, certo(r) { N.cadastro = m; insistiu = true; if (p.marca && !r.marca) N.semMarca = true; else delete N.semMarca; }, nao() { recusado.cadastro = m; } };
   if (!N.cadastro) return null;
   for (const a of l) {
     const ficha = fichaDe(a), f = marca(ficha); if (N.alunos[a.id] === f || recusado[a.id] === f) continue;
@@ -68,8 +70,8 @@ const logo = (ms = 1200) => { if (indo || !S.treinador && !S.fins.length) return
 const tem = a => a.exemplo || /^\d{8}$/.test(a.senha);
 const senhaTxt = a => a.exemplo ? a.senha : tem(a) ? a.senha.replace(/^(\d{4})/, '$1 ') : semRede() || falha ? 'Sem senha ainda' : 'Criando…';
 function estadoTxt(a) {
-  if (a.exemplo) return 'Só para conhecer: este aluno não sai do seu celular.';
-  const f = marca(fichaDe(a)); if (S.nuvem?.alunos[a.id] === f) return 'Tudo enviado. O aluno vê quando abrir o aplicativo.';
+  if (a.exemplo) return 'Exemplo. Só existe no seu celular.';
+  const f = marca(fichaDe(a)); if (S.nuvem?.alunos[a.id] === f) return 'Ficha enviada';
   if (recusado[a.id] === f || recusado.cadastro) return S.alunos.length > 500 ? 'Cabem 500 alunos. Exclua um para enviar este.' : 'Esta ficha ficou grande demais para enviar. Tire alguns treinos.';
   const vai = tem(a) ? 'A ficha vai sozinha' : 'A senha aparece aqui';
   return semRede() ? `Sem internet. ${vai} quando ela voltar.` : falha ? `Não deu para enviar agora. ${vai} daqui a pouco.` : 'Enviando a ficha…';
@@ -77,7 +79,7 @@ function estadoTxt(a) {
 // ---------- cópia de segurança do personal
 const codigoTxt = () => S.nuvem?.codigo ? S.nuvem.codigo.replace(/(.{4})(?=.)/g, '$1-') : semRede() || falha ? 'Sem código ainda' : 'Criando…';
 function copiaTxt() {
-  const N = S.nuvem; if (!N) return 'A cópia começa quando você cadastrar um aluno ou criar uma ficha pronta.';
+  const N = S.nuvem; if (!N) return 'Começa no seu primeiro aluno ou ficha.';
   const fora = [...meus().filter(a => recusado[a.id] === marca(fichaDe(a))), ...S.fichas.filter(f => recusado[f.id] === marca(prontaDe(f)))];
   if (fora.length) return `${fora.length > 1 ? `${fora.length} fichas ficaram` : `“${fora[0].nome}” ficou`} fora da cópia: grande demais ou acima do limite.`;
   if (N.codigo && !N.apagar.length && N.cadastro === marca(cadastroDe(S.treinador)) && meus().every(a => N.alunos[a.id] === marca(fichaDe(a))) && S.fichas.every(f => N.prontas?.[f.id] === marca(prontaDe(f)))) {

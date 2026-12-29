@@ -5,7 +5,7 @@
 <title>Mais Uma, treino guiado</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2148d4">
+<meta name="theme-color" content="#ecebe7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mais Uma">
@@ -23,7 +23,7 @@ addEventListener('error', e => {
   if (window.faltou || !e.target.matches || !e.target.matches('script, link[rel=stylesheet]')) return; window.faltou = true;
   let n = 9; try { n = +sessionStorage.getItem('faltou') || 0; sessionStorage.setItem('faltou', n + 1); } catch {}
   if (n < 2) return setTimeout(() => location.reload(), 1500);
-  addEventListener('load', () => { document.body.style.margin = 0; document.body.innerHTML = '<main style="min-height:100vh;box-sizing:border-box;padding:32px;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:#2148d4;color:#fff;font:17px/1.45 system-ui,sans-serif"><h1 style="margin:0;font-size:26px;line-height:1.2">O aplicativo não carregou inteiro</h1><p style="margin:0;max-width:32ch">A internet falhou no meio. Veja o sinal e tente de novo.</p><button id="de-novo" style="min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#fff;color:#10226b;font:600 17px system-ui,sans-serif">Tentar de novo</button></main>'; document.getElementById('de-novo').onclick = () => location.reload(); });
+  addEventListener('load', () => { document.body.style.margin = 0; document.body.innerHTML = '<main style="min-height:100vh;box-sizing:border-box;padding:32px;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:#ecebe7;color:#161615;font:17px/1.45 system-ui,sans-serif"><h1 style="margin:0;font-size:26px;line-height:1.2">O aplicativo não carregou inteiro</h1><p style="margin:0;max-width:32ch">A internet falhou no meio. Veja o sinal e tente de novo.</p><button id="de-novo" style="min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#ff5a1f;color:#1a0a02;font:600 17px system-ui,sans-serif">Tentar de novo</button></main>'; document.getElementById('de-novo').onclick = () => location.reload(); });
 }, true);
 addEventListener('load', () => { if (!window.faltou) try { sessionStorage.removeItem('faltou'); } catch {} });
 </script>
@@ -48,7 +48,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
   </div>
   <div id="pe">
     <button id="andamento" data-a="aba" data-v="hoje" hidden><span id="andamento-txt"></span><span class="volta">Voltar ao treino</span></button>
-    <nav id="abas" aria-label="Telas principais" hidden><button data-a="aba" data-v="inicio">Início</button><button data-a="aba" data-v="hoje">Treino<i id="conta" hidden></i></button><button data-a="aba" data-v="trilha">Trilha</button><button data-a="aba" data-v="perfil">Perfil</button><button data-a="aba" data-v="alunos">Alunos</button><button data-a="aba" data-v="fichas">Fichas</button><button data-a="aba" data-v="pool">Exercícios</button><button data-a="aba" data-v="eu">Perfil</button></nav>
+    <nav id="abas" aria-label="Telas principais" hidden><button data-a="aba" data-v="inicio"><span>Hoje</span></button><button data-a="aba" data-v="trilha"><span>Ficha</span></button><button data-a="aba" data-v="evolucao"><span>Evolução</span></button><button data-a="aba" data-v="perfil"><span>Perfil</span></button><button data-a="aba" data-v="alunos">Alunos</button><button data-a="aba" data-v="fichas">Fichas</button><button data-a="aba" data-v="avals">Avaliações</button><button data-a="aba" data-v="eu">Perfil</button></nav>
   </div>
   <p id="aviso" role="status"></p>
 </div>
@@ -65,11 +65,13 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="dados-mais.js"></script>
 <script src="corpo.js"></script>
 <script src="base.js"></script>
+<script src="marca.js"></script>
 <script src="contas.js"></script>
 <script src="palco.js"></script>
 <script src="perto.js"></script>
 <script src="acesso.js"></script>
 <script src="telas.js"></script>
+<script src="sua-marca.js"></script>
 <script src="treinador.js"></script>
 <script src="fichas.js"></script>
 <script src="nuvem.js"></script>
@@ -79,6 +81,8 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="atencao.js"></script>
 <script src="cadastro.js"></script>
 <script src="avaliacao.js"></script>
+<script src="cartaz.js"></script>
+<script src="postar.js"></script>
 <script src="deslizar.js"></script>
 <script src="treino.js"></script>
 </body>
