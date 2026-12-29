@@ -107,7 +107,7 @@ MU.passo = d => {
 acoes.passo = v => MU.passo(+v);
 // arrastar para o lado troca de aba. null é a ponta; no resumo também não sai, porque ele ainda não foi salvo
 MU.vizinha = d => {
-  const a = topo(), l = MU.abas(), outra = l[l.indexOf(a) + d]; if (!outra || a === 'hoje' && S.treino?.fase === 'fim') return null;
+  const a = topo(), l = MU.abas(), outra = l[l.indexOf(a) + d]; if (!outra || !l.includes(a) || a === 'hoje' && S.treino?.fase === 'fim') return null;
   const olhava = vendo;
   return { vai() { S.pilha = [outra]; vendo = null; }, volta() {
     S.pilha = [a]; if (S.treino?.fase === 'serie') { if (olhava != null) S.treino.i = olhava; } else vendo = olhava; // o descanso pode ter acabado durante o arrasto

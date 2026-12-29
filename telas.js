@@ -39,9 +39,9 @@ const caminho = (de, ate) => { let d = ''; for (let i = de; i <= ate; i++) { con
 paginas.trilha = () => {
   const dias = semana(), total = dias.filter(d => d.treino).length, feitos = dias.filter(d => d.feito).length, i = dias.findIndex(d => d.hoje);
   const fins = `<section class="bloco"><ul class="lista">${linha('treinos', `<span class="foto">${ic('treinos')}</span>`, 'Ficha completa', 'Todos os treinos que seu personal montou')}${linha('dias', `<span class="foto">${ic('calendario')}</span>`, 'Dias de treino', 'Mudar o treino de cada dia')}</ul></section>`;
-  if (!TR.length && !feitos) return { html: vazio('trilha', 'Sua ficha está a caminho', 'Assim que seu personal marcar os exercícios, a sua semana aparece aqui.') };
-  if (!total && !feitos) return { html: `${vazio('trilha', 'Sua semana está vazia', 'Escolha os dias em que você treina e a trilha aparece aqui.')}${fins}` };
-  return { html: `<header class="titulo junto"><h1 tabindex="-1">Sua semana</h1><p class="fraco">${total && feitos >= total ? 'Semana completa' : `${feitos} de ${quantos(total, 'treino feito', 'treinos feitos')}`}, ${diaMes(dias[0].data)} a ${diaMes(dias[6].data)}</p></header>
+  if (!TR.length && !feitos) return { html: MU.cad.lembrete() + vazio('trilha', 'Sua ficha está a caminho', 'Assim que seu personal marcar os exercícios, a sua semana aparece aqui.') };
+  if (!total && !feitos) return { html: `${MU.cad.lembrete()}${vazio('trilha', 'Sua semana está vazia', 'Escolha os dias em que você treina e a trilha aparece aqui.')}${fins}` };
+  return { html: `<header class="titulo junto"><h1 tabindex="-1">Sua semana</h1><p class="fraco">${total && feitos >= total ? 'Semana completa' : `${feitos} de ${quantos(total, 'treino feito', 'treinos feitos')}`}, ${diaMes(dias[0].data)} a ${diaMes(dias[6].data)}</p></header>${MU.cad.lembrete()}
     <div class="trilha"><svg width="152" height="${ALTURA * 7}" aria-hidden="true"><path d="${caminho(0, 6)}"/>${i ? `<path class="andado" d="${caminho(0, i)}"/>` : ''}</svg><ol>${dias.map(parada).join('')}</ol></div>${fins}`,
     depois() { if (!tela.scrollTop) tela.querySelector('.parada.eh')?.scrollIntoView({ block: 'nearest' }); } };
 };
@@ -185,7 +185,7 @@ function medidasHtml(m) {
   m = [...m].sort((a, b) => a.data - b.data);
   return `<ul class="lista">${Object.entries(MEDIDAS).map(([k, n]) => { const v = m.filter(x => x[k]); if (!v.length) return ''; const f = v[v.length - 1]; return `<li><div class="linha"><span class="txt"><b>${n}</b><small>${v.length > 1 ? mudanca(f[k] - v[0][k], 'cm', v[0].data) : maiuscula(quando(f.data))}</small></span><span class="fim num largo">${fmt(f[k], 1)} cm</span></div></li>`; }).join('')}</ul>`;
 }
-Object.assign(MU, { pesoHtml, medidasHtml, ligarGrafico });
+Object.assign(MU, { pesoHtml, medidasHtml, ligarGrafico, grafico, mudanca, opcoes });
 acoes.medir = () => {
   const m = [...S.medidas].sort((a, b) => b.data - a.data), ult = k => m.find(x => x[k])?.[k];
   abrir('Anotar medidas', `<p class="fraco">Em centímetros. Deixe em branco o que não mediu.</p><div class="dois">${Object.entries(MEDIDAS).map(([k, n]) => `<label class="campo">${n}<input id="m-${k}" inputmode="decimal" autocomplete="off" placeholder="${ult(k) ? `Antes: ${fmt(ult(k), 1)}` : ''}"></label>`).join('')}</div><p id="m-erro" class="erro" role="alert" hidden>Escreva pelo menos uma medida, entre 10 e 250 cm.</p><button class="grande" data-f="salvar">Salvar</button>`, { salvar() {
@@ -220,15 +220,15 @@ function ligarGrafico() {
 // ---------- Perfil: onde fica o resto?
 paginas.perfil = () => {
   const p = S.perfil, n = Object.values(S.agenda).filter(Boolean).length, item = (rota, icone, nome, sub) => linha(rota, `<span class="foto">${ic(icone)}</span>`, nome, sub);
-  return { html: `<header class="titulo junto"><h1 tabindex="-1">${p.nome ? esc(p.nome) : 'Perfil'}</h1>${p.objetivo ? `<p class="fraco">Objetivo: ${esc(minuscula(p.objetivo))}</p>` : ''}</header>
+  return { html: `<header class="titulo junto"><h1 tabindex="-1">${p.nome ? esc(p.nome) : 'Perfil'}</h1>${p.objetivo ? `<p class="fraco">Objetivo: ${esc(minuscula(p.objetivo))}</p>` : ''}</header>${MU.cad.lembrete()}
     <section class="bloco"><h2>Seu treino</h2><ul class="lista">
       ${item('treinos', 'treinos', 'Ficha completa', 'Todos os treinos da semana')}
       ${item('evolucao', 'evolucao', 'Evolução', 'Cargas, peso e calendário')}
       ${item('dias', 'calendario', 'Dias de treino', quantos(n, 'dia por semana', 'dias por semana'))}</ul></section>
     <section class="bloco"><h2>Sua conta</h2><ul class="lista">
-      ${item('dados', 'perfil', 'Meus dados', p.nome ? 'Nome e objetivo' : 'Coloque seu nome')}
+      ${item('dados', 'perfil', 'Meus dados', MU.cad.faltam(MU.cad.meu()).length ? 'Complete seu cadastro' : 'Nome, contato e altura')}
       ${item('personal', 'conversa', 'Meu personal', esc(S.personal.nome))}
-      ${item('avaliacoes', 'avaliacao', 'Avaliações', 'Saúde, peso e medidas')}
+      ${item('avaliacoes', 'avaliacao', 'Avaliações', 'Anamnese, gordura e medidas')}
       ${item('mensalidade', 'recibo', 'Mensalidade', 'Exemplo de como vai ficar')}
       ${item('arquivos', 'arquivo', 'Arquivos', 'Ainda não funciona')}
     </ul></section>
@@ -237,25 +237,7 @@ paginas.perfil = () => {
 };
 paginas.arquivos = () => ({ titulo: 'Arquivos', html: vazio('arquivo', 'Nenhum arquivo', 'Aqui vai ficar o que seu personal mandar, como dieta e exames. Essa parte ainda não funciona nesta versão.') });
 
-// avaliações: um questionário curto de saúde, para mostrar ao personal, e o caminho para as medidas
-const PERGUNTAS = ['Algum médico já disse que você tem um problema no coração?', 'Você sente dor no peito quando faz esforço?', 'No último mês, sentiu dor no peito em repouso?', 'Você já desmaiou ou teve tontura forte?', 'Tem dor ou problema em osso, coluna ou articulação que piora com exercício?', 'Toma remédio para pressão ou para o coração?', 'Está em gravidez ou fez cirurgia há pouco tempo?'];
-const respondeu = () => PERGUNTAS.every((_, i) => S.saude.r[i]);
-paginas.avaliacoes = () => { const m = [...S.medidas].sort((a, b) => b.data - a.data)[0]; return { titulo: 'Avaliações', html: `<section class="bloco"><ul class="lista">
-  ${linha('saude', `<span class="foto">${ic('avaliacao')}</span>`, 'Questionário de saúde', respondeu() ? `Respondido ${quando(S.saude.data)}` : `${PERGUNTAS.length} perguntas de sim ou não`)}
-  ${linha('corpo', `<span class="foto">${ic('regua')}</span>`, 'Peso e medidas', m ? `Última medida: ${quando(m.data)}` : 'Nenhuma medida ainda')}</ul></section>` }; };
-paginas.saude = () => {
-  const sim = PERGUNTAS.some((_, i) => S.saude.r[i] === 's');
-  return { titulo: 'Questionário de saúde', html: `<section class="bloco"><p class="fraco">Responda e mostre ao seu personal antes de começar.</p><ol class="perguntas">${PERGUNTAS.map((p, i) => `<li><p id="q${i}">${p}</p>${opcoes('saude', [[`${i}|s`, 'Sim'], [`${i}|n`, 'Não']], `${i}|${S.saude.r[i]}`, `q${i}`)}</li>`).join('')}</ol>
-    <div role="status">${respondeu() ? (sim ? '<div class="erro"><b>Fale com um médico antes de treinar.</b>Você marcou pelo menos um sim. Mostre estas respostas ao médico e ao seu personal.</div>' : '<p class="frase"><b>Você marcou não em tudo.</b> Se algo mudar, volte aqui e responda de novo.</p>') : ''}</div>
-    <p class="nota">Este questionário não substitui uma consulta. As respostas ficam só neste aparelho.</p></section>` };
-};
-acoes.saude = v => { const [i, r] = v.split('|'); S.saude.r[i] = r; S.saude.data = Date.now(); desenhar(); };
-const campo = (k, rotulo, mais = '') => `<label class="campo">${rotulo}<input data-c="perfil" name="${k}" autocomplete="off" value="${esc(S.perfil[k])}" ${mais}></label>`;
 const escolha = (c, nome, l, v) => `<select data-c="${c}" name="${nome}">${l.map(([id, n]) => `<option value="${id}"${id === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-mudou.perfil = el => { S.perfil[el.name] = el.value.trim(); };
-paginas.dados = () => ({ titulo: 'Meus dados', html: `<section class="bloco">${campo('nome', 'Nome', 'maxlength="40"')}
-  <label class="campo">Objetivo${escolha('perfil', 'objetivo', [['', 'Escolher'], ...['Ganhar músculo', 'Perder gordura', 'Ganhar força', 'Cuidar da saúde'].map(x => [x, x])], S.perfil.objetivo)}</label>
-  <p class="nota">Salva sozinho. O peso fica em Evolução, em Peso e medidas.</p></section>` });
 mudou.dia = el => { S.agenda[el.name] = el.value; avisar('Semana atualizada'); };
 paginas.dias = () => ({ titulo: 'Dias de treino', html: !TR.length ? vazio('calendario', 'Sua ficha está a caminho', 'Os dias aparecem aqui quando seu personal marcar os exercícios.') : `<section class="bloco"><p class="fraco">Escolha o treino de cada dia. A tela Início segue o que você marcar aqui.</p><ul class="lista">${[1, 2, 3, 4, 5, 6, 0].map(d => `<li><label class="linha"><span class="txt"><b>${DIAS[d]}</b></span>${escolha('dia', d, [['', 'Descanso'], ...TR.map(t => [t.id, t.nome])], S.agenda[d])}</label></li>`).join('')}</ul></section>` });
 paginas.mensalidade = () => {

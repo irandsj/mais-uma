@@ -20,8 +20,8 @@ const SITE = 'https://irandsj.github.io/mais-uma/', comEspaco = v => v.replace(/
 MU.primeiro = a => a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um emoji cortado no meio não cabe num endereço
 MU.linkConvite = a => {
   if (a.exemplo || !MU.nuvem.tem(a)) return '';
-  const nome = MU.primeiro(a);
-  return `https://wa.me/?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu acesso ao Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}#senha=${a.senha}\n\nSe ele pedir a senha, é ${comEspaco(a.senha)}.`)}`;
+  const nome = MU.primeiro(a), n = soNumeros(a.cad?.zap || ''), para = zapVale(n) ? `${n.length <= 11 ? '55' : ''}${n}` : ''; // com o número no cadastro, abre direto a conversa do aluno
+  return `https://wa.me/${para}?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu cadastro no Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}#senha=${a.senha}\n\n${a.cad?.email ? `E-mail: ${a.cad.email}\n` : ''}Senha: ${comEspaco(a.senha)}${a.anam?.pede ? '\n\nLá dentro tem umas perguntas rápidas. Responda antes do primeiro treino.' : ''}`)}`;
 };
 MU.convite = (a, classe) => {
   const miolo = `${ic('zap')}Convidar pelo WhatsApp`, link = MU.linkConvite(a);

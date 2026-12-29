@@ -30,11 +30,6 @@ function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota
   abrir(titulo, `${nota && `<p>${nota}</p>`}<label class="campo">${rotulo}<input id="na-nome" autocomplete="off" autocapitalize="words" maxlength="40" enterkeyhint="done" aria-describedby="na-erro" value="${esc(valor)}" placeholder="${esc(exemplo)}"></label><p id="na-erro" class="recado" role="alert"></p><button class="grande" data-f="criar">${botao}</button>`, { criar });
   const c = $('na-nome'); c.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); criar(); } }); c.focus({ preventScroll: true }); if (valor) c.select();
 }
-acoes.novoAluno = () => pedeNome({ titulo: 'Novo aluno', rotulo: 'Nome do aluno', botao: 'Cadastrar', falta: 'Escreva o nome do aluno.' }, nome => {
-    const a = { id: novoId(), nome, senha: '', treinos: [], agenda: { ...SEM_DIAS }, ate: fimDoMesQueVem(), desde: iso(Date.now()) };
-    S.alunos.push(a); ir(`aluno:${a.id}`); avisar('Aluno cadastrado');
-});
-
 // ---------- um aluno: a senha, os treinos e a validade
 const diasDe = (a, t) => SEMANA.filter(d => a.agenda[d] === t.id);
 const letraNa = (a, t) => { const i = a.treinos.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : LETRAS[i] || i + 1; };
@@ -46,14 +41,14 @@ const listaTreinos = (a, vazia) => {
 };
 paginas.aluno = id => {
   const a = alunoDe(id); if (!a) return null;
-  return { titulo: esc(a.nome), depois: MU.acompanhar.olhar, html: `
+  return { titulo: esc(a.nome), depois() { MU.acompanhar.olhar(); MU.acompanhar.ver(a); }, html: `
     <section class="bloco"><div class="senha"><span class="txt"><small>Senha do aluno</small><b class="num${MU.nuvem.tem(a) ? '' : ' falta'}" id="a-senha" data-id="${a.id}">${MU.nuvem.senhaTxt(a)}</b></span><button class="contorno" id="a-copiar"${MU.nuvem.tem(a) ? '' : ' disabled'} data-a="copiarSenha" data-v="${a.id}">${ic('copiar')}Copiar</button></div>
       <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${MU.convite(a, temExercicio(a) && !MU.acompanhar.treinou(a.id) ? 'grande' : 'contorno')}${temExercicio(a) ? MU.acompanhar.entrada(a) : ''}</section>
+    <section class="bloco"><h2>Sobre o aluno</h2><ul class="lista">${MU.cad.entradas(a)}${MU.avaliacao.entrada(a)}</ul></section>
     <section class="bloco"><h2>Ficha de treino</h2>${listaTreinos(a, 'Ainda não tem treino. Crie o primeiro e marque os exercícios que o aluno vai fazer.')}
       ${S.fichas.some(temExercicio) ? `<button class="contorno" data-a="usarPronta" data-v="${a.id}">Usar uma ficha pronta</button>` : ''}${temExercicio(a) ? `<button class="link so" data-a="salvarPronta" data-v="${a.id}">Salvar como ficha pronta</button>` : ''}</section>
-    <section class="bloco"><label class="campo">A ficha vale até<input type="date" data-c="validade" name="${a.id}" value="${a.ate}"></label>
-      <label class="campo">Nome do aluno<input data-c="nomeAluno" name="${a.id}" autocomplete="off" maxlength="40" value="${esc(a.nome)}"></label>
-      <p class="nota">Salva sozinho.</p><button class="link perigo so" data-a="excluirAluno" data-v="${a.id}">Excluir aluno</button></section>` };
+    <section class="bloco"><h2>Período</h2><div class="dois"><label class="campo">Início<input type="date" id="a-desde" data-c="prazo" name="${a.id}" value="${a.desde || ''}"></label><label class="campo">Fim<input type="date" id="a-ate" data-c="prazo" name="${a.id}" value="${a.ate}"></label></div><p id="a-prazo" class="recado" role="alert"></p>
+      <p class="nota">Salva sozinho. O aluno recebe um aviso uma semana antes do fim.</p><button class="link perigo so" data-a="excluirAluno" data-v="${a.id}">Excluir aluno</button></section>` };
 };
 async function copiar(txt) {
   try { await navigator.clipboard.writeText(txt); return true; } catch { // dentro do APK não existe: copia do jeito antigo
@@ -61,12 +56,12 @@ async function copiar(txt) {
   }
 }
 acoes.copiarSenha = async id => avisar(await copiar(alunoDe(id).senha) ? 'Senha copiada' : 'Não deu para copiar. Anote a senha.');
-mudou.validade = c => { const a = alunoDe(c.name); if (!c.validity.valid) return; a.ate = c.value; avisar(c.value ? 'Validade atualizada' : 'Ficha sem data para vencer'); };
-mudou.nomeAluno = c => {
-  const a = alunoDe(c.name), v = c.value.trim(); if (!v) { c.value = a.nome; return avisar('O aluno precisa de um nome'); }
-  a.nome = v; const h = tela.querySelector('.barra h1'); if (h) h.textContent = v; MU.nuvem.mostrar(); avisar('Nome atualizado');
+mudou.prazo = c => {
+  const a = alunoDe(c.name), i = $('a-desde'), f = $('a-ate'); if (!i.validity.valid || !f.validity.valid) return; const ruim = i.value && f.value && f.value < i.value;
+  $('a-prazo').textContent = ruim ? 'O fim precisa ser depois do início.' : ''; if (ruim) return;
+  a.desde = i.value || a.desde; a.ate = f.value; avisar(c === f && !f.value ? 'Ficha sem data para vencer' : 'Período atualizado');
 };
-acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> (treinos feitos, peso e medidas) somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
+acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> (cadastro, anamnese, avaliações, treinos feitos, peso e medidas) somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
   if (!alunoDe(id).exemplo) MU.nuvem.tirou(id); MU.acompanhar.esquece(id);
   S.alunos = S.alunos.filter(a => a.id !== id); delete S.guardados[id]; if (S.aluno === id) { S.aluno = null; Object.assign(S, MU.branco()); }
   fechar(); MU.aba('alunos'); avisar('Aluno excluído');
@@ -222,7 +217,7 @@ mudou.marcar = c => {
   if (!c.checked && i >= 0) { const it = guardou[volta] = t.itens[i]; t.itens = semEle(t, it); it.length = 5; }
   $('m-pronto').textContent = pronto(t);
 };
-MU.dasFichas = { novoId, juntos, temExercicio, situacao, listaTreinos, prontaDe, pedeNome, LETRAS };
+MU.novoId = novoId; MU.dasFichas = { novoId, juntos, temExercicio, situacao, listaTreinos, prontaDe, pedeNome, LETRAS };
 
 // ---------- Perfil do personal
 paginas.eu = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Perfil</h1><p class="fraco">É assim que os seus alunos veem você.</p>${MU.camposDele()}<p class="nota">Salva sozinho.</p></section>

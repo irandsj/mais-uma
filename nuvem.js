@@ -19,7 +19,9 @@ const semRede = () => navigator.onLine === false;
 const novaChave = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const marca = v => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of JSON.stringify(v)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 const cadastroDe = p => ({ nome: p.nome, zap: p.zap || '', foto: p.foto || '' });
-const fichaDe = a => ({ nome: a.nome, treinos: a.treinos, agenda: a.agenda, ate: a.ate || '', desde: a.desde || '', ...(a.prontas?.length ? { prontas: a.prontas.slice(-200) } : {}) });
+// o cadastro, o pedido de anamnese e as avaliações vão junto com a ficha, só quando existem: assim a marca de quem não tem continua a mesma
+const dele = a => ({ ...(a.cad ? { cad: a.cad } : {}), ...(a.anam ? { anam: a.anam } : {}), ...(a.avs?.length ? { avs: a.avs } : {}) });
+const fichaDe = a => ({ nome: a.nome, treinos: a.treinos, agenda: a.agenda, ate: a.ate || '', desde: a.desde || '', ...(a.prontas?.length ? { prontas: a.prontas.slice(-200) } : {}), ...dele(a), ...(a.nota ? { nota: a.nota } : {}) });
 const prontaDe = f => ({ nome: f.nome, treinos: f.treinos, agenda: f.agenda });
 const recusado = {}; // o que o servidor não aceitou: espera mudar para tentar outra vez
 let indo = false, falha = '', relogio = 0, espera = 15000;
@@ -96,7 +98,7 @@ function outroCelular() {
 }
 async function voltar(codigo) {
   const r = await pede('voltar', { codigo }, 30000); if (r.erro) return r;
-  const alunos = r.alunos.map(({ id, senha, ficha: f }) => ({ id, nome: f.nome, senha, treinos: f.treinos, agenda: f.agenda, ate: f.ate || '', desde: f.desde || '', ...(f.prontas?.length ? { prontas: f.prontas } : {}) }));
+  const alunos = r.alunos.map(({ id, senha, ficha: f }) => ({ id, nome: f.nome, senha, treinos: f.treinos, agenda: f.agenda, ate: f.ate || '', desde: f.desde || '', ...(f.prontas?.length ? { prontas: f.prontas } : {}), ...dele(f), ...(f.nota ? { nota: f.nota } : {}) }));
   const fichas = r.prontas.map(({ id, ficha: f }) => ({ id, nome: f.nome, treinos: f.treinos, agenda: f.agenda })), marcas = (l, de) => Object.fromEntries(l.map(x => [x.id, marca(de(x))]));
   if (S.nuvem?.chave) S.fins.push(S.nuvem.chave); // o cadastro que estava aqui sai do servidor; se era este mesmo, o servidor não deixa
   S.treinador = { ...r.personal }; S.alunos = [...S.alunos.filter(a => a.exemplo), ...alunos]; S.fichas = fichas;
@@ -113,10 +115,13 @@ function mostrar() {
 
 // ---------- aluno: entra com a senha e depois confere se a ficha mudou
 let olhei = 0, olhando = false;
-const doPersonal = (id, f) => ({ id, nome: f.nome, treinos: f.treinos, agenda: f.agenda, ate: f.ate, desde: f.desde });
+const doPersonal = (id, f) => ({ id, nome: f.nome, treinos: f.treinos, agenda: f.agenda, ate: f.ate, desde: f.desde, ...dele(f) });
+// o que dizer ao aluno quando chega mudança: cadastro corrigido não é ficha nova
+const novidade = (a, n) => { const m = f => marca([f.treinos, f.agenda, f.ate || '']), pede = f => f.anam?.pede || 0, avs = f => Math.max(0, ...(f.avs || []).map(x => x.data));
+  return pede(n) > pede(a) ? 'Seu personal mandou a anamnese' : avs(n) > avs(a) ? 'Sua avaliação nova chegou' : m(n) !== m(a) ? 'Seu personal atualizou a ficha' : ''; };
 async function entrar(senha) {
   const r = await pede('entrar', { senha }); if (r.erro) return r;
-  olhei = Date.now(); return { recebida: { chave: r.chave, id: r.id, a: r.a, p: r.p, personal: r.personal, aluno: doPersonal(r.id, r.ficha) } };
+  olhei = Date.now(); return { recebida: { chave: r.chave, id: r.id, a: r.a, p: r.p, personal: r.personal, aluno: doPersonal(r.id, r.ficha), ia: !!r.ia } };
 }
 const treinando = () => S.treino && Date.now() - S.treino.inicio < 6 * 3600000, escrevendo = () => document.activeElement?.matches('input, textarea, select') || MU.folha.open;
 async function olhar(ja) {
@@ -127,10 +132,10 @@ async function olhar(ja) {
   if (r.erro === 'saiu') { if (!treinando()) saiu(); return; }
   if (r.erro) { olhei = Date.now() - 50000; return; }
   if (r.n !== undefined && S.leva?.chave && r.n !== S.leva.n) MU.registros.agora(); // chegou registro de outro celular do aluno
-  if (!r.ficha && !r.personal) return;
+  R.ia = !!r.ia; if (!r.ficha && !r.personal) return;
   if (treinando() || escrevendo()) { olhei = 0; return; } // não mexe na tela de quem está no meio de alguma coisa: fica para a próxima
-  if (r.ficha) R.aluno = doPersonal(R.id, r.ficha); if (r.personal) R.personal = r.personal; R.a = r.a; R.p = r.p;
-  MU.sincronizar(); desenhar(); if (r.ficha) avisar('Seu personal atualizou a ficha', true);
+  const antes = R.aluno; if (r.ficha) R.aluno = doPersonal(R.id, r.ficha); if (r.personal) R.personal = r.personal; R.a = r.a; R.p = r.p;
+  MU.sincronizar(); desenhar(); const txt = r.ficha && novidade(antes, R.aluno); if (txt) avisar(txt, true);
 }
 function saiu() {
   const nome = S.recebida.personal.nome; S.papel = S.personal = S.recebida = null; MU.aba('comeco');
@@ -140,7 +145,7 @@ function saiu() {
 const acorda = () => { if (S.papel === 'aluno') olhar(); logo(0); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acorda(); });
 addEventListener('online', () => { espera = 15000; olhei = 0; acorda(); }); addEventListener('offline', mostrar);
-MU.nuvem = { pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
+MU.nuvem = { emDia: a => S.nuvem?.alunos[a.id] === marca(fichaDe(a)), pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
   // excluir um aluno, uma ficha pronta ou apagar tudo vale também para a cópia do servidor
   tirou(id) { if (S.nuvem) S.nuvem.apagar.push(id); for (const k in recusado) delete recusado[k]; }, fins: () => [...(S.fins || []), ...(S.nuvem?.chave ? [S.nuvem.chave] : [])] };
 }

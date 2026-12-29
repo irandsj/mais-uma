@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.16';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.17';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -65,13 +65,20 @@ window.MU = (() => {
   }
   // Um aplicativo só para os dois. "papel" diz quem está usando; o personal monta a ficha de cada aluno em "alunos".
   // Os registros da raiz (histórico, pesos, agenda...) são sempre de um aluno só, o de S.aluno; os dos outros ficam em "guardados".
-  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino', 'leva', 'respostas'];
+  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino', 'leva', 'respostas', 'meucad', 'anamnese', 'autoriza'];
   const fimDoMesQueVem = () => iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0));
   const SEM_DIAS = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
+  // o aluno de exemplo já vem com duas avaliações, para o personal ver o resultado antes de medir alguém
+  const avaliado = () => ({ cad: { em: 1, email: '', zap: '', nasc: '1994-05-10', sexo: 'm', altura: 178, objetivo: 'Perder gordura' }, avs: [
+    [61, 82.6, { pescoco: 39, cintura: 90, quadril: 101, bracoD: 33.5, coxaD: 56 }, { peitoral: 15, abdominal: 26, coxa: 17 }, ''],
+    [16, 81.1, { pescoco: 39, cintura: 88, quadril: 100, bracoD: 34, coxaD: 56.5 }, { peitoral: 12, abdominal: 21, coxa: 14 }, 'A cintura baixou e a massa magra se manteve. Continue assim.']
+  ].map(([d, peso, fita, dobras, txt]) => ({ data: +somaDias(zero(Date.now()), -d), peso, altura: 178, fita, dobras, balanca: {}, ritmo: 2, meta: 15, txt })) });
   const novo = () => ({
     v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, convite: '', leva: null, chamados: {}, // sem papel, só as telas de entrada aparecem
-    treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem() }], guardados: {},
-    vistos: [], respostas: {}, saude: { r: {}, data: 0 }, // respostas: o que o personal escreveu sobre cada treino, pela data dele
+    treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem(), ...avaliado() }], guardados: {},
+    vistos: [], respostas: {}, // respostas: o que o personal escreveu sobre cada treino, pela data dele
+    saude: { r: {}, d: {}, data: 0 }, meucad: [], anamnese: [], autoriza: [], // saude: o rascunho da anamnese; as outras três têm no máximo um item, o que já foi mandado
+    rascunhos: {}, // o que o personal estava preenchendo (cadastro ou avaliação), se o celular fechar no meio
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
     perfil: { nome: '', objetivo: '' }, agenda: { ...BASE.agenda }, ficha: { ate: fimDoMesQueVem() },
     historico: exemplos(), pesos: [82.6, 82.3, 82.4, 81.9, 81.6, 81.7, 81.1, 80.8].map((kg, i) => ({ data: +somaDias(zero(Date.now()), -7 * (7 - i) - 1), kg, exemplo: true })),
@@ -87,7 +94,7 @@ window.MU = (() => {
   const alunoDe = id => S.alunos.find(a => a.id === id);
   // quem entrou com a senha de um personal de outro celular tem a ficha em "recebida"
   const veio = () => S.recebida?.id === S.aluno ? S.recebida : null, meuAluno = () => veio()?.aluno || alunoDe(S.aluno);
-  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null, leva: null, respostas: {} });
+  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, d: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null, leva: null, respostas: {}, meucad: [], anamnese: [], autoriza: [] });
   // outro aluno entra neste celular: guarda os registros de quem estava e traz os dele
   function trocarAluno(id, a = alunoDe(id)) {
     if (S.aluno === id) return;
@@ -109,6 +116,7 @@ window.MU = (() => {
     // até a versão 0.9 só existia o aluno, com a senha de exemplo
     if (d.historico && !(d.v >= 5)) { S.papel = d.personal ? 'aluno' : null; S.ficha.dias = JSON.stringify(S.alunos[0].agenda); }
     for (const h of S.historico) h.nome ??= BASE.treinos.find(t => t.id === h.id)?.nome || 'Treino antigo';
+    for (const a of S.alunos) if (a.exemplo && !a.cad && !a.avs) Object.assign(a, avaliado());
     sincronizar(); };
   const valido = d => d && Array.isArray(d.historico) && Array.isArray(d.pesos) && d.config;
   const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); MU.registros?.logo(); };
@@ -143,7 +151,7 @@ window.MU = (() => {
     const fim = S.ficha.ate ? -distancia(`${S.ficha.ate}T12:00`) : 99, peso = Math.max(0, ...S.pesos.map(p => p.data));
     if (fim <= 7) l.unshift({ id: `ficha:${S.ficha.ate}`, icone: 'treinos', nome: fim < 0 ? 'Sua ficha venceu' : fim ? `Sua ficha vence em ${quantos(fim, 'dia', 'dias')}` : 'Sua ficha vence hoje', sub: 'Peça a próxima ao seu personal.', a: 'ir', v: 'personal' });
     if (peso && distancia(peso) >= 14) l.push({ id: `peso:${iso(peso)}`, icone: 'regua', nome: `Faz ${distancia(peso)} dias que você não anota o peso`, sub: 'Toque para anotar.', a: 'ir', v: 'corpo' });
-    return [...S.historico.filter(h => S.respostas[h.data]?.nova).map(h => ({ id: `resposta:${h.data}`, icone: 'conversa', nome: 'Seu personal respondeu', sub: esc(curto(S.respostas[h.data].txt)), a: 'ir', v: `feito:${h.data}` })), ...l];
+    return [...S.historico.filter(h => S.respostas[h.data]?.nova).map(h => ({ id: `resposta:${h.data}`, icone: 'conversa', nome: 'Seu personal respondeu', sub: esc(curto(S.respostas[h.data].txt)), a: 'ir', v: `feito:${h.data}` })), ...(MU.cad?.pendente() || []), ...l];
   }
 
   // ---------- som, vibração, tema e tela acesa
@@ -188,6 +196,7 @@ window.MU = (() => {
   const calmo = matchMedia('(prefers-reduced-motion:reduce)');
   function desenhar({ sentido = 0, foco = false } = {}) {
     const fora = !dentro(); if (S.pilha.some(r => FORA.includes(r) !== fora) || !fora && !abasDe().includes(S.pilha[0])) S.pilha = [casa()];
+    if (!fora && MU.cad?.presa()) S.pilha = ['anamnese']; // o personal pediu para liberar só depois da resposta
     let [nome, arg] = topo().split(':'), p = paginas[nome]?.(arg);
     if (!p) { S.pilha = [casa()]; [nome, arg] = [casa()]; p = paginas[nome](); }
     const chave = topo() + (p.fase || ''), nova = chave !== ultima; ultima = chave;
