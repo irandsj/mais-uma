@@ -1,6 +1,6 @@
 // A aba Treino: um exercício por tela. Um toque na tela passa para o próximo, como nos stories. Séries, descanso, cardio e resumo. No fim do arquivo, a partida do aplicativo.
 {
-const { S, EX, $, app, tela, lim, fmt, relogio, minuscula, maiuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, unDe, contagem, serieTxt, seriesTxt, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
+const { S, EX, $, esc, app, tela, lim, fmt, relogio, minuscula, maiuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, unDe, contagem, serieTxt, seriesTxt, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
 const ANILHAS = [25, 20, 15, 10, 5, 2.5, 1.25], HUMOR = ['Leve', 'Na medida', 'Pesado'];
 
 let vendo = null; // exercício na tela quando não é o atual: antes de começar, ou espiando outro durante o descanso
@@ -60,7 +60,7 @@ function previa() {
   if (h.feito) { // já treinou: os mesmos cartões, agora com o que foi feito em cada um
     const de = x => (h.feito.ex[x.id] || []).filter(Boolean), s = de(e);
     return { fase: 'previa', azul: true, cheio: true, sobre: alto(l, i, e.nome, x => de(x).length ? 1 : 0), palco: { ex: e.id, kg: s[0]?.[0] || 0, pisca: false, como: true }, html: `
-    <section class="painel"><p class="em feito">${s.length ? `${ic('visto')}Feito hoje` : 'Este ficou sem fazer hoje'}</p>${s.length ? `<ol class="marcas">${s.map((x, k) => `<li><small>${k + 1}ª</small><b>${e.tipo === 'corpo' ? e.un ? `${x[1]}${unDe(e).curto}` : quantos(x[1], 'vez', 'vezes') : serieTxt(e, x)}</b></li>`).join('')}</ol>` : ''}${extra}</section>`, rodape: `<button class="contorno" data-a="ir" data-v="${h.bt[1]}">${h.bt[2]}</button>` };
+    <section class="painel"><p class="em feito">${s.length ? h.em : 'Este ficou sem fazer'}</p>${s.length ? `<ol class="marcas">${s.map((x, k) => `<li><small>${k + 1}ª</small><b>${e.tipo === 'corpo' ? e.un ? `${x[1]}${unDe(e).curto}` : quantos(x[1], 'vez', 'vezes') : serieTxt(e, x)}</b></li>`).join('')}</ol>` : ''}${extra}</section>`, rodape: `<button class="contorno" data-a="ir" data-v="${h.bt[1]}">${h.bt[2]}</button>` };
   }
   const ant = anterior(e.id), kg = ant?.[0] ?? e.combinado;
   return { fase: 'previa', azul: true, cheio: true, sobre: alto(l, i, e.nome, () => 0), palco: { ex: e.id, kg, pisca: true, como: true }, html: `
@@ -136,15 +136,16 @@ function fim() {
     <section class="heroi fim"><p>${vazio ? 'Nenhuma série marcada' : faltam || (t.etapas && T.min < t.etapas.reduce((n, x) => n + x[1], 0)) ? 'Treino encerrado' : 'Treino completo'}</p><h1 tabindex="-1">${t.nome}</h1>${window.CORPO.inteiro(MU.musculosDe(t))}</section>
     <section class="bloco">${vazio ? '<p class="fraco">Marque pelo menos uma série para salvar este treino.</p>' : MU.numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, c.reps === 1 ? 'repetição' : 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], [T.min, T.min === 1 ? 'minuto' : 'minutos']])}
       ${faltam && !vazio ? `<p class="frase">Você fez ${feitos} de ${quantos(l.length, 'exercício', 'exercícios')}. ${faltam === 1 ? 'Faltou 1 série' : `Faltaram ${faltam} séries`}.</p>` : ''}
-      ${vazio ? '' : `<div class="humor"><h2>Como foi?</h2><div class="opcoes" role="group" aria-label="Como foi o treino">${HUMOR.map(h => `<button data-a="humor" data-v="${h}" aria-pressed="${T.humor === h}">${h}</button>`).join('')}</div></div>`}
+      ${vazio ? '' : `<div class="humor"><h2>Como foi?</h2><div class="opcoes" role="group" aria-label="Como foi o treino">${HUMOR.map(h => `<button data-a="humor" data-v="${h}" aria-pressed="${T.humor === h}">${h}</button>`).join('')}</div><label class="campo">Quer contar algo ao seu personal?<textarea id="t-obs" rows="2" maxlength="300" placeholder="Ex.: senti o ombro no supino">${esc(T.obs || '')}</textarea></label></div>`}
       ${vazio || faltam || t.etapas ? `<button class="contorno" data-a="retomar">Voltar para o treino</button>` : ''}
       <button class="link perigo so" data-a="descartar">Descartar treino</button></section>`,
-    rodape: vazio ? '' : '<button class="grande" data-a="salvar">Salvar treino</button>' };
+    rodape: vazio ? '' : '<button class="grande" data-a="salvar">Salvar treino</button>',
+    depois() { const c = $('t-obs'); let r; if (c) c.oninput = () => { T.obs = c.value; clearTimeout(r); r = setTimeout(MU.guardar, 400); }; } };
 }
 acoes.resumo = () => { const T = S.treino, t = treinoDe(T.id), ms = t.etapas ? andou() : Date.now() - T.inicio; if (t.etapas) { T.soma = ms; T.parado = true; } T.min = lim(Math.round(ms / 60000), 1, 600); T.fase = 'fim'; if (folha.open) fechar(); desenhar({ sentido: 1, foco: true }); };
 acoes.humor = h => { S.treino.humor = S.treino.humor === h ? '' : h; desenhar(); };
 acoes.retomar = () => { const T = S.treino; if (treinoDe(T.id).etapas) { T.fase = 'cardio'; T.parado = false; T.desde = Date.now(); } else { T.fase = 'serie'; T.i = pendente(itens()) ?? T.i; } desenhar({ sentido: -1, foco: true }); };
-acoes.salvar = () => { const T = S.treino, h = { data: T.inicio, id: T.id, min: T.min, ex: T.feitas }; if (T.humor) h.humor = T.humor; registrar(h); S.treino = null; MU.aba('trilha'); avisar('Treino salvo'); };
+acoes.salvar = () => { const T = S.treino, h = { data: T.inicio, id: T.id, min: T.min, ex: T.feitas }; if (T.humor) h.humor = T.humor; const obs = (T.obs || '').trim().slice(0, 300); if (obs) h.obs = obs; registrar(h); S.treino = null; MU.aba('trilha'); avisar('Treino salvo'); };
 acoes.descartar = () => abrir('Descartar este treino?', '<p>O que você marcou nele não vai para a sua evolução.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Descartar</button></div>', { sim() { S.treino = null; fechar(); MU.aba('inicio'); avisar('Treino descartado'); } });
 
 // ---------- série

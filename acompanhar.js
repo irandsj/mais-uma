@@ -11,7 +11,7 @@ const treinou = id => { const a = alunoDe(id), t = a?.exemplo ? daqui(a).l[0]?.d
 async function olhar() {
   if (!S.nuvem?.chave || Date.now() - olhei < 4000) return; olhei = Date.now();
   const r = await pede('ultimos', { chave: S.nuvem.chave }); if (r.erro) { olhei = 0; return; }
-  ultimo = r.ultimos;
+  ultimo = r.ultimos; MU.feedback.chegou(r.novos);
   for (const a of S.alunos) for (const [rota, txt] of [[`aluno:${a.id}`, MU.situacao(a)], [`feitos:${a.id}`, resumo(a.id)]]) { const s = tela.querySelector(`.linha[data-v="${rota}"] small`); if (s && s.textContent !== txt) s.textContent = txt; }
 }
 const resumo = id => treinou(id) || 'Nenhum treino feito ainda';
@@ -22,7 +22,7 @@ async function buscar(id, antes) {
   const v = zerado(id); if (v.indo) return; v.indo = true; v.quando = Date.now();
   const r = await pede('feitos', { chave: S.nuvem.chave, id, ...(antes ? { antes } : {}) }); v.indo = false; v.quando = Date.now(); v.erro = r.erro || '';
   if (!r.erro) {
-    const novos = r.feitos.map(([d, x]) => lerRegistro('t', d, x)); v.l = antes ? [...v.l, ...novos.filter(h => h.data < antes)] : novos; v.mais = r.mais; v.pronto = true;
+    const novos = r.feitos.map(([d, x, resposta]) => ({ ...lerRegistro('t', d, x), ...(resposta ? { resposta } : {}) })); v.l = antes ? [...v.l, ...novos.filter(h => h.data < antes)] : novos; v.mais = r.mais; v.pronto = true;
     if (!antes) { v.pesos = r.pesos.map(([d, x]) => lerRegistro('p', d, x)); v.medidas = r.medidas.map(([d, x]) => lerRegistro('m', d, x)); if (v.l[0]) ultimo[id] = v.l[0].data; else delete ultimo[id]; }
   } else if (v.pronto && antes) avisar(ERRO[r.erro] || ERRO.outro);
   if (topo() === `feitos:${id}`) desenhar();
@@ -30,7 +30,7 @@ async function buscar(id, antes) {
 const ERRO = { rede: 'Sem internet agora.', outro: 'O servidor não respondeu.' };
 const cardio = h => !Object.keys(h.ex).some(id => EX[id]);
 const musculos = h => cardio(h) ? [] : musculosDe({ itens: Object.keys(h.ex).filter(id => EX[id]).map(id => [id, h.ex[id].length]) });
-const detalhe = h => [maiuscula(quando(h.data)), h.min ? `${h.min} min` : '', h.humor ? `achou ${minuscula(h.humor)}` : ''].filter(Boolean).join(', ');
+const detalhe = h => [maiuscula(quando(h.data)), h.min ? `${h.min} min` : '', h.humor ? `achou ${minuscula(h.humor)}` : '', h.resposta ? 'respondido' : h.obs ? 'comentou' : ''].filter(Boolean).join(', ');
 const ha = (l, dias) => l.filter(h => h.data > Date.now() - dias * 864e5).length;
 paginas.feitos = id => {
   const a = alunoDe(id); if (!a) return null; const server = noServidor(a), v = server ? zerado(id) : daqui(a);
@@ -49,9 +49,10 @@ acoes.verFeitos = id => { zerado(id).erro = ''; buscar(id); desenhar(); };
 acoes.maisFeitos = async (id, b) => { const v = zerado(id); if (v.indo) return; b.disabled = true; b.textContent = 'Buscando'; await buscar(id, v.l[v.l.length - 1].data); };
 
 // ---------- um treino feito: o que levantou em cada série
+const achar = (id, data) => { const a = alunoDe(id); return a && (noServidor(a) ? visto[id]?.l || [] : daqui(a).l).find(x => x.data === data); };
 paginas.registro = arg => {
-  const [id, data] = arg.split('/'), a = alunoDe(id), h = a && (noServidor(a) ? visto[id]?.l || [] : daqui(a).l).find(x => x.data === +data); if (!h) return a ? paginas.feitos(id) : null;
-  return { titulo: 'Treino feito', html: MU.feitoHtml(h, { nome: h.nome, mus: cardio(h) ? null : musculos(h) }, `${esc(a.nome)}, ${minuscula(diaLongo(h.data))}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Achou ${minuscula(h.humor)}` : '') };
+  const [id, data] = arg.split('/'), a = alunoDe(id), h = a && (achar(id, +data) || MU.feedback.achar(arg)?.h); if (!h) return a ? paginas.feitos(id) : null;
+  return { titulo: 'Treino feito', html: MU.feitoHtml(h, { nome: h.nome, mus: cardio(h) ? null : musculos(h) }, `${esc(a.nome)}, ${minuscula(diaLongo(h.data))}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Achou ${minuscula(h.humor)}` : '', '', MU.feedback.conversa(a, h)) };
 };
-MU.acompanhar = { olhar, treinou, entrada, esquece: id => { delete visto[id]; delete ultimo[id]; } };
+MU.acompanhar = { olhar, achar, noServidor, treinou, entrada, esquece: id => { delete visto[id]; delete ultimo[id]; } };
 }

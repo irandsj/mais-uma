@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.13';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.14';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -60,17 +60,18 @@ window.MU = (() => {
       for (const e of itensDe(t)) { const kg = Math.max(0, e.combinado - (e.passo || 0) * Math.min(3, Math.ceil(d / 21))); ex[e.id] = Array.from({ length: e.series }, (_, i) => [kg, e.reps - (i === e.series - 1 ? d % 3 : 0)]); }
       h.push({ data: +data, id: t.id, nome: t.nome, min: minutosDe(t) + (t.itens ? d % 5 * 2 - 3 : 0), ex, exemplo: true });
     }
+    Object.assign(h[0], { humor: 'Pesado', obs: 'Senti o ombro esquerdo na última série.' }); Object.assign(h[1], { humor: 'Na medida' });
     return h;
   }
   // Um aplicativo só para os dois. "papel" diz quem está usando; o personal monta a ficha de cada aluno em "alunos".
   // Os registros da raiz (histórico, pesos, agenda...) são sempre de um aluno só, o de S.aluno; os dos outros ficam em "guardados".
-  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino', 'leva'];
+  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino', 'leva', 'respostas'];
   const fimDoMesQueVem = () => iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0));
   const SEM_DIAS = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
   const novo = () => ({
     v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, leva: null, // sem papel, só as telas de entrada aparecem
     treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem() }], guardados: {},
-    vistos: [], saude: { r: {}, data: 0 },
+    vistos: [], respostas: {}, saude: { r: {}, data: 0 }, // respostas: o que o personal escreveu sobre cada treino, pela data dele
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
     perfil: { nome: '', objetivo: '' }, agenda: { ...BASE.agenda }, ficha: { ate: fimDoMesQueVem() },
     historico: exemplos(), pesos: [82.6, 82.3, 82.4, 81.9, 81.6, 81.7, 81.1, 80.8].map((kg, i) => ({ data: +somaDias(zero(Date.now()), -7 * (7 - i) - 1), kg, exemplo: true })),
@@ -86,7 +87,7 @@ window.MU = (() => {
   const alunoDe = id => S.alunos.find(a => a.id === id);
   // quem entrou com a senha de um personal de outro celular tem a ficha em "recebida"
   const veio = () => S.recebida?.id === S.aluno ? S.recebida : null, meuAluno = () => veio()?.aluno || alunoDe(S.aluno);
-  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null, leva: null });
+  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null, leva: null, respostas: {} });
   // outro aluno entra neste celular: guarda os registros de quem estava e traz os dele
   function trocarAluno(id, a = alunoDe(id)) {
     if (S.aluno === id) return;
@@ -115,6 +116,11 @@ window.MU = (() => {
 
   const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b ? b[1] : 0), 0)), 0) }; };
   const frase = h => { if (treinoFeito(h).etapas) return `${h.min} min`; const c = contasDe(h); return [quantos(c.series, 'série', 'séries'), c.kg ? `${fmt(c.kg, 0)} kg` : c.reps && quantos(c.reps, 'repetição', 'repetições')].filter(Boolean).join(', '); };
+  // a hora em que começou e terminou. No cardio o relógio para nas pausas, então só dá para dizer o começo
+  const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const horas = h => h.depois ? [] : [hora(h.data), ...(h.min && Object.keys(h.ex || {}).length ? [hora(h.data + h.min * 6e4)] : [])];
+  const horario = h => { const [a, b] = horas(h); return !a ? '' : b ? `Das ${a} às ${b}` : `Começou às ${a}`; };
+  const curto = (t, n = 90) => t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}...` : t;
   const vezes = id => S.historico.filter(h => h.id === id);
   const comExercicio = id => S.historico.filter(h => h.ex?.[id]?.some(Boolean));
   const anterior = (id, i = 0) => { const s = comExercicio(id)[0]?.ex[id].filter(Boolean); return s && (s[i] || s[s.length - 1]); };
@@ -137,7 +143,7 @@ window.MU = (() => {
     const fim = S.ficha.ate ? -distancia(`${S.ficha.ate}T12:00`) : 99, peso = Math.max(0, ...S.pesos.map(p => p.data));
     if (fim <= 7) l.unshift({ id: `ficha:${S.ficha.ate}`, icone: 'treinos', nome: fim < 0 ? 'Sua ficha venceu' : fim ? `Sua ficha vence em ${quantos(fim, 'dia', 'dias')}` : 'Sua ficha vence hoje', sub: 'Peça a próxima ao seu personal.', a: 'ir', v: 'personal' });
     if (peso && distancia(peso) >= 14) l.push({ id: `peso:${iso(peso)}`, icone: 'regua', nome: `Faz ${distancia(peso)} dias que você não anota o peso`, sub: 'Toque para anotar.', a: 'ir', v: 'corpo' });
-    return l;
+    return [...S.historico.filter(h => S.respostas[h.data]?.nova).map(h => ({ id: `resposta:${h.data}`, icone: 'conversa', nome: 'Seu personal respondeu', sub: esc(curto(S.respostas[h.data].txt)), a: 'ir', v: `feito:${h.data}` })), ...l];
   }
 
   // ---------- som, vibração, tema e tela acesa
@@ -151,7 +157,12 @@ window.MU = (() => {
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.start(t); o.stop(t + .18);
     });
   }
-  const avisar = (txt, alto = false) => { const a = $('aviso'); a.textContent = txt; a.classList.toggle('alto', alto); a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), 2600); };
+  // botao: [nome, o que faz], para desfazer sem precisar perguntar antes. Com ele o aviso fica mais tempo
+  const avisar = (txt, alto = false, botao = null) => {
+    const a = $('aviso'), some = () => { a.classList.remove('on'); a.inert = true; }; a.textContent = txt; a.inert = false; a.classList.toggle('alto', alto); a.classList.toggle('acao', !!botao); a.classList.add('on');
+    if (botao) { const b = document.createElement('button'); b.textContent = botao[0]; b.onclick = () => { clearTimeout(tAviso); some(); botao[1](); }; a.append(b); }
+    clearTimeout(tAviso); tAviso = setTimeout(some, botao ? 6500 : 2600);
+  };
   const raiz = document.documentElement, escuroDoSistema = matchMedia('(prefers-color-scheme:dark)');
   let temaMeu = false;
   function tema() {
@@ -237,5 +248,5 @@ window.MU = (() => {
   TRACOS.abre = 'M6 9.500l6 6 6-6'; TRACOS.fichas = TRACOS.treinos; TRACOS.pool = TRACOS.halter; TRACOS.eu = TRACOS.perfil;
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[n]}"/></svg>`;
 
-  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { S, EX, TR, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();

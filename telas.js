@@ -1,20 +1,20 @@
 // As telas do aplicativo. São quatro abas: Início (o boneco e o treino de hoje), Treino (em treino.js, um exercício por tela),
 // Trilha (a semana, dia por dia) e Perfil (o resto). As outras telas abrem a partir delas.
 {
-const { S, EX, TR, $, tela, fmt, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, contasDe, frase, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, treinoFeito } = MU;
+const { S, EX, TR, $, tela, fmt, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, contasDe, frase, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, treinoFeito } = MU;
 const seta = ic('seta'), foto = (m, m2) => `<span class="foto">${window.CORPO.recorte(m, m2)}</span>`;
 const linha = (rota, img, nome, sub, fim = seta, classe = '') => `<li><button class="linha ${classe}" data-a="ir" data-v="${rota}">${img}<span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="fim">${fim}</span></button></li>`;
 const temExemplo = () => S.historico.some(h => h.exemplo) || S.pesos.some(p => p.exemplo) || S.medidas.some(m => m.exemplo);
 const avisoExemplo = () => temExemplo() ? `<p class="faixa"><span>Tem registros de exemplo aqui, só para você ver como fica.</span><button class="link" data-a="limparExemplos">Apagar</button></p>` : '';
 const vazio = (icone, nome, txt) => `<section class="vazio"><span class="foto">${ic(icone)}</span><h2>${nome}</h2><p class="fraco">${txt}</p></section>`;
-const linhaFeita = h => linha(`feito:${h.data}`, foto(musculosDe(treinoFeito(h))), treinoFeito(h).nome, `${diaLongo(h.data)}, ${frase(h)}`);
+const linhaFeita = h => linha(`feito:${h.data}`, foto(musculosDe(treinoFeito(h))), treinoFeito(h).nome, `${diaLongo(h.data)}, ${S.respostas[h.data]?.nova ? 'seu personal respondeu' : frase(h)}`);
 
 // ---------- Início: o boneco com os músculos de hoje, e um botão só
 // o dia de hoje em uma frase. Serve o Início e a aba Treino
 function hoje() {
   const dias = semana(), d = dias.find(x => x.hoje), nomeDia = minuscula(DIAS[d.data.getDay()]);
   if (S.treino) { const t = treinoDe(S.treino.id); return { estado: 'andando', t, em: 'Treino em andamento', nome: t.nome, sub: resumoDe(t), bt: ['aba', 'hoje', 'Continuar treino'], mus: musculosDe(t), pisca: true }; }
-  if (d.feito) { const t = treinoFeito(d.feito); return { estado: 'feito', t, feito: d.feito, em: `${ic('visto')}Feito hoje`, nome: t.nome, sub: frase(d.feito), bt: ['ir', `feito:${d.feito.data}`, 'Ver o que você fez'], mus: musculosDe(t) }; }
+  if (d.feito) { const t = treinoFeito(d.feito); return { estado: 'feito', t, feito: d.feito, em: `${ic('visto')}Feito ${minuscula(diaLongo(d.feito.data))}`, nome: t.nome, sub: frase(d.feito), bt: ['ir', `feito:${d.feito.data}`, 'Ver o que você fez'], mus: musculosDe(t) }; }
   if (d.treino) { const t = d.treino; return { estado: 'fazer', t, em: `Treino de hoje, ${nomeDia}`, nome: t.nome, sub: resumoDe(t), bt: ['comecar', t.id, 'Começar treino'], mus: musculosDe(t), pisca: true }; }
   for (let i = 1; i < 8; i++) { const q = somaDias(Date.now(), i), t = treinoDe(S.agenda[q.getDay()]); if (t) return { estado: 'descanso', t, em: `Hoje, ${nomeDia}`, nome: 'Dia de descanso', sub: `${i === 1 ? 'Amanhã' : maiuscula(minuscula(DIAS[q.getDay()]))}: ${minuscula(t.nome)}`, bt: ['ir', `treino:${t.id}`, 'Ver o próximo treino'], mus: [] }; }
   if (!TR.length) return { estado: 'livre', em: 'Ficha em preparo', nome: 'Seu treino está a caminho', sub: 'Assim que seu personal marcar os exercícios, eles aparecem aqui.', bt: ['ir', 'personal', 'Ver meu personal'], mus: [] };
@@ -59,7 +59,7 @@ function parada(d, i) {
 paginas.avisos = () => {
   const l = avisos();
   return { titulo: 'Avisos', html: l.length ? `<section class="bloco"><ul class="lista">${l.map(a => `<li><button class="linha" data-a="${a.a}" data-v="${a.v}"><span class="foto">${ic(a.icone)}</span><span class="txt"><b>${a.nome}</b><small>${a.sub}</small></span><span class="fim">${seta}</span></button></li>`).join('')}</ul></section>`
-    : vazio('sino', 'Nenhum aviso', 'Aqui aparece quando um treino fica sem registro, quando a ficha está para vencer e quando faz tempo que você não anota o peso.'), depois() { S.vistos = l.map(a => a.id); } };
+    : vazio('sino', 'Nenhum aviso', 'Aqui aparece quando seu personal responde, quando um treino fica sem registro, quando a ficha está para vencer e quando faz tempo que você não anota o peso.'), depois() { S.vistos = l.map(a => a.id); } };
 };
 
 // ---------- Ficha: qual é o meu plano completo?
@@ -110,18 +110,18 @@ MU.musculos = musculos;
 paginas.feito = data => {
   const h = S.historico.find(x => x.data === +data); if (!h) return null;
   const t = treinoFeito(h);
-  return { titulo: 'Treino feito', html: feitoHtml(h, { nome: t.nome, mus: t.etapas ? null : musculosDe(t) }, `${diaLongo(h.data)}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Você achou ${minuscula(h.humor)}` : '', `<button class="link perigo so" data-a="apagarFeito" data-v="${h.data}">Apagar este registro</button>`) };
+  return { titulo: 'Treino feito', html: feitoHtml(h, { nome: t.nome, mus: t.etapas ? null : musculosDe(t) }, `${diaLongo(h.data)}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Você achou ${minuscula(h.humor)}` : '', `<button class="link perigo so" data-a="apagarFeito" data-v="${h.data}">Apagar este registro</button>`, MU.feedback.dele(h)), depois() { delete S.respostas[h.data]?.nova; } };
 };
 // o mesmo resumo para o aluno e para o personal. mus vazio: treino de cardio, sem séries
-const feitoHtml = (h, t, dia, humor, fim = '') => { const c = contasDe(h); return `
-    <section class="bloco capa"><div><h2 class="nome">${t.nome}</h2><p class="fraco">${dia}</p>${humor ? `<p class="fraco">${humor}</p>` : ''}</div>${window.CORPO.inteiro(t.mus || musculosDe({}))}</section>
+const feitoHtml = (h, t, dia, humor, fim = '', falas = '') => { const c = contasDe(h); return `
+    <section class="bloco capa"><div><h2 class="nome">${t.nome}</h2><p class="fraco">${dia}</p>${horario(h) ? `<p class="fraco">${horario(h)}</p>` : ''}${humor ? `<p class="fraco">${humor}</p>` : ''}</div>${window.CORPO.inteiro(t.mus || musculosDe({}))}</section>${falas}
     <section class="bloco">${numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, c.reps === 1 ? 'repetição' : 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], h.min && [h.min, h.min === 1 ? 'minuto' : 'minutos']])}
     ${!t.mus ? '' : `<ul class="lista">${Object.entries(h.ex || {}).filter(([id, s]) => EX[id] && s.some(Boolean)).map(([id, s]) => linha(`exercicio:${id}`, foto(EX[id].mus, EX[id].mus2), EX[id].nome, s.filter(Boolean).map(x => EX[id].tipo === 'corpo' ? `${x[1]}${unDe(EX[id]).curto}` : serieTxt(EX[id], x)).join(', '))).join('')}</ul>`}
     ${fim}</section>`; };
 MU.feitoHtml = feitoHtml;
 const numeros = l => `<div class="numeros">${l.filter(Boolean).map(([n, t]) => `<p><b>${n}</b>${t}</p>`).join('')}</div>`;
 MU.numeros = numeros;
-acoes.apagarFeito = data => abrir('Apagar este registro?', '<p>Ele sai do calendário e da sua evolução. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>', { sim() { S.historico = S.historico.filter(h => h.data !== +data); fechar(); MU.voltar(); avisar('Registro apagado'); } });
+acoes.apagarFeito = data => abrir('Apagar este registro?', '<p>Ele sai do calendário e da sua evolução. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>', { sim() { S.historico = S.historico.filter(h => h.data !== +data); delete S.respostas[data]; fechar(); MU.voltar(); avisar('Registro apagado'); } });
 
 // ---------- Evolução: estou melhorando? Primeiro a resposta, depois os detalhes
 paginas.evolucao = () => {
@@ -197,7 +197,7 @@ acoes.medir = () => {
 acoes.apagarMedida = () => { const u = [...S.medidas].sort((a, b) => b.data - a.data)[0]; abrir('Apagar as últimas medidas?', `<p>${diaLongo(u.data)}: ${Object.entries(MEDIDAS).filter(([k]) => u[k]).map(([k, n]) => `${minuscula(n)} ${fmt(u[k], 1)} cm`).join(', ')}. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() { S.medidas = S.medidas.filter(x => x !== u); fechar(); desenhar(); avisar('Medidas apagadas'); } }); };
 acoes.peso = () => { const u = [...S.pesos].sort((a, b) => b.data - a.data)[0]; abrir('Anotar peso', `<label class="campo">Peso de hoje, em kg<input id="peso-kg" inputmode="decimal" autocomplete="off" value="${u ? fmt(u.kg, 1) : ''}"></label><p id="peso-erro" class="erro" role="alert" hidden>Escreva um peso entre 20 e 400 kg.</p><button class="grande" data-f="salvar">Salvar</button>`, { salvar() { const v = numero('peso-kg', 0, 999, .1); if (v === null || v < 20 || v > 400) { $('peso-erro').hidden = false; return; } S.pesos = [...S.pesos.filter(p => iso(p.data) !== iso(Date.now())), { data: Date.now(), kg: Math.round(v * 10) / 10 }]; fechar(); desenhar(); avisar('Peso anotado'); } }); $('peso-kg').select(); };
 acoes.apagarPeso = d => { const antes = S.pesos; S.pesos = S.pesos.filter(p => p.data !== +d); desenhar(); avisar(antes.length === S.pesos.length ? '' : 'Peso apagado'); };
-acoes.limparExemplos = () => { S.historico = S.historico.filter(h => !h.exemplo); S.pesos = S.pesos.filter(p => !p.exemplo); S.medidas = S.medidas.filter(m => !m.exemplo); desenhar(); avisar('Exemplos apagados'); };
+acoes.limparExemplos = () => { for (const h of S.historico) if (h.exemplo) delete S.respostas[h.data]; S.historico = S.historico.filter(h => !h.exemplo); S.pesos = S.pesos.filter(p => !p.exemplo); S.medidas = S.medidas.filter(m => !m.exemplo); desenhar(); avisar('Exemplos apagados'); };
 
 // gráfico de linha: uma série só, um eixo só. Tocar mostra o valor do dia
 let pontosNaTela = [];

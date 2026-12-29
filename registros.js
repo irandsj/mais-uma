@@ -5,7 +5,7 @@
 const { S, EX, esc, quantos, alunoDe, guardar, avisar, desenhar, abrir } = MU, { pede, marca } = MU.nuvem;
 const LISTA = { t: 'historico', p: 'pesos', m: 'medidas' }, CM = ['cintura', 'quadril', 'braco', 'coxa'];
 const ordem = { t: (a, b) => b.data - a.data, p: (a, b) => a.data - b.data, m: (a, b) => a.data - b.data };
-const nova = chave => ({ n: 0, tem: {}, ...(chave ? { chave } : {}) }); // n: até onde já recebi; tem: a marca de cada registro que o servidor já tem
+const nova = chave => ({ n: 0, v: 1, tem: {}, ...(chave ? { chave } : {}) }); // n: até onde já recebi; tem: a marca de cada registro que o servidor já tem
 const de = id => id === S.aluno ? S : S.guardados[id];
 const vivos = d => Object.values(LISTA).flatMap(l => (d?.[l] || []).filter(x => !x.exemplo));
 
@@ -19,11 +19,11 @@ function acesso(id) {
 // neste celular o nome do treino já está escapado para o HTML; no servidor vai o texto puro
 const solto = t => String(t || '').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
 const PARA_FORA = {
-  t: h => ({ id: h.id, nome: solto(h.nome), min: h.min || 0, ex: h.ex || {}, ...(h.humor ? { humor: h.humor } : {}), ...(h.depois ? { depois: true } : {}) }),
+  t: h => ({ id: h.id, nome: solto(h.nome), min: h.min || 0, ex: h.ex || {}, ...(h.humor ? { humor: h.humor } : {}), ...(h.obs ? { obs: h.obs } : {}), ...(h.depois ? { depois: true } : {}) }),
   p: x => ({ kg: x.kg }), m: x => Object.fromEntries(CM.filter(k => x[k]).map(k => [k, x[k]]))
 };
 const PARA_DENTRO = {
-  t: v => ({ id: v.id, nome: esc(v.nome) || 'Treino', min: v.min, ex: Object.fromEntries(Object.entries(v.ex).filter(([e]) => Object.hasOwn(EX, e)).map(([e, s]) => [e, s.map(x => x && [+x[0], +x[1]])])), ...(/^[\p{L} ]{1,30}$/u.test(v.humor) ? { humor: v.humor } : {}), ...(v.depois ? { depois: true } : {}) }),
+  t: v => ({ id: v.id, nome: esc(v.nome) || 'Treino', min: v.min, ex: Object.fromEntries(Object.entries(v.ex).filter(([e]) => Object.hasOwn(EX, e)).map(([e, s]) => [e, s.map(x => x && [+x[0], +x[1]])])), ...(/^[\p{L} ]{1,30}$/u.test(v.humor) ? { humor: v.humor } : {}), ...(typeof v.obs === 'string' && v.obs ? { obs: v.obs.slice(0, 300) } : {}), ...(v.depois ? { depois: true } : {}) }),
   p: v => ({ kg: +v.kg }), m: v => Object.fromEntries(CM.filter(k => v[k]).map(k => [k, +v[k]]))
 };
 const lerRegistro = (tipo, data, v) => ({ data, ...PARA_DENTRO[tipo](v) });
@@ -42,7 +42,8 @@ const lote = d => { let soma = 0; return falta(d).slice(0, 150).filter(x => (som
 
 // a conversa com o servidor sobre um aluno. Devolve o erro, se houver
 async function conversa(id) {
-  let d = de(id), veio = 0; const L = d.leva ??= nova(), vazio = !L.n && !vivos(d).length;
+  let d = de(id), veio = 0; const L = d.leva ??= nova(), vazio = !L.n && !vivos(d).length; let chegou = 0;
+  if (!L.v) { L.n = 0; L.v = 1; } // até a versão 0.13 as respostas do personal passavam sem ser guardadas: recebe tudo mais uma vez
   while (L.de?.length) { const r = await pede('levar', { chave: L.chave, de: L.de[0] }, 20000); if (r.erro) return r.erro; L.de.shift(); if (!L.de.length) delete L.de; }
   for (;;) {
     const a = acesso(id); d = de(id); if (!a || d.leva !== L) return;
@@ -52,7 +53,11 @@ async function conversa(id) {
     for (const [k, m] of mando) if (m) L.tem[k] = m; else delete L.tem[k];
     const meus = new Set([...mando, ...falta(d)].map(x => x[0])); let mudou = 0; // o que acabou de mudar aqui vale mais do que o que estava lá
     for (const [tipo, data, v] of r.registros) {
-      const k = tipo + data, l = LISTA[tipo]; if (!l || v && meus.has(k)) continue;
+      if (tipo === 'r') { // a resposta do personal a um treino: só chega, nunca sai daqui
+        const r = d.respostas ??= {}, txt = typeof v?.txt === 'string' ? v.txt.slice(0, 500) : ''; if ((r[data]?.txt || '') === txt) continue;
+        if (txt) { r[data] = { txt, ...(vazio ? {} : { nova: true }) }; if (!vazio) chegou++; d.vistos = (d.vistos || []).filter(x => x !== `resposta:${data}`); } else delete r[data]; mudou++; continue;
+      }
+      const k = tipo + data, l = LISTA[tipo]; if (!l || v && meus.has(k)) continue; if (tipo === 't' && !v) delete d.respostas?.[data];
       const antes = d[l].find(x => x.data === data && !x.exemplo), novo = v && lerRegistro(tipo, data, v), m = novo && marca(PARA_FORA[tipo](novo));
       if (m) L.tem[k] = m; else delete L.tem[k];
       if (!antes && !novo || antes && novo && marca(PARA_FORA[tipo](antes)) === m) continue;
@@ -62,6 +67,7 @@ async function conversa(id) {
     if (!r.mais && !lote(d).length) break;
   }
   if (vazio && veio && id === S.aluno && S.papel === 'aluno') avisar(S.historico.length ? 'Seus treinos voltaram' : 'Seus registros voltaram', true);
+  else if (chegou && id === S.aluno && S.papel === 'aluno' && !MU.nuvem.treinando() && !/^(avisos|feito)/.test(MU.topo())) avisar('Seu personal respondeu', true);
 }
 // atualiza a tela sem atrapalhar quem está treinando, escrevendo ou lendo uma folha
 function mostra(id) {
