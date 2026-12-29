@@ -12,12 +12,13 @@ const dia = a => new Date(`${a}T12:00`).toLocaleDateString('pt-BR', { day: 'nume
 const temExercicio = a => a.treinos.some(t => (t.itens || t.etapas).length);
 const situacao = a => {
   if (!temExercicio(a)) return 'Sem ficha ainda';
-  const n = quantos(a.treinos.length, 'treino', 'treinos');
+  const n = MU.acompanhar.treinou(a.id) || quantos(a.treinos.length, 'treino', 'treinos');
   return !a.ate ? n : `${n}, ${a.ate < iso(Date.now()) ? 'ficha venceu em' : 'ficha até'} ${dia(a.ate)}`;
 };
 // o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
 const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b><small>Com ele, tudo volta se você trocar de celular</small></span>${ic('seta')}</button>` : '';
-paginas.alunos = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}
+MU.situacao = situacao;
+paginas.alunos = () => ({ depois: MU.acompanhar.olhar, html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}
   ${S.alunos.length ? `<ul class="lista">${S.alunos.map(a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situacao(a))).join('')}</ul>` : ''}</section>
   ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda', 'Cadastre o primeiro. O aplicativo cria a senha e você monta a ficha.')}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
@@ -45,9 +46,9 @@ const listaTreinos = (a, vazia) => {
 };
 paginas.aluno = id => {
   const a = alunoDe(id); if (!a) return null;
-  return { titulo: esc(a.nome), html: `
+  return { titulo: esc(a.nome), depois: MU.acompanhar.olhar, html: `
     <section class="bloco"><div class="senha"><span class="txt"><small>Senha do aluno</small><b class="num${MU.nuvem.tem(a) ? '' : ' falta'}" id="a-senha" data-id="${a.id}">${MU.nuvem.senhaTxt(a)}</b></span><button class="contorno" id="a-copiar"${MU.nuvem.tem(a) ? '' : ' disabled'} data-a="copiarSenha" data-v="${a.id}">${ic('copiar')}Copiar</button></div>
-      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p></section>
+      <p class="nota" id="a-estado" role="status">${MU.nuvem.estadoTxt(a)}</p>${temExercicio(a) ? MU.acompanhar.entrada(a) : ''}</section>
     <section class="bloco"><h2>Ficha de treino</h2>${listaTreinos(a, 'Ainda não tem treino. Crie o primeiro e marque os exercícios que o aluno vai fazer.')}
       ${S.fichas.some(temExercicio) ? `<button class="contorno" data-a="usarPronta" data-v="${a.id}">Usar uma ficha pronta</button>` : ''}${temExercicio(a) ? `<button class="link so" data-a="salvarPronta" data-v="${a.id}">Salvar como ficha pronta</button>` : ''}</section>
     <section class="bloco"><label class="campo">A ficha vale até<input type="date" data-c="validade" name="${a.id}" value="${a.ate}"></label>
@@ -65,8 +66,8 @@ mudou.nomeAluno = c => {
   const a = alunoDe(c.name), v = c.value.trim(); if (!v) { c.value = a.nome; return avisar('O aluno precisa de um nome'); }
   a.nome = v; const h = tela.querySelector('.barra h1'); if (h) h.textContent = v; avisar('Nome atualizado');
 };
-acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
-  if (!alunoDe(id).exemplo) MU.nuvem.tirou(id);
+acoes.excluirAluno = id => abrir('Excluir este aluno?', `<p>A ficha e os registros de <b>${esc(alunoDe(id).nome)}</b> (treinos feitos, peso e medidas) somem e a senha para de funcionar. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Excluir</button></div>`, { sim() {
+  if (!alunoDe(id).exemplo) MU.nuvem.tirou(id); MU.acompanhar.esquece(id);
   S.alunos = S.alunos.filter(a => a.id !== id); delete S.guardados[id]; if (S.aluno === id) { S.aluno = null; Object.assign(S, MU.branco()); }
   fechar(); MU.aba('alunos'); avisar('Aluno excluído');
 } });

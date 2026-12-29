@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.12';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.13';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -64,11 +64,11 @@ window.MU = (() => {
   }
   // Um aplicativo só para os dois. "papel" diz quem está usando; o personal monta a ficha de cada aluno em "alunos".
   // Os registros da raiz (histórico, pesos, agenda...) são sempre de um aluno só, o de S.aluno; os dos outros ficam em "guardados".
-  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino'];
+  const DELE = ['historico', 'pesos', 'medidas', 'saude', 'vistos', 'perfil', 'agenda', 'ficha', 'treino', 'leva'];
   const fimDoMesQueVem = () => iso(new Date(new Date().getFullYear(), new Date().getMonth() + 2, 0));
   const SEM_DIAS = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' };
   const novo = () => ({
-    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, // sem papel, só as telas de entrada aparecem
+    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, leva: null, // sem papel, só as telas de entrada aparecem
     treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem() }], guardados: {},
     vistos: [], saude: { r: {}, data: 0 },
     config: { tema: 'auto', som: true, vibrar: true, tela: true, boneco: true },
@@ -86,7 +86,7 @@ window.MU = (() => {
   const alunoDe = id => S.alunos.find(a => a.id === id);
   // quem entrou com a senha de um personal de outro celular tem a ficha em "recebida"
   const veio = () => S.recebida?.id === S.aluno ? S.recebida : null, meuAluno = () => veio()?.aluno || alunoDe(S.aluno);
-  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null });
+  const branco = a => ({ historico: [], pesos: [], medidas: [], saude: { r: {}, data: 0 }, vistos: [], perfil: { nome: a?.nome || '', objetivo: '' }, agenda: { ...SEM_DIAS, ...a?.agenda }, ficha: { ate: a?.ate || '' }, treino: null, leva: null });
   // outro aluno entra neste celular: guarda os registros de quem estava e traz os dele
   function trocarAluno(id, a = alunoDe(id)) {
     if (S.aluno === id) return;
@@ -110,7 +110,7 @@ window.MU = (() => {
     for (const h of S.historico) h.nome ??= BASE.treinos.find(t => t.id === h.id)?.nome || 'Treino antigo';
     sincronizar(); };
   const valido = d => d && Array.isArray(d.historico) && Array.isArray(d.pesos) && d.config;
-  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); };
+  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); MU.registros?.logo(); };
   const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
 
   const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b ? b[1] : 0), 0)), 0) }; };
@@ -118,7 +118,7 @@ window.MU = (() => {
   const vezes = id => S.historico.filter(h => h.id === id);
   const comExercicio = id => S.historico.filter(h => h.ex?.[id]?.some(Boolean));
   const anterior = (id, i = 0) => { const s = comExercicio(id)[0]?.ex[id].filter(Boolean); return s && (s[i] || s[s.length - 1]); };
-  const registrar = h => { h.nome ??= treinoDe(h.id)?.nome; S.historico = [h, ...S.historico].sort((a, b) => b.data - a.data); };
+  const registrar = h => { h.nome ??= treinoDe(h.id)?.nome; while (S.historico.some(x => x.data === h.data)) h.data++; S.historico = [h, ...S.historico].sort((a, b) => b.data - a.data); };
   const cargaTxt = (e, kg) => e.tipo === 'corpo' || !kg ? '' : `${fmt(kg)} kg`; // 0 é carga livre: o personal não marcou peso
 
   // ---------- semana, de segunda a domingo

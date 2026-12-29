@@ -109,13 +109,16 @@ MU.musculos = musculos;
 // ---------- um treino que já foi feito
 paginas.feito = data => {
   const h = S.historico.find(x => x.data === +data); if (!h) return null;
-  const t = treinoFeito(h), c = contasDe(h);
-  return { titulo: 'Treino feito', html: `
-    <section class="bloco capa"><div><h2 class="nome">${t.nome}</h2><p class="fraco">${diaLongo(h.data)}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}</p>${h.humor ? `<p class="fraco">Você achou ${minuscula(h.humor)}</p>` : ''}</div>${window.CORPO.inteiro(musculosDe(t))}</section>
-    <section class="bloco">${numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, c.reps === 1 ? 'repetição' : 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], h.min && [h.min, h.min === 1 ? 'minuto' : 'minutos']])}
-    ${t.etapas ? '' : `<ul class="lista">${Object.entries(h.ex || {}).filter(([id, s]) => EX[id] && s.some(Boolean)).map(([id, s]) => linha(`exercicio:${id}`, foto(EX[id].mus, EX[id].mus2), EX[id].nome, s.filter(Boolean).map(x => EX[id].tipo === 'corpo' ? `${x[1]}${unDe(EX[id]).curto}` : serieTxt(EX[id], x)).join(', '))).join('')}</ul>`}
-    <button class="link perigo so" data-a="apagarFeito" data-v="${h.data}">Apagar este registro</button></section>` };
+  const t = treinoFeito(h);
+  return { titulo: 'Treino feito', html: feitoHtml(h, { nome: t.nome, mus: t.etapas ? null : musculosDe(t) }, `${diaLongo(h.data)}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Você achou ${minuscula(h.humor)}` : '', `<button class="link perigo so" data-a="apagarFeito" data-v="${h.data}">Apagar este registro</button>`) };
 };
+// o mesmo resumo para o aluno e para o personal. mus vazio: treino de cardio, sem séries
+const feitoHtml = (h, t, dia, humor, fim = '') => { const c = contasDe(h); return `
+    <section class="bloco capa"><div><h2 class="nome">${t.nome}</h2><p class="fraco">${dia}</p>${humor ? `<p class="fraco">${humor}</p>` : ''}</div>${window.CORPO.inteiro(t.mus || musculosDe({}))}</section>
+    <section class="bloco">${numeros([c.kg && [fmt(c.kg, 0), 'kg no total'], !c.kg && c.reps && [c.reps, c.reps === 1 ? 'repetição' : 'repetições'], c.series && [c.series, c.series === 1 ? 'série' : 'séries'], h.min && [h.min, h.min === 1 ? 'minuto' : 'minutos']])}
+    ${!t.mus ? '' : `<ul class="lista">${Object.entries(h.ex || {}).filter(([id, s]) => EX[id] && s.some(Boolean)).map(([id, s]) => linha(`exercicio:${id}`, foto(EX[id].mus, EX[id].mus2), EX[id].nome, s.filter(Boolean).map(x => EX[id].tipo === 'corpo' ? `${x[1]}${unDe(EX[id]).curto}` : serieTxt(EX[id], x)).join(', '))).join('')}</ul>`}
+    ${fim}</section>`; };
+MU.feitoHtml = feitoHtml;
 const numeros = l => `<div class="numeros">${l.filter(Boolean).map(([n, t]) => `<p><b>${n}</b>${t}</p>`).join('')}</div>`;
 MU.numeros = numeros;
 acoes.apagarFeito = data => abrir('Apagar este registro?', '<p>Ele sai do calendário e da sua evolução. Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>', { sim() { S.historico = S.historico.filter(h => h.data !== +data); fechar(); MU.voltar(); avisar('Registro apagado'); } });
@@ -168,11 +171,21 @@ const pesosEmOrdem = () => [...S.pesos].sort((a, b) => a.data - b.data), MEDIDAS
 const mudanca = (dif, un, t) => dif ? `${dif > 0 ? 'Subiu' : 'Baixou'} ${fmt(Math.abs(dif), 1)} ${un} desde ${diaMes(t)}` : `Igual a ${diaMes(t)}`;
 paginas.corpo = () => {
   const l = pesosEmOrdem(), u = l[l.length - 1], m = [...S.medidas].sort((a, b) => a.data - b.data);
-  return { titulo: 'Peso e medidas', html: `${avisoExemplo()}<section class="bloco"><h2>Peso</h2>${u ? `<div class="destaque"><p class="valor">${fmt(u.kg, 1)}<small> kg</small></p><p class="fraco">${maiuscula(quando(u.data))}${l.length > 1 ? `. ${mudanca(u.kg - l[0].kg, 'kg', l[0].data)}` : ''}</p></div>
-    ${grafico(l.slice(-12).map(p => ({ t: p.data, v: p.kg, txt: `${fmt(p.kg, 1)} kg` })), ' kg', 'Toque na linha para ver cada dia.')}` : '<p class="fraco">Anote de vez em quando para ver a linha aqui.</p>'}<button class="contorno" data-a="peso">Anotar peso</button></section>
-    <section class="bloco"><h2>Medidas</h2>${m.length ? `<ul class="lista">${Object.entries(MEDIDAS).map(([k, n]) => { const v = m.filter(x => x[k]); if (!v.length) return ''; const f = v[v.length - 1]; return `<li><div class="linha"><span class="txt"><b>${n}</b><small>${v.length > 1 ? mudanca(f[k] - v[0][k], 'cm', v[0].data) : maiuscula(quando(f.data))}</small></span><span class="fim num largo">${fmt(f[k], 1)} cm</span></div></li>`; }).join('')}</ul>` : '<p class="fraco">Com uma fita métrica dá para ver mudanças que a balança não mostra.</p>'}<button class="contorno" data-a="medir">Anotar medidas</button>${m.length ? `<button class="link so" data-a="apagarMedida">Apagar a última anotação</button>` : ''}</section>
+  return { titulo: 'Peso e medidas', html: `${avisoExemplo()}<section class="bloco"><h2>Peso</h2>${u ? pesoHtml(l) : '<p class="fraco">Anote de vez em quando para ver a linha aqui.</p>'}<button class="contorno" data-a="peso">Anotar peso</button></section>
+    <section class="bloco"><h2>Medidas</h2>${m.length ? medidasHtml(m) : '<p class="fraco">Com uma fita métrica dá para ver mudanças que a balança não mostra.</p>'}<button class="contorno" data-a="medir">Anotar medidas</button>${m.length ? `<button class="link so" data-a="apagarMedida">Apagar a última anotação</button>` : ''}</section>
     ${u ? `<section class="bloco"><h2>Pesos anotados</h2><ul class="lista">${[...l].reverse().slice(0, 12).map(p => `<li><div class="linha"><span class="txt">${diaLongo(p.data)}</span><span class="fim num">${fmt(p.kg, 1)} kg</span><button class="icone" data-a="apagarPeso" data-v="${p.data}" aria-label="Apagar ${fmt(p.kg, 1)} kg de ${diaMes(p.data)}">${ic('x')}</button></div></li>`).join('')}</ul></section>` : ''}`, depois: ligarGrafico };
 };
+// servem também para o personal, que vê os do aluno (acompanhar.js)
+function pesoHtml(l) {
+  l = [...l].sort((a, b) => a.data - b.data); const u = l[l.length - 1];
+  return `<div class="destaque"><p class="valor">${fmt(u.kg, 1)}<small> kg</small></p><p class="fraco">${maiuscula(quando(u.data))}${l.length > 1 ? `. ${mudanca(u.kg - l[0].kg, 'kg', l[0].data)}` : ''}</p></div>
+    ${grafico(l.slice(-12).map(p => ({ t: p.data, v: p.kg, txt: `${fmt(p.kg, 1)} kg` })), ' kg', 'Toque na linha para ver cada dia.')}`;
+}
+function medidasHtml(m) {
+  m = [...m].sort((a, b) => a.data - b.data);
+  return `<ul class="lista">${Object.entries(MEDIDAS).map(([k, n]) => { const v = m.filter(x => x[k]); if (!v.length) return ''; const f = v[v.length - 1]; return `<li><div class="linha"><span class="txt"><b>${n}</b><small>${v.length > 1 ? mudanca(f[k] - v[0][k], 'cm', v[0].data) : maiuscula(quando(f.data))}</small></span><span class="fim num largo">${fmt(f[k], 1)} cm</span></div></li>`; }).join('')}</ul>`;
+}
+Object.assign(MU, { pesoHtml, medidasHtml, ligarGrafico });
 acoes.medir = () => {
   const m = [...S.medidas].sort((a, b) => b.data - a.data), ult = k => m.find(x => x[k])?.[k];
   abrir('Anotar medidas', `<p class="fraco">Em centímetros. Deixe em branco o que não mediu.</p><div class="dois">${Object.entries(MEDIDAS).map(([k, n]) => `<label class="campo">${n}<input id="m-${k}" inputmode="decimal" autocomplete="off" placeholder="${ult(k) ? `Antes: ${fmt(ult(k), 1)}` : ''}"></label>`).join('')}</div><p id="m-erro" class="erro" role="alert" hidden>Escreva pelo menos uma medida, entre 10 e 250 cm.</p><button class="grande" data-f="salvar">Salvar</button>`, { salvar() {
@@ -262,11 +275,13 @@ paginas.config = () => S.papel === 'personal' ? { titulo: 'Configurações', htm
   <section class="bloco"><h2>Durante o treino</h2><ul class="lista">
     ${chave('som', 'Som', 'Toca quando o descanso acaba')}${MU.vibra ? chave('vibrar', 'Vibração', 'Vibra quando o descanso acaba') : ''}${chave('tela', 'Tela sempre acesa', 'O celular não apaga no meio do treino')}${chave('boneco', 'Boneco 3D', 'Desligado, mostra o desenho dos músculos')}</ul>
     <button class="contorno" data-a="testarSom">Testar som${MU.vibra ? ' e vibração' : ''}</button>${MU.vibra ? '' : '<p class="nota">No iPhone, tire do modo silencioso para ouvir. Ele não deixa este tipo de aplicativo vibrar.</p>'}</section>
-  <section class="bloco"><h2>Seus dados</h2>${temExemplo() ? '<button class="contorno" data-a="limparExemplos">Apagar só os exemplos</button>' : ''}<button class="contorno perigo" data-a="zerar">Apagar meus registros</button><p class="nota">Seus treinos, pesos e medidas ficam guardados só neste aparelho.</p></section>` });
+  <section class="bloco"><h2>Seus dados</h2>${temExemplo() ? '<button class="contorno" data-a="limparExemplos">Apagar só os exemplos</button>' : ''}<button class="contorno perigo" data-a="zerar">Apagar meus registros</button>${MU.registros.tem() ? `${S.leva?.chave && MU.registros.outras().length ? '<button class="contorno" data-a="deOutraFicha">Trazer registros de outra ficha</button>' : ''}<p class="nota">${MU.registros.estadoTxt()} Treinos feitos, peso e medidas ficam ligados à sua senha, e o seu personal acompanha. Se trocar de celular, entre com ela e tudo volta.</p>` : '<p class="nota">Seus treinos, pesos e medidas ficam guardados só neste aparelho.</p>'}</section>` });
+acoes.deOutraFicha = () => MU.registros.perguntar();
 const apagar = (titulo, txt, sim) => abrir(titulo, `<p>${txt} Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() { sim(); fechar(); MU.aba(MU.casa()); } });
 acoes.zerar = () => S.papel === 'personal'
   ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro somem deste celular e do servidor. As senhas dos alunos e o seu código param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
-  : apagar('Apagar meus registros?', 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { Object.assign(S, MU.branco(MU.meuAluno())); MU.sincronizar(); avisar('Registros apagados'); });
+  : apagar('Apagar meus registros?', MU.registros.tem() ? 'Treinos feitos, pesos, medidas e seus dados saem deste celular e do servidor, e o seu personal deixa de ver. A ficha continua.' : 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { const { leva } = S; Object.assign(S, MU.branco(MU.meuAluno()), { leva }); MU.sincronizar(); // com a lista do que o servidor tem, tudo some de lá também
+ avisar('Registros apagados'); });
 
 // ---------- anotar um treino que já foi feito
 acoes.esquecido = v => { // "treino" ou "treino|dia"

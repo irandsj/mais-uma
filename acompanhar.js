@@ -1,0 +1,57 @@
+// O personal acompanha cada aluno: treinos feitos, peso e medidas, direto do servidor. Nada disso fica gravado no celular do personal.
+{
+const { S, EX, esc, tela, quando, diaLongo, minuscula, maiuscula, quantos, musculosDe, alunoDe, paginas, acoes, desenhar, avisar, topo, ic, linha, foto, vazio, numeros } = MU, { pede } = MU.nuvem, { lerRegistro } = MU.registros;
+const visto = {}; let ultimo = {}, olhei = 0; // só na memória
+const zerado = id => Object.assign(visto[id] ??= { l: [], pesos: [], medidas: [], mais: false, quando: 0 });
+const daqui = a => { const d = a.id === S.aluno ? S : S.guardados[a.id]; return { l: d?.historico || [], pesos: d?.pesos || [], medidas: d?.medidas || [], mais: false, quando: Date.now(), pronto: true }; };
+const noServidor = a => !a.exemplo && S.nuvem?.chave && S.nuvem.alunos?.[a.id];
+
+// ---------- quando cada um treinou pela última vez: entra na linha do aluno sem mexer no resto da tela
+const treinou = id => { const a = alunoDe(id), t = a?.exemplo ? daqui(a).l[0]?.data : ultimo[id]; return t ? `Treinou ${quando(t)}` : ''; };
+async function olhar() {
+  if (!S.nuvem?.chave || Date.now() - olhei < 4000) return; olhei = Date.now();
+  const r = await pede('ultimos', { chave: S.nuvem.chave }); if (r.erro) { olhei = 0; return; }
+  ultimo = r.ultimos;
+  for (const a of S.alunos) for (const [rota, txt] of [[`aluno:${a.id}`, MU.situacao(a)], [`feitos:${a.id}`, resumo(a.id)]]) { const s = tela.querySelector(`.linha[data-v="${rota}"] small`); if (s && s.textContent !== txt) s.textContent = txt; }
+}
+const resumo = id => treinou(id) || 'Nenhum treino feito ainda';
+const entrada = a => `<ul class="lista">${linha(`feitos:${a.id}`, `<span class="foto">${ic('evolucao')}</span>`, 'Treinos feitos', resumo(a.id))}</ul>`;
+
+// ---------- a lista de um aluno
+async function buscar(id, antes) {
+  const v = zerado(id); if (v.indo) return; v.indo = true; v.quando = Date.now();
+  const r = await pede('feitos', { chave: S.nuvem.chave, id, ...(antes ? { antes } : {}) }); v.indo = false; v.quando = Date.now(); v.erro = r.erro || '';
+  if (!r.erro) {
+    const novos = r.feitos.map(([d, x]) => lerRegistro('t', d, x)); v.l = antes ? [...v.l, ...novos.filter(h => h.data < antes)] : novos; v.mais = r.mais; v.pronto = true;
+    if (!antes) { v.pesos = r.pesos.map(([d, x]) => lerRegistro('p', d, x)); v.medidas = r.medidas.map(([d, x]) => lerRegistro('m', d, x)); if (v.l[0]) ultimo[id] = v.l[0].data; else delete ultimo[id]; }
+  } else if (v.pronto && antes) avisar(ERRO[r.erro] || ERRO.outro);
+  if (topo() === `feitos:${id}`) desenhar();
+}
+const ERRO = { rede: 'Sem internet agora.', outro: 'O servidor não respondeu.' };
+const cardio = h => !Object.keys(h.ex).some(id => EX[id]);
+const musculos = h => cardio(h) ? [] : musculosDe({ itens: Object.keys(h.ex).filter(id => EX[id]).map(id => [id, h.ex[id].length]) });
+const detalhe = h => [maiuscula(quando(h.data)), h.min ? `${h.min} min` : '', h.humor ? `achou ${minuscula(h.humor)}` : ''].filter(Boolean).join(', ');
+const ha = (l, dias) => l.filter(h => h.data > Date.now() - dias * 864e5).length;
+paginas.feitos = id => {
+  const a = alunoDe(id); if (!a) return null; const server = noServidor(a), v = server ? zerado(id) : daqui(a);
+  if (server && !v.indo && Date.now() - v.quando > 4000) buscar(id);
+  const titulo = 'Treinos feitos', nome = `<h2 class="nome">${esc(a.nome)}</h2>`;
+  if (server && !v.pronto) return { titulo, html: v.erro ? `<section class="bloco">${nome}<p role="status">${ERRO[v.erro] || ERRO.outro} Os treinos de ${esc(a.nome)} estão guardados e aparecem quando a conexão voltar.</p><button class="contorno" data-a="verFeitos" data-v="${id}">Tentar de novo</button></section>`
+    : `<section class="bloco" aria-busy="true">${nome}<p class="oculto" role="status">Buscando os treinos</p><ul class="lista esperando" aria-hidden="true">${'<li><div class="linha"><span class="foto"></span><span class="txt"><i></i><i></i></span></div></li>'.repeat(4)}</ul></section>` };
+  if (!v.l.length && !v.pesos.length && !v.medidas.length) return { titulo, html: vazio('evolucao', 'Nenhum treino feito ainda', `Quando ${esc(a.nome)} terminar um treino no celular, ele aparece aqui.`) };
+  const mais30 = v.mais && ha(v.l, 30) === v.l.length;
+  return { titulo, html: `<section class="bloco">${nome}${v.erro ? `<p class="nota" role="status">${ERRO[v.erro] || ERRO.outro} Isto é o que já tinha chegado.</p>` : ''}
+      ${v.l.length ? `${numeros([[ha(v.l, 7), 'nos últimos 7 dias'], [`${ha(v.l, 30)}${mais30 ? '+' : ''}`, 'nos últimos 30 dias']])}
+      <ul class="lista">${v.l.map(h => linha(`registro:${id}/${h.data}`, foto(cardio(h) ? musculosDe({}) : musculos(h)), h.nome, detalhe(h))).join('')}</ul>${v.mais ? `<button class="contorno" data-a="maisFeitos" data-v="${id}">Ver mais antigos</button>` : ''}` : '<p class="fraco">Nenhum treino feito ainda.</p>'}</section>
+    ${v.pesos.length ? `<section class="bloco"><h2>Peso</h2>${MU.pesoHtml(v.pesos)}</section>` : ''}${v.medidas.length ? `<section class="bloco"><h2>Medidas</h2>${MU.medidasHtml(v.medidas)}</section>` : ''}`, depois: MU.ligarGrafico };
+};
+acoes.verFeitos = id => { zerado(id).erro = ''; buscar(id); desenhar(); };
+acoes.maisFeitos = async (id, b) => { const v = zerado(id); if (v.indo) return; b.disabled = true; b.textContent = 'Buscando'; await buscar(id, v.l[v.l.length - 1].data); };
+
+// ---------- um treino feito: o que levantou em cada série
+paginas.registro = arg => {
+  const [id, data] = arg.split('/'), a = alunoDe(id), h = a && (noServidor(a) ? visto[id]?.l || [] : daqui(a).l).find(x => x.data === +data); if (!h) return a ? paginas.feitos(id) : null;
+  return { titulo: 'Treino feito', html: MU.feitoHtml(h, { nome: h.nome, mus: cardio(h) ? null : musculos(h) }, `${esc(a.nome)}, ${minuscula(diaLongo(h.data))}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Achou ${minuscula(h.humor)}` : '') };
+};
+MU.acompanhar = { olhar, treinou, entrada, esquece: id => { delete visto[id]; delete ultimo[id]; } };
+}

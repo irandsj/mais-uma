@@ -45,7 +45,7 @@ paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<sect
   <label class="campo">Senha<input id="senha" inputmode="numeric" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="senha-erro"></label>
   <p id="senha-erro" class="recado" role="alert"></p>
   <button class="grande claro" data-a="entrar">Entrar</button>
-  <p>Não tem senha? Peça ao seu personal.</p>
+  <p>Não tem senha? Peça ao seu personal. Os treinos, o peso e as medidas que você anotar ficam guardados com ela, e ele acompanha.</p>
   ${MU.alunoDe('exemplo') ? '<p class="teste">Só para conhecer? A senha <b>1234</b> abre um aluno de exemplo.</p>' : ''}</section>`,
   depois() { $('senha').addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.entrar(); }); } });
 let entrando = false;
@@ -56,7 +56,12 @@ acoes.entrar = async () => {
   if (entrando) return;
   const c = $('senha'), v = c.value.replace(/[\s.-]/g, '').toLowerCase();
   const erro = t => { $('senha-erro').textContent = t; c.setAttribute('aria-invalid', 'true'); setTimeout(() => { c.focus(); c.select(); }); };
-  const dentro = (id, a, recebida = null) => { c.blur(); S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre(); };
+  const dentro = (id, a, recebida = null) => {
+    const antes = S.aluno, primeira = antes !== id && !S.guardados[id];
+    c.blur(); S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre();
+    if (recebida) MU.registros.entrou(recebida.chave); else MU.registros.agora(); // traz o que já estava guardado no servidor
+    if (recebida && primeira && MU.registros.outras().includes(antes)) MU.registros.perguntar(antes);
+  };
   if (!v) return erro('Digite a senha para entrar.');
   const a = S.alunos.find(x => x.senha === v); if (a) return dentro(a.id, a); // o aluno de exemplo, ou o personal vendo a ficha no próprio celular
   if (!/^\d{8}$/.test(v)) return erro('A senha tem 8 números. Confira com o seu personal.');
@@ -140,7 +145,7 @@ acoes.outraConta = () => {
 
 acoes.sair = () => {
   const p = S.papel === 'personal';
-  abrir('Sair do aplicativo?', `<p>${p ? 'Seu cadastro, seus alunos e as fichas continuam guardados neste aparelho.' : 'Para entrar de novo você vai precisar da senha do seu personal. Seus treinos continuam guardados neste aparelho.'}</p><div class="dupla"><button class="contorno" data-f="fechar">Ficar</button><button class="contorno perigo" data-f="sim">Sair</button></div>`, { sim() { S.papel = null; S.personal = null; S.recebida = null; fechar(); MU.aba('comeco'); } });
+  abrir('Sair do aplicativo?', `<p>${p ? 'Seu cadastro, seus alunos e as fichas continuam guardados neste aparelho.' : 'Para entrar de novo você vai precisar da senha do seu personal. Seus treinos continuam guardados.'}</p><div class="dupla"><button class="contorno" data-f="fechar">Ficar</button><button class="contorno perigo" data-f="sim">Sair</button></div>`, { sim() { S.papel = null; S.personal = null; S.recebida = null; fechar(); MU.aba('comeco'); } });
 };
 acoes.instalar = () => abrir('Instalar no iPhone', `<ol class="passos"><li>Toque em Compartilhar, o quadrado com a seta para cima. Se ele não aparecer, toque antes nos três pontinhos.</li><li>Role a lista e toque em Adicionar à Tela de Início.</li><li>Se aparecer Abrir como app da web, deixe ligado. Toque em Adicionar.</li><li>Abra o Mais Uma pelo ícone novo e entre por ele.</li></ol><button class="grande" data-f="fechar">Entendi</button>`);
 }

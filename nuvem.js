@@ -1,5 +1,5 @@
 // A ponte entre os celulares. O do personal manda o cadastro e a ficha de cada aluno; o servidor devolve a senha.
-// O do aluno entra com a senha e, depois, só pergunta se mudou alguma coisa. O que o aluno anota nunca sai do celular dele.
+// O do aluno entra com a senha e, depois, só pergunta se mudou alguma coisa. O que o aluno anota vai por registros.js.
 // O servidor também é a cópia de segurança do personal: com um código de 12 letras e números, tudo volta em outro celular.
 {
 const { S, $, esc, quantos, alunoDe, guardar, avisar, desenhar, abrir } = MU;
@@ -125,6 +125,7 @@ async function olhar(ja) {
   if (!aqui()) return;
   if (r.erro === 'saiu') { if (!treinando()) saiu(); return; }
   if (r.erro) { olhei = Date.now() - 50000; return; }
+  if (r.n !== undefined && S.leva?.chave && r.n !== S.leva.n) MU.registros.agora(); // chegou registro de outro celular do aluno
   if (!r.ficha && !r.personal) return;
   if (treinando() || escrevendo()) { olhei = 0; return; } // não mexe na tela de quem está no meio de alguma coisa: fica para a próxima
   if (r.ficha) R.aluno = doPersonal(R.id, r.ficha); if (r.personal) R.personal = r.personal; R.a = r.a; R.p = r.p;
@@ -132,13 +133,13 @@ async function olhar(ja) {
 }
 function saiu() {
   const nome = S.recebida.personal.nome; S.papel = S.personal = S.recebida = null; MU.aba('comeco');
-  abrir('Sua senha não vale mais', `<p>Peça outra para <b>${esc(nome)}</b>, seu personal. Seus treinos feitos continuam guardados neste celular.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>`);
+  abrir('Sua senha não vale mais', `<p>Peça outra para <b>${esc(nome)}</b>, seu personal. Seus treinos continuam neste celular. Se mudar de personal, eles vão com você para a ficha nova.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>`);
 }
 
 const acorda = () => { if (S.papel === 'aluno') olhar(); logo(0); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acorda(); });
 addEventListener('online', () => { espera = 15000; olhei = 0; acorda(); }); addEventListener('offline', mostrar);
-MU.nuvem = { entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, ligar() { olhar(true); logo(300); },
+MU.nuvem = { pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, ligar() { olhar(true); logo(300); },
   // excluir um aluno, uma ficha pronta ou apagar tudo vale também para a cópia do servidor
   tirou(id) { if (S.nuvem) S.nuvem.apagar.push(id); for (const k in recusado) delete recusado[k]; }, fins: () => [...(S.fins || []), ...(S.nuvem?.chave ? [S.nuvem.chave] : [])] };
 }

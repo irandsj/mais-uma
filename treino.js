@@ -215,7 +215,7 @@ const medida = new ResizeObserver(() => { app.style.setProperty('--abas', `${$('
 document.querySelectorAll('#abas button').forEach(b => { b.insertAdjacentHTML('afterbegin', ic(b.dataset.v)); });
 function comecar(dados) {
   if (MU.valido(dados)) MU.trocarTudo(dados); else { const d = MU.ler(); if (MU.valido(d)) { MU.trocarTudo(d); S.pilha = [MU.casa()]; } } // abre sempre na primeira aba
-  MU.tema(); desenhar(); MU.nuvem.ligar();
+  MU.tema(); desenhar(); MU.nuvem.ligar(); MU.registros.ligar();
 }
 const quente = window.claude?.hot; quente?.snapshot?.(() => S);
 if (quente?.ready) quente.ready(comecar); else comecar(quente?.data ?? {});
