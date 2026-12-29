@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.22';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.23';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -258,7 +258,7 @@ window.MU = (() => {
     alunos: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c.800-3.300 3.300-5 6.500-5s5.700 1.700 6.500 5M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c1.900.700 3 2.200 3.500 4.500', copiar: 'M9 9h11v11H9zM5.500 15H4V4h11v1.500', sobe: 'M12 19V5M6 11l6-6 6 6', desce: 'M12 5v14M6 13l6 6 6-6', lixo: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20'
   };
   TRACOS.abre = 'M6 9.500l6 6 6-6'; TRACOS.fichas = TRACOS.treinos; TRACOS.avals = TRACOS.regua; TRACOS.eu = TRACOS.perfil;
-  TRACOS.desfazer = 'M8.500 14.500 4 10l4.500-4.500M4 10h10a5.500 5.500 0 0 1 0 11h-3'; TRACOS.brilho = 'M12 3l2.200 6.300L20.500 12l-6.300 2.700L12 21l-2.200-6.300L3.500 12l6.300-2.700z'; TRACOS.menos = 'M5 12h14'; TRACOS.pecas = 'M4 4h7v7H4zM17 3.500l3.800 6.500h-7.600zM7.500 13.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7M14 14h6.500v6.500H14z';
+  TRACOS.desfazer = 'M8.500 14.500 4 10l4.500-4.500M4 10h10a5.500 5.500 0 0 1 0 11h-3'; TRACOS.brilho = 'M12 3l2.200 6.300L20.500 12l-6.300 2.700L12 21l-2.200-6.300L3.500 12l6.300-2.700z'; TRACOS.filtro = 'M12 13.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM8 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM16 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10z'; TRACOS.menos = 'M5 12h14'; TRACOS.pecas = 'M4 4h7v7H4zM17 3.500l3.800 6.500h-7.600zM7.500 13.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7M14 14h6.500v6.500H14z';
   Object.assign(TRACOS, {
     imagem: 'M5 4.500h14a1.500 1.500 0 0 1 1.500 1.500v12a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18V6A1.500 1.500 0 0 1 5 4.500zM8.500 10.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM3.500 17l5-4.500 3.500 3 3.500-4 5 4.500', baixar: 'M12 3.500v11.500M7 10.500l5 5 5-5M4.500 20h15', gota: 'M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z', meia: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 8h7.500M12 12h9M12 16h7.500', enviar: 'M12 15V3.500M7.500 8L12 3.500 16.500 8M5 12.500V20h14v-7.500', fogo: 'M12 21a6.500 6.500 0 0 0 6.500-6.500c0-4.500-4-6-4.500-11-3 1.500-4.500 4-4.300 6.700C8.500 9.500 8 8.500 8 7.500c-1.600 1.900-2.500 4.400-2.500 7A6.500 6.500 0 0 0 12 21z',
     cadeado: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2', olho: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',

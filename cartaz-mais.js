@@ -124,16 +124,10 @@ Z.TEXTURAS = {
   corte: ['Corte', (c, H, b, k) => { c.fillStyle = k; c.beginPath(); c.moveTo(0, H * .62); c.lineTo(W, H * .4); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill(); }],
   onda: ['Ondas', (c, H, b, k) => { c.strokeStyle = k; c.lineWidth = 14; for (let y = 0; y < H + 60; y += 64) { c.beginPath(); for (let x = -20; x <= W + 20; x += 20) c.lineTo(x, y + Math.sin(x / 90 + y / 130) * 24); c.stroke(); } }],
 };
-// ---------- filtros da foto, só com misturas que todo celular sabe fazer
+// ---------- efeitos da foto, só com misturas que todo celular sabe fazer. Os filtros de luz e cor ficam no filtros.js
 const camada = (c, [x, y, w, h], modo, cor, a = 1) => { c.save(); c.globalCompositeOperation = modo; c.globalAlpha = a; c.fillStyle = cor; c.fillRect(x, y, w, h); c.restore(); };
 let grao = null; const areia = () => { if (grao) return grao; grao = document.createElement('canvas'); grao.width = grao.height = 160; const g = grao.getContext('2d'), i = g.createImageData(160, 160); for (let k = 0, s = 7; k < i.data.length; k += 4) { s = (s * 16807) % 2147483647; const v = s % 256; i.data[k] = i.data[k + 1] = i.data[k + 2] = v; i.data[k + 3] = 255; } g.putImageData(i, 0, 0); return grao; };
 Z.EFEITOS = {
-  pb: ['P&B', (c, a) => camada(c, a, 'saturation', '#808080')],
-  escura: ['Escura', (c, a) => camada(c, a, 'source-over', '#000000', .5)],
-  cor: ['Na cor', (c, a, t) => { camada(c, a, 'saturation', '#808080'); camada(c, a, 'color', t.A); }],
-  quente: ['Quente', (c, a) => { camada(c, a, 'soft-light', '#ff9a3d', .75); }],
-  forte: ['Forte', (c, a) => { camada(c, a, 'saturation', '#808080', .35); camada(c, a, 'overlay', '#6b6b6b', .55); camada(c, a, 'color-burn', '#d8d8d8', .8); }],
-  antiga: ['Antiga', (c, a) => { camada(c, a, 'saturation', '#808080', .55); camada(c, a, 'multiply', '#f3dfb8', .8); camada(c, a, 'lighten', '#2c2438', .8); }],
   grao: ['Granulada', (c, a) => { camada(c, a, 'saturation', '#808080'); c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = .34; c.fillStyle = c.createPattern(areia(), 'repeat'); c.fillRect(...a); c.restore(); }],
 };
 Z.BORDAS = {

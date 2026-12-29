@@ -1,16 +1,18 @@
 // A tela de postar: a imagem do treino pronta para a rede social, com foto ou sem foto. A foto nunca sai do celular:
 // ela fica só na memória enquanto a tela está aberta, e quem posta é o próprio aluno, pelo botão de compartilhar do aparelho.
 {
-const { S, $, EX, esc, ic, paginas, acoes, mudou, avisar, desenhar, guardar, treinoDe, musculosDe, contasDe, fmt, lim } = MU, Z = MU.cartaz, { W, ALTURA, MODELOS, pintar, TEXTURAS, EFEITOS, BORDAS, WIDGETS } = Z, PRONTOS = MU.PRONTOS;
-const PADRAO = { fundo: 'cor', modelo: 'rodape', formato: 'story', pose: 'em-pe', comFoto: false, cor: '', tinta: '', letra: '', traco: '', efeito: '', textura: '', borda: '', frase: '', titulo: '', soltas: [], quis: {}, pronto: 'sem:boneco', mostra: { nome: 1, kg: 1, tempo: 1, data: 1, personal: 1 } };
+const { S, $, EX, esc, ic, paginas, acoes, mudou, avisar, desenhar, guardar, treinoDe, musculosDe, contasDe, fmt, lim } = MU, Z = MU.cartaz, { W, ALTURA, MODELOS, pintar, TEXTURAS, EFEITOS, FILTROS, BORDAS, WIDGETS } = Z, PRONTOS = MU.PRONTOS;
+const PADRAO = { fundo: 'cor', modelo: 'rodape', formato: 'story', pose: 'em-pe', comFoto: false, cor: '', tinta: '', letra: '', traco: '', filtro: '', forca: 1, efeito: '', textura: '', borda: '', frase: '', titulo: '', soltas: [], quis: {}, pronto: 'sem:boneco', mostra: { nome: 1, kg: 1, tempo: 1, data: 1, personal: 1 } };
 const DADOS = [['nome', 'Nome do treino', 'treinos'], ['kg', 'Quilos', 'halter'], ['tempo', 'Tempo', 'relogio'], ['data', 'Data', 'calendario'], ['personal', 'Personal', 'perfil'], ['series', 'Séries', 'lista'], ['reps', 'Repetições', 'girar'], ['subiu', 'Subi de carga', 'evolucao'], ['hora', 'Hora', 'relogio'], ['eu', 'Meu nome', 'eu']];
-const FERRAMENTAS = [['prontos', 'Prontos', 'brilho'], ['fundo', 'Fundo', 'camera'], ['pecas', 'Widgets', 'pecas'], ['dados', 'Mostrar', 'olho'], ['estilo', 'Estilo', 'gota'], ['boneco', 'Boneco', 'perfil']];
+const FERRAMENTAS = [['prontos', 'Prontos', 'brilho'], ['filtros', 'Filtros', 'filtro'], ['fundo', 'Fundo', 'camera'], ['pecas', 'Widgets', 'pecas'], ['dados', 'Mostrar', 'olho'], ['estilo', 'Estilo', 'gota'], ['boneco', 'Boneco', 'perfil']];
 const FUNDOS = [['cor', 'Cor'], ['claro', 'Claro'], ['escuro', 'Escuro'], ['nada', 'Sem fundo']], FORMATOS = [['story', 'Story'], ['post', 'Post'], ['quadrado', 'Quadrado']], TRACOS = [['', 'normal'], ['contorno', 'só o contorno'], ['sombra', 'com sombra'], ['inclinada', 'inclinada'], ['fundo', 'com fundo']];
 const TEXTOS = ['Treino feito', 'Mais uma', 'Tá pago', 'Foco', 'Sem desculpa'], EMOJIS = ['💪', '🔥', '🏋️', '✅', '⚡', '😤', '🥵', '🏆', '❤️', '🎯'];
 const cru = t => { const a = document.createElement('textarea'); a.innerHTML = t || ''; return a.value; }, copia = o => JSON.parse(JSON.stringify(o));
-let qual = 'prontos', grupo = '', tipo = 'treino', sel = -1, foto = null, donoDaFoto = 0, figuras = new Map(), lugar = {}, onde = {}, logo = null, logoDe = '', fila = 0, minis = [], olheiro = null, passos = [], rolagem = {}, escolhida = {};
+let qual = 'prontos', grupo = '', deQue = 'filtro', tipo = 'treino', sel = -1, foto = null, donoDaFoto = 0, figuras = new Map(), lugar = {}, onde = {}, logo = null, logoDe = '', fila = 0, minis = [], olheiro = null, passos = [], rolagem = {}, escolhida = {};
 
-const escolhas = () => { const p = S.postar ||= {}; for (const k in PADRAO) p[k] ??= typeof PADRAO[k] === 'object' ? copia(PADRAO[k]) : PADRAO[k]; if (!MODELOS[p.modelo]) p.modelo = PADRAO.modelo; return p; };
+// o que foi guardado antes de os filtros existirem
+const emDia = e => { Z.filtroNovo(e); if (e.filtro && !FILTROS[e.filtro]) e.filtro = ''; if (e.efeito && !EFEITOS[e.efeito]) e.efeito = ''; return e; };
+const escolhas = () => { const p = S.postar ||= {}; for (const k in PADRAO) p[k] ??= typeof PADRAO[k] === 'object' ? copia(PADRAO[k]) : PADRAO[k]; if (!MODELOS[p.modelo]) p.modelo = PADRAO.modelo; return emDia(p); };
 const oFeito = data => S.historico.find(h => String(h.data) === String(data)), doTreino = () => oFeito($('po-tela')?.dataset.h);
 const melhor = (h, id) => Math.max(0, ...(h.ex?.[id] || []).filter(Boolean).map(s => +s[0] || 0));
 const animados = h => Object.keys(h.ex || {}).filter(id => EX[id] && window.Boneco?.MOV?.[id]);
@@ -46,7 +48,7 @@ function figura(pose, h, cor) {
 let sombra = null;
 function semFoto() {
   if (sombra) return sombra; sombra = document.createElement('canvas'); sombra.width = 540; sombra.height = 960; const c = sombra.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 960); g.addColorStop(0, '#a3a098'); g.addColorStop(1, '#6f6c65'); c.fillStyle = g; c.fillRect(0, 0, 540, 960);
-  c.fillStyle = '#57544e'; c.beginPath(); c.ellipse(270, 380, 84, 104, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(40, 960); c.bezierCurveTo(50, 640, 120, 560, 226, 536); c.lineTo(226, 460); c.lineTo(314, 460); c.lineTo(314, 536); c.bezierCurveTo(420, 560, 490, 640, 500, 960); c.fill(); return sombra;
+  c.fillStyle = '#57544e'; c.beginPath(); c.ellipse(270, 380, 84, 104, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(40, 960); c.bezierCurveTo(50, 640, 120, 560, 226, 536); c.lineTo(226, 460); c.lineTo(314, 460); c.lineTo(314, 536); c.bezierCurveTo(420, 560, 490, 640, 500, 960); c.fill(); sombra.sombra = true; return sombra;
 }
 
 // ---------- pintar a prévia e as miniaturas
@@ -60,7 +62,7 @@ function mostrar() { cancelAnimationFrame(fila); fila = requestAnimationFrame(pi
 // as miniaturas são pintadas quando aparecem: primeiro as da vista, as outras conforme a pessoa rola
 const NADA = { nome: '', data: '', hora: '', eu: '', personal: null, stats: [], exs: [], frase: '', semana: [], barras: [], tudo: {}, puro: {}, grande: ['', '', ''] };
 const mini = (extra, amostra = 0) => `<canvas data-mini="${minis.push([extra, amostra]) - 1}" aria-hidden="true"></canvas>`;
-function umaMini(t, h) { const [extra, amostra] = minis[t.dataset.mini] || []; if (!extra || t.dataset.pronta) return; t.dataset.pronta = 1; const e = daVez({ naFoto: null, noTexto: null, noBoneco: null, soltas: [], ...(amostra ? { formato: amostra === 2 ? 'mini' : 'quadrado', modelo: 'livre', borda: '', efeito: '', textura: '' } : {}), ...(amostra === 2 ? { fundo: 'nada' } : {}), ...extra }), p = pecas(h, amostra ? { ...e, pose: '' } : e, 1); pintar(t, amostra === 1 ? NADA : conta(h, e), e, { ...p, escala: amostra === 2 ? .26 : amostra ? .12 : .2 }); }
+function umaMini(t, h) { const [extra, amostra] = minis[t.dataset.mini] || []; if (!extra || t.dataset.pronta) return; t.dataset.pronta = 1; const e = daVez({ naFoto: null, noTexto: null, noBoneco: null, soltas: [], ...(amostra ? { formato: amostra === 2 ? 'mini' : amostra === 3 ? 'post' : 'quadrado', modelo: 'livre', borda: '', efeito: '', textura: '' } : {}), ...(amostra === 2 ? { fundo: 'nada' } : amostra === 3 ? { fundo: 'foto' } : {}), ...extra }), p = pecas(h, amostra ? { ...e, pose: '' } : e, 1); pintar(t, amostra === 1 || amostra === 3 ? NADA : conta(h, e), e, { ...p, escala: amostra === 2 ? .26 : amostra === 1 ? .12 : .2 }); }
 function miniaturas(h) {
   olheiro?.disconnect(); const q = document.querySelector('.po-painel'), l = [...document.querySelectorAll('canvas[data-mini]')]; if (!l.length) return; const v = q.getBoundingClientRect();
   olheiro = new IntersectionObserver(vs => vs.forEach(x => { if (x.isIntersecting) { olheiro.unobserve(x.target); umaMini(x.target, h); } }), { root: null, rootMargin: '0px 240px' });
@@ -77,7 +79,7 @@ const muda = (k, v) => { antes(); escolhas()[k] = v; guardar(); desenhar(); };
 const mostraDe = e => ({ ...PADRAO.mostra, ...e.quis });
 // mudou o formato: o conjunto inteiro encolhe ou cresce em volta do meio, sem abrir buraco entre as peças
 const junto = (p, k) => { p.e = lim((p.e || 1) * k, .3, 4); p.fx = lim(.5 + (p.fx - .5) * k, .04, .96); return p; };
-const doPronto = (g, x, e = escolhas()) => ({ ...copia({ tinta: '', letra: '', traco: '', efeito: '', textura: '', borda: '', soltas: [], fundo: g === 'foto' ? 'foto' : 'cor', pose: g === 'foto' ? '' : 'em-pe', comFoto: false, ...x[2] }), soltas: (x[2].soltas || []).filter(p => e.quis[p.t] !== 0).map(p => junto({ ...p }, ALTURA[e.formato] / ALTURA.story)), mostra: { ...mostraDe(e), ...Object.fromEntries(Object.entries(x[2].mostra || {}).filter(([k]) => !(k in e.quis))) }, pronto: `${g}:${x[0]}` });
+const doPronto = (g, x, e = escolhas()) => ({ ...copia({ tinta: '', letra: '', traco: '', textura: '', borda: '', soltas: [], fundo: g === 'foto' ? 'foto' : 'cor', pose: g === 'foto' ? '' : 'em-pe', comFoto: false, ...x[2] }), soltas: (x[2].soltas || []).filter(p => e.quis[p.t] !== 0).map(p => junto({ ...p }, ALTURA[e.formato] / ALTURA.story)), mostra: { ...mostraDe(e), ...Object.fromEntries(Object.entries(x[2].mostra || {}).filter(([k]) => !(k in e.quis))) }, pronto: `${g}:${x[0]}` });
 // que widgets este treino consegue mostrar: pede todos ao motor, num papel minúsculo, e vê quais voltaram
 // no modelo só de peças, o dado está na imagem quando tem a peça dele ou um widget que o usa
 const naImagem = (e, v) => e.soltas.some(p => p.t === v) || e.quis[v] !== 0 && !!onde.usos?.has(v);
@@ -92,7 +94,7 @@ function vaga(p) {
 }
 const reto2 = v => Math.round(v * 1000) / 1000;
 const cabeAqui = (h, x) => !(x === 'subida' && contar(h, {}).barras.length < 3);
-const meus = () => S.postarMeus ||= [];
+const meus = () => { const l = S.postarMeus ||= []; for (const m of l) { m.e.filtro ??= ''; m.e.forca ??= 1; emDia(m.e); } return l; };
 const fichinha = (a, v, nome, dentro, on, cl = '') => `<button class="po-op ${cl}" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${dentro}<span>${nome}</span></button>`;
 const deFoto = (d = `<i>${ic('camera')}</i><span>Tirar foto</span>`, g = `<i>${ic('imagem')}</i><span>Galeria</span>`, cl = 'po-op') => `<label class="${cl}"><input type="file" accept="image/*" capture="environment" data-c="poFoto"${cl === 'po-op' ? '' : ' id="po-cam"'}>${d}</label><label class="${cl}"><input type="file" accept="image/*" data-c="poFoto">${g}</label>`;
 // qualquer cor que a pessoa quiser, no seletor do próprio celular. A escolhida aparece no meio do arco-íris
@@ -111,8 +113,13 @@ const PAINEL = {
       <div class="po-fila" data-rola>${g === 'meus' ? `<button class="po-op po-alta" data-a="poGuarda"><i class="po-mais">${ic('mais')}</i><span>Guardar este</span></button>${l.map(m => fichinha('poMeu', m.id, 'Meu', mini({ ...m.e, ...m.lugar, soltas: m.e.soltas || [] }), e.pronto === `meu:${m.id}`, 'po-alta')).join('')}${l.some(m => e.pronto === `meu:${m.id}`) ? `<button class="po-op po-alta" data-a="poApaga"><i class="po-mais">${ic('lixo')}</i><span>Apagar</span></button>` : ''}`
         : l.map(x => fichinha('poPronto', `${g}:${x[0]}`, x[1], mini(doPronto(g, x, e)), e.pronto === `${g}:${x[0]}`, 'po-alta')).join('')}</div>`;
   },
+  // filtro é a luz e a cor da foto; efeito é o desenho por cima. Um de cada, e os dois juntos também
+  filtros: (h, e) => { if (!foto) return deFoto(); const F = deQue === 'filtro', de = F ? FILTROS : EFEITOS;
+    return `<div class="po-segs" role="tablist" aria-label="Filtros ou efeitos">${[['filtro', 'Filtros'], ['efeito', 'Efeitos']].map(([v, n]) => `<button role="tab" data-a="poDeQue" data-v="${v}" aria-selected="${deQue === v}">${n}</button>`).join('')}</div>
+      <div class="po-fila" data-rola>${[['', ['Normal']], ...Object.entries(de)].map(([v, [n]]) => fichinha(F ? 'poFiltro' : 'poEfeito', v, n, mini(F ? { filtro: v, forca: 1 } : { efeito: v }, 3), e.fundo === 'foto' && e[deQue] === v, 'po-alta')).join('')}</div>
+      <label class="po-forca"${F ? '' : ' hidden'}><span>Força</span><input type="range" id="po-forca" min="0" max="100" value="${Math.round(e.forca * 100)}"${e.filtro && e.fundo === 'foto' ? '' : ' disabled'}><output>${Math.round(e.forca * 100)}</output></label>`; },
   fundo: (h, e) => `${deFoto()}${foto ? fichinha('poFundo', 'foto', 'Minha foto', '<i class="po-mini" id="po-mini"></i>', e.fundo === 'foto') : ''}${FUNDOS.map(([v, n]) => fichinha('poFundo', v, n, `<i class="po-f-${v}"${v === 'cor' ? ` style="background:${e.cor || corDaMarca()}"` : ''}></i>`, e.fundo === v)).join('')}
-    ${e.fundo === 'foto' ? `<b class="po-corte"></b>${[['', ['Normal']], ...Object.entries(EFEITOS)].map(([v, [n]]) => fichinha('poEfeito', v, n, mini({ efeito: v }, 1), e.efeito === v)).join('')}` : e.fundo !== 'nada' ? `<b class="po-corte"></b>${[['', ['Liso']], ...Object.entries(TEXTURAS)].map(([v, [n]]) => fichinha('poTextura', v, n, mini({ textura: v }, 1), e.textura === v)).join('')}` : ''}
+    ${e.fundo !== 'foto' && e.fundo !== 'nada' ? `<b class="po-corte"></b>${[['', ['Liso']], ...Object.entries(TEXTURAS)].map(([v, [n]]) => fichinha('poTextura', v, n, mini({ textura: v }, 1), e.textura === v)).join('')}` : ''}
     <b class="po-corte"></b>${[['', ['Sem borda']], ...Object.entries(BORDAS)].map(([v, [n]]) => fichinha('poBorda', v, n, mini({ borda: v }, 1), e.borda === v)).join('')}`,
   boneco: (h, e) => fichinha('poPose', '', 'Sem boneco', `<i>${ic('x')}</i>`, e.fundo === 'foto' ? !e.comFoto || !e.pose : !e.pose) + [['em-pe', 'Em pé'], ...animados(h).map(id => [id, EX[id].nome])].map(([v, n]) => fichinha('poPose', v, n, `<i>${v === 'em-pe' ? ic('eu') : MU.foto(EX[v].mus, EX[v].mus2)}</i>`, e.pose && poseDe(h, e.pose) === v && (e.fundo !== 'foto' || e.comFoto))).join(''),
   dados: (h, e) => { const { tudo, puro } = contar(h, {}); return DADOS.filter(([v]) => v in tudo ? tudo[v] : puro[v]).map(([v, n, i]) => fichinha('poDado', v, n, `<i>${ic(i)}</i>`, e.modelo === 'livre' ? naImagem(e, v) : e.mostra[v])).join(''); },
@@ -137,12 +144,13 @@ paginas.postar = data => {
   const fmtAgora = FORMATOS.find(f => f[0] === e.formato), lista = qual === 'pecas' && !e.soltas[sel], dois = qual === 'estilo' || qual === 'pecas' && !lista, falta = e.fundo === 'foto' && !foto, solta = e.soltas[sel], nomeReal = contar(h, {}).puro.nome;
   return { semAbas: true, fase: 'postar', html: `<div class="post"><header><button class="icone" data-a="voltar" aria-label="Fechar">${ic('x')}</button><h1 class="oculto" tabindex="-1">Postar o treino</h1><button class="po-formato" data-a="poFormato" aria-label="Formato: ${fmtAgora[1]}. Tocar para mudar"><i data-f="${e.formato}"></i>${fmtAgora[1]}</button><button class="icone" data-a="poSalvar" aria-label="Salvar a imagem">${ic('baixar')}</button><button class="po-ir" data-a="poPostar">Postar</button></header>
       <div class="po-palco"><canvas id="po-tela" data-h="${h.data}" role="img" aria-label="Prévia da imagem do treino" class="${e.fundo === 'nada' ? 'xadrez' : ''}" style="aspect-ratio:${W}/${ALTURA[e.formato]}"></canvas><i class="po-sel" id="po-sel" hidden></i>${falta ? `<div class="po-falta">${deFoto(`${ic('camera')}<span>Tirar foto</span>`, `${ic('imagem')}<span>Galeria</span>`, 'po-chama')}</div>` : ''}<button class="po-volta" data-a="poVolta" aria-label="Desfazer"${passos.length ? '' : ' hidden'}>${ic('desfazer')}</button></div>
-      <div class="po-painel${dois ? ' dois' : ''}${qual === 'prontos' || lista ? ' segs' : ''}" data-rola role="group" aria-label="${FERRAMENTAS.find(f => f[0] === qual)[1]}">${PAINEL[qual](h, e)}</div>${qual === 'dados' ? `<div class="po-campos">${campo('po-titulo', 'lapis', 'Nome do treino', nomeReal, e.titulo, 40)}${campo('po-frase', 'conversa', 'Frase', 'Sua frase', e.frase, 80)}</div>` : solta?.t === 'texto' ? campo('po-texto', 'lapis', 'Texto da peça', 'Escreva aqui', solta.txt, 60) : ''}
+      <div class="po-painel${dois ? ' dois' : ''}${qual === 'prontos' || qual === 'filtros' && foto || lista ? ' segs' : ''}" data-rola role="group" aria-label="${FERRAMENTAS.find(f => f[0] === qual)[1]}">${PAINEL[qual](h, e)}</div>${qual === 'dados' ? `<div class="po-campos">${campo('po-titulo', 'lapis', 'Nome do treino', nomeReal, e.titulo, 40)}${campo('po-frase', 'conversa', 'Frase', 'Sua frase', e.frase, 80)}</div>` : solta?.t === 'texto' ? campo('po-texto', 'lapis', 'Texto da peça', 'Escreva aqui', solta.txt, 60) : ''}
       <div class="po-ferr" role="tablist" aria-label="O que mudar">${FERRAMENTAS.map(([v, n, i]) => `<button role="tab" data-a="poFerr" data-v="${v}" aria-selected="${qual === v}">${ic(i)}<span>${n}</span></button>`).join('')}</div></div>`,
     depois() {
       const t = $('po-tela'), p = S.personal, src = p?.marca?.logo || p?.foto || ''; if (src !== logoDe) { logoDe = src; logo = null; if (src) { const i = new Image(); i.onload = () => { logo = i; mostrar(); }; i.src = src; } }
       pinta(); dedo(t);
-      const escreve = (id, f) => { const i = $(id); if (!i) return; i.onfocus = () => antes(); i.oninput = () => { f(i.value); mostrar(); guardar(); }; }; escreve('po-frase', v => e.frase = v); escreve('po-titulo', v => { e.titulo = v; if (v.trim() && !e.mostra.nome) { e.mostra.nome = e.quis.nome = 1; document.querySelector('[data-a=poDado][data-v=nome]')?.setAttribute('aria-pressed', true); } }); escreve('po-texto', v => { const q = e.soltas[sel]; if (q) q.txt = v; });
+      const escreve = (id, f) => { const i = $(id); if (!i) return; i.onfocus = () => antes(); i.oninput = () => { f(i.value); mostrar(); guardar(); }; }; escreve('po-frase', v => e.frase = v); escreve('po-titulo', v => { e.titulo = v; if (v.trim() && !e.mostra.nome) { e.mostra.nome = e.quis.nome = 1; document.querySelector('[data-a=poDado][data-v=nome]')?.setAttribute('aria-pressed', true); } }); const f = $('po-forca'); if (f) { const cheio = () => { f.style.setProperty('--v', f.value / 100); f.nextElementSibling.textContent = f.value; }; let mexendo = false; cheio(); f.oninput = () => { if (!mexendo) { antes(); mexendo = true; const b = document.querySelector('.po-volta'); if (b) b.hidden = false; } e.forca = f.value / 100; cheio(); mostrar(); }; f.onchange = () => { mexendo = false; guardar(); }; }
+      escreve('po-texto', v => { const q = e.soltas[sel]; if (q) q.txt = v; });
       if (foto && $('po-mini')) $('po-mini').style.backgroundImage = `url(${foto.mini})`;
       // cada painel volta para onde a pessoa tinha rolado; na primeira vez, mostra o que está ligado
       document.querySelectorAll('.po-painel[data-rola], .po-fila, .po-grade, .po-linha, .po-segs.rola').forEach((q, i) => { const k = [qual, grupo, qual === 'pecas' ? tipo : '', sel >= 0, i].join(), on = q.querySelector(q.matches('.rola') ? '[aria-selected=true]' : '[aria-pressed=true], .livre[data-tem=true]'), meio = on ? on.offsetLeft - q.clientWidth / 2 + on.clientWidth / 2 : 0, v = on ? on.dataset.v ?? 'livre' : ''; q.scrollLeft = rolagem[k] ?? meio; if (on && escolhida[k] !== v) { const a = on.getBoundingClientRect(), b = q.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) q.scrollLeft = rolagem[k] = meio; } escolhida[k] = v; q.onscroll = () => { rolagem[k] = q.scrollLeft; }; });
@@ -183,7 +191,9 @@ acoes.poPronto = v => { antes(); const [g, id] = v.split(':'), x = PRONTOS[g]?.f
 acoes.poGuarda = () => { const l = meus(), e = copia(escolhas()), { naFoto, ...onde } = lugar; if (l.length >= 12) return avisar('Já são 12. Apague um para guardar outro', true); for (const k of ['titulo', 'quis', 'pronto']) delete e[k]; const id = Date.now().toString(36); l.unshift({ id, e, lugar: copia(onde) }); escolhas().pronto = `meu:${id}`; grupo = 'meus'; rolagem = {}; guardar(); desenhar(); avisar('Guardado', true); };
 acoes.poMeu = id => { const m = meus().find(x => x.id === id); if (!m) return; antes(); Object.assign(escolhas(), copia(m.e), { pronto: `meu:${id}` }); lugar = { naFoto: lugar.naFoto, ...copia(m.lugar) }; sel = -1; guardar(); desenhar(); };
 acoes.poApaga = () => { const id = escolhas().pronto.slice(4), l = meus(), i = l.findIndex(x => x.id === id); if (i < 0) return; const [m] = l.splice(i, 1); escolhas().pronto = ''; guardar(); desenhar(); avisar('Apagado', true, ['Desfazer', () => { meus().splice(i, 0, m); escolhas().pronto = `meu:${id}`; guardar(); desenhar(); }]); };
-acoes.poFundo = v => muda('fundo', v); acoes.poEfeito = v => muda('efeito', v); acoes.poTextura = v => muda('textura', v); acoes.poBorda = v => muda('borda', v); acoes.poCor = v => muda('cor', v); acoes.poLetra = v => muda('letra', v); acoes.poTraco = v => muda('traco', v); acoes.poTinta = v => muda('tinta', v);
+// escolheu um filtro com outro fundo ligado: a foto volta, porque é nela que ele aparece
+const naFoto = o => { antes(); const e = escolhas(); if (e.fundo !== 'foto') { e.fundo = 'foto'; e.comFoto = false; } Object.assign(e, o); guardar(); desenhar(); };
+acoes.poFundo = v => muda('fundo', v); acoes.poEfeito = v => naFoto({ efeito: v }); acoes.poFiltro = v => naFoto({ filtro: v, forca: 1 }); acoes.poDeQue = v => { deQue = v; desenhar(); }; acoes.poTextura = v => muda('textura', v); acoes.poBorda = v => muda('borda', v); acoes.poCor = v => muda('cor', v); acoes.poLetra = v => muda('letra', v); acoes.poTraco = v => muda('traco', v); acoes.poTinta = v => muda('tinta', v);
 acoes.poPose = v => { antes(); const e = escolhas(); lugar.noBoneco = null; e.comFoto = !!v; if (v || e.fundo !== 'foto') e.pose = v; guardar(); desenhar(); };
 acoes.poDado = v => {
   const e = escolhas(), m = e.mostra;
@@ -215,7 +225,7 @@ mudou.poFoto = async el => {
   try {
     const i = new Image(); await new Promise((a, b) => { i.onload = a; i.onerror = b; i.src = url; }); const menor = (de, lado) => { const w = de.naturalWidth || de.width, h = de.naturalHeight || de.height, q = Math.min(1, lado / Math.max(w, h)), t = document.createElement('canvas'); t.width = Math.round(w * q); t.height = Math.round(h * q); t.getContext('2d').drawImage(de, 0, 0, t.width, t.height); return t; };
     const t = menor(i, 2400); t.pequena = menor(t, 480); t.mini = menor(t, 220).toDataURL('image/jpeg', .7);
-    foto = t; lugar.naFoto = null; const e = escolhas(); if (e.fundo !== 'foto') { e.fundo = 'foto'; e.comFoto = false; } grupo = 'foto'; if (qual !== 'fundo') qual = 'prontos'; desenhar();
+    foto = t; lugar.naFoto = null; const e = escolhas(); if (e.fundo !== 'foto') { e.fundo = 'foto'; e.comFoto = false; } grupo = 'foto'; if (qual !== 'fundo' && qual !== 'filtros') qual = 'prontos'; desenhar();
   } catch { avisar('Não deu para abrir essa foto', true); } finally { URL.revokeObjectURL(url); }
 };
 
