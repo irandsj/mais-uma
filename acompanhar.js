@@ -13,6 +13,7 @@ async function olhar(ja) {
   const r = await pede('ultimos', { chave: meu }); if (S.nuvem?.chave !== meu) return; erro = r.erro || '';
   if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); return; }
   ultimo = r.ultimos; sei = meu; MU.feedback.chegou(r.novos); MU.atencao.chegou();
+  if (topo() === 'atencao') return; // lá a linha diz o motivo, não a situação
   for (const a of S.alunos) for (const [rota, txt] of [[`aluno:${a.id}`, MU.situacao(a)], [`feitos:${a.id}`, resumo(a.id)]]) { const s = tela.querySelector(`.linha[data-v="${rota}"] small`); if (s && s.textContent !== txt) s.textContent = txt; }
 }
 const resumo = id => treinou(id) || 'Nenhum treino feito ainda';
