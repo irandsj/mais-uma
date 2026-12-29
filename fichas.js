@@ -17,7 +17,8 @@ paginas.fichas = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Fichas
   ${S.fichas.length ? `<p class="fraco">Monte uma vez e mande para quantos alunos quiser.</p><ul class="lista">${S.fichas.map(f => linha(`pronta:${f.id}`, marca, esc(f.nome), resumo(f))).join('')}</ul>` : ''}</section>
   ${S.fichas.length ? '' : vazio('treinos', 'Nenhuma ficha pronta', 'Monte uma vez, guarde aqui e mande para quantos alunos quiser. A ficha de um aluno também pode virar ficha pronta.')}`,
   rodape: '<button class="grande" data-a="novaPronta">Nova ficha</button>' });
-acoes.novaPronta = () => pedeNome({ titulo: 'Nova ficha', rotulo: 'Nome da ficha', exemplo: 'Iniciante, 3 dias', botao: 'Criar', falta: 'Escreva o nome da ficha.' }, nome => {
+const cabe = () => S.fichas.length < 200 || (avisar('Cabem 200 fichas prontas. Apague uma antes.'), false);
+acoes.novaPronta = () => cabe() && pedeNome({ titulo: 'Nova ficha', rotulo: 'Nome da ficha', exemplo: 'Iniciante, 3 dias', botao: 'Criar', falta: 'Escreva o nome da ficha.' }, nome => {
   const f = { id: novoId(), nome, treinos: [], agenda: { ...SEM_DIAS } }; S.fichas.push(f); ir(`pronta:${f.id}`);
 });
 
@@ -35,13 +36,13 @@ mudou.nomePronta = c => {
   const f = prontaDe(c.name), v = c.value.trim(); if (!v) { c.value = f.nome; return avisar('A ficha precisa de um nome'); }
   f.nome = v; const h = tela.querySelector('.barra h1'); if (h) h.textContent = v; avisar('Nome atualizado');
 };
-acoes.duplicarPronta = id => { // os treinos ganham identidade própria: a cópia e a original podem ir para o mesmo aluno
+acoes.duplicarPronta = id => { if (!cabe()) return; // os treinos ganham identidade própria: a cópia e a original podem ir para o mesmo aluno
   const f = prontaDe(id), de = {}, treinos = copia(f.treinos).map(t => ({ ...t, id: de[t.id] = novoId() }));
   const nova = { id: novoId(), nome: `${f.nome.slice(0, 32)} (cópia)`, treinos, agenda: Object.fromEntries(Object.entries(f.agenda).map(([d, t]) => [d, de[t] || ''])) };
   S.fichas.splice(S.fichas.indexOf(f) + 1, 0, nova); S.pilha.pop(); ir(`pronta:${nova.id}`); avisar('Ficha duplicada');
 };
 acoes.apagarPronta = id => abrir('Apagar esta ficha pronta?', `<p><b>${esc(prontaDe(id).nome)}</b> sai da sua lista. Quem já recebeu continua com a ficha.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() {
-  S.fichas = S.fichas.filter(f => f.id !== id); fechar(); MU.aba('fichas'); avisar('Ficha pronta apagada');
+  MU.nuvem.tirou(id); S.fichas = S.fichas.filter(f => f.id !== id); fechar(); MU.aba('fichas'); avisar('Ficha pronta apagada');
 } });
 
 // ---------- levar uma ficha pronta para um aluno
@@ -94,7 +95,7 @@ acoes.usarPronta = id => {
   } });
 };
 acoes.salvarPronta = id => {
-  const a = alunoDe(id);
+  const a = alunoDe(id); if (!cabe()) return;
   pedeNome({ titulo: 'Salvar como ficha pronta', nota: 'Ela vai para a aba Fichas, e você pode mandar para outros alunos.', rotulo: 'Nome da ficha', valor: `Ficha de ${a.nome}`.slice(0, 40), botao: 'Salvar', falta: 'Escreva o nome da ficha.' }, nome => {
     const f = { id: novoId(), nome, treinos: copia(a.treinos), agenda: { ...a.agenda } }; S.fichas.push(f); a.prontas = [...new Set([...(a.prontas || []), f.id])]; desenhar(); avisar('Ficha pronta salva');
   });

@@ -14,6 +14,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icones/iphone-180.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
+<script>
+// internet fraca: se um arquivo do aplicativo não chegar, tenta de novo sozinho. Sem ele, o aplicativo abriria pela metade.
+addEventListener('error', e => {
+  if (window.faltou || !e.target.matches || !e.target.matches('script, link[rel=stylesheet]')) return; window.faltou = true;
+  let n = 9; try { n = +sessionStorage.getItem('faltou') || 0; sessionStorage.setItem('faltou', n + 1); } catch {}
+  if (n < 2) return setTimeout(() => location.reload(), 1500);
+  addEventListener('load', () => { document.body.style.margin = 0; document.body.innerHTML = '<main style="min-height:100vh;box-sizing:border-box;padding:32px;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;background:#2148d4;color:#fff;font:17px/1.45 system-ui,sans-serif"><h1 style="margin:0;font-size:26px;line-height:1.2">O aplicativo não carregou inteiro</h1><p style="margin:0;max-width:32ch">A internet falhou no meio. Veja o sinal e tente de novo.</p><button id="de-novo" style="min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#fff;color:#10226b;font:600 17px system-ui,sans-serif">Tentar de novo</button></main>'; document.getElementById('de-novo').onclick = () => location.reload(); });
+}, true);
+addEventListener('load', () => { if (!window.faltou) try { sessionStorage.removeItem('faltou'); } catch {} });
+</script>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>

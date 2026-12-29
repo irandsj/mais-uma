@@ -87,7 +87,7 @@ void main(){
   vec4 e = modelViewMatrix*vec4(m, 1.); vP = e.xyz; vN = normalMatrix*n; vR = m; vE = ext; vF = fib.x; vD = d; vK = k; gl_Position = projectionMatrix*e;
 }`;
 const COMUM = `
-varying vec3 vN, vP, vR, vO; varying vec4 vE; varying float vF, vD, vK, vC; uniform float tempo, pulso, estilo, fibra, divisa, volume; uniform vec3 quente, quente2;
+varying vec3 vN, vP, vR, vO; varying vec4 vE; varying float vF, vD, vK, vC; uniform float tempo, estilo, fibra, divisa, volume; uniform vec2 pulso; uniform vec3 quente, quente2;
 float hs(float n){ return fract(sin(n*127.1)*43758.5453); }
 float ru(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(hs(i), hs(i+1.), f); }
 float r3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float n = dot(i, vec3(1., 57., 113.)); return mix(mix(mix(hs(n), hs(n+1.), f.x), mix(hs(n+57.), hs(n+58.), f.x), f.y), mix(mix(hs(n+113.), hs(n+114.), f.x), mix(hs(n+170.), hs(n+171.), f.x), f.y), f.z); }
@@ -103,15 +103,17 @@ Pt ponto(){
   q.fr = 1.-clamp(dot(n, v), 0., 1.); float lb = max(.085, fwidth(vE.x)*.9); q.sulco = mix(.55*exp(-pow(vE.x/.42, 2.)), exp(-pow(vE.x/lb, 2.))+.45*exp(-pow(vE.x/.30, 2.)), divisa)*(1.-smoothstep(.1, .8, vC))*(1.-smoothstep(.35, 1.1, vE.w)); q.linha = q.sulco*(1.-q.sh*(1.-q.lit));
   // volume: cada músculo clareia no meio e escurece macio até a divisa, sem traço
   q.vol = 1.+volume*(1.-q.olho)*(1.-smoothstep(.1, .8, vC))*(1.-smoothstep(.35, 1.1, vE.w))*(1.-q.sh*(1.-q.lit))*(.20*smoothstep(.5, 1.9, vE.x)-.42*exp(-pow(vE.x/.75, 2.))); return q; }
-float luzK(Pt q){ return q.lit*smoothstep(0., .45, q.k*pulso); }
+// o músculo do exercício fica sempre marcado num laranja apagado; gana (0 a 1) é a contração: aviva a cor e acende. pulso: lado esquerdo e lado direito do corpo
+float gana(float k){ return mix(pulso.y, pulso.x, smoothstep(-.8, .8, vO.x))*(.24+.76*k); }
+float luzK(Pt q){ return q.lit*smoothstep(0., .3, q.k)*mix(.52+.32*q.k, 1., gana(q.k)); }
 vec3 iris(Pt q, vec3 br, vec3 ir, vec3 pu){ float g = vF*3.2, w = fwidth(g)+.6; vec3 c = mix(ir, br, smoothstep(31.-w, 31.+w, g)); c *= 1.-.45*exp(-pow((g-31.)/2.8, 2.)); c = mix(pu, c, smoothstep(13.-w, 13.+w, g)); vec3 h = normalize(q.v+normalize(vec3(-.5, .8, .6))); return c*(.45+.6*clamp(dot(q.n, normalize(vec3(-.2, .5, .8))), 0., 1.))+vec3(.9)*pow(max(dot(q.n, h), 0.), 160.); }
-vec3 fogo(Pt q){ float x = clamp(.30+.75*pow(max(dot(q.n, q.v), 0.), 1.4), 0., 1.2); vec3 c = mix(quente2, quente, x); c = mix(c, vec3(1., .84, .58), pow(q.fio, 4.)*.40*q.rel*x); return c*(1.-.55*(1.-q.fio)*q.rel)*(1.-.45*q.linha)*mix(vec3(.50, .36, .40), vec3(1.), clamp(q.k*pulso*1.5-.5, 0., 1.)); }
+vec3 fogo(Pt q){ float x = clamp(.30+.75*pow(max(dot(q.n, q.v), 0.), 1.4), 0., 1.2); float g = gana(q.k); vec3 c = mix(vec3(.86, .34, .17)*mix(.34, 1., x), mix(quente2, mix(quente, vec3(1., .45, .10), .5*g*g), x)*(1.+.12*g*g), g); c = mix(c, vec3(1., .84, .58), pow(q.fio, 4.)*mix(.14, .42, g)*q.rel*x); return c*(1.-.55*(1.-q.fio)*q.rel)*(1.-.45*q.linha); }
 `;
 const CORPO = `void main(){ Pt q = ponto(); float wr = dot(q.n, normalize(vec3(-.5, .72, .62)))*.5+.5; float luz = wr*wr, contra = pow(q.fr, 3.)*clamp(dot(q.n, vec3(.85, .25, -.2))*.7+.45, 0., 1.);
   vec3 b = vec3(.80, .83, .88); vec3 c = b*mix(vec3(.10, .12, .17), vec3(1.02, 1., .98), luz); vec3 hf = normalize(q.v+normalize(vec3(-.5, .72, .62))); c += vec3(.16)*pow(max(dot(q.n, hf), 0.), 26.); c *= 1.-.75*(1.-q.fio)*q.rel; c *= (1.-.55*q.linha)*q.vol; c += vec3(.35, .50, 1.)*contra*.55;
   vec3 pano = vec3(.055, .06, .072)*(.5+1.5*luz)+vec3(.30, .42, .9)*contra*.35+vec3(.05)*pow(max(dot(q.n, hf), 0.), 14.); c = mix(c, pano, q.sh);
-  c = mix(c, iris(q, vec3(.78, .80, .84), vec3(.26, .30, .37), vec3(.03)), q.olho); float l = luzK(q); vec3 h = fogo(q)*q.vol*(.45+.75*luz)+vec3(1., .5, .2)*pow(max(dot(q.n, hf), 0.), 22.)*.35+vec3(1., .4, .15)*contra*.5; c = mix(c, h, l); gl_FragColor = vec4(c, 1.); }`;
-const HALO = `void main(){ float n = clamp(dot(normalize(vN), normalize(-vP)), 0., 1.); float l = (1.-smoothstep(-.9, .5, vD))*vK*pulso; gl_FragColor = vec4(quente, clamp(l*pow(n, 1.6)*forca, 0., 1.)); }`;
+  c = mix(c, iris(q, vec3(.78, .80, .84), vec3(.26, .30, .37), vec3(.03)), q.olho); float l = luzK(q); vec3 h = fogo(q)*q.vol*(.45+.75*luz)+(vec3(1., .5, .2)*pow(max(dot(q.n, hf), 0.), 22.)*.35+vec3(1., .4, .15)*contra*.5)*mix(.35, 1., gana(q.k)); c = mix(c, h, l); gl_FragColor = vec4(c, 1.); }`;
+const HALO = `void main(){ float n = clamp(dot(normalize(vN), normalize(-vP)), 0., 1.); float l = (1.-smoothstep(-.9, .5, vD))*vK*pow(gana(vK), 1.6); gl_FragColor = vec4(quente, clamp(l*pow(n, 1.6)*forca, 0., 1.)); }`;
 function material(U, frag, op, extra = '') {
   const m = new T.MeshBasicMaterial(op); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = VERT; s.fragmentShader = extra+COMUM+frag; }; m.customProgramCacheKey = () => frag.length+':'+frag.slice(0, 90)+extra; m.toneMapped = false; return m; }
 // ---------- peças dos aparelhos
@@ -156,9 +158,9 @@ window.Boneco = { MOV: {}, Pose, anilhas, D, conta: { I, mm, mv, so, su, ve, po,
   const R = new T.WebGLRenderer({ canvas: tela, antialias: true, alpha: true, preserveDrawingBuffer: !!op.guardar }); R.setClearColor(0, 0);
   const cena = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, 20, 4000), mundo = new T.Group(), vira = new T.Group(); mundo.rotation.x = -Math.PI/2; vira.add(mundo); cena.add(vira);
   cena.add(new T.HemisphereLight(0xe4ecff, 0x2a3a78, 1.5)); const sol = new T.DirectionalLight(0xffffff, 2.7); sol.position.set(-140, 220, 230); cena.add(sol); const con = new T.DirectionalLight(0x86a8ff, 1.6); con.position.set(200, 90, -160); cena.add(con);
-  const B = new Float32Array(NB*12), L = new Float32Array(16), U = { B: { value: B }, L: { value: L }, casca: { value: 0 }, flexa: { value: 0 }, tempo: { value: 0 }, pulso: { value: 1 }, estilo: { value: 0 }, fibra: { value: 1 }, divisa: { value: .15 }, volume: { value: .4 }, quente: { value: new T.Color() }, quente2: { value: new T.Color() }, forca: { value: 1 } };
+  const B = new Float32Array(NB*12), L = new Float32Array(16), U = { B: { value: B }, L: { value: L }, casca: { value: 0 }, flexa: { value: 0 }, tempo: { value: 0 }, pulso: { value: [1, 1] }, estilo: { value: 0 }, fibra: { value: 1 }, divisa: { value: .15 }, volume: { value: .4 }, quente: { value: new T.Color() }, quente2: { value: new T.Color() }, forca: { value: 1 } };
   U.quente.value.setRGB(1, .36, .07); U.quente2.value.setRGB(.46, .035, .02); const g = malha(), faz = (m, o) => { const x = new T.Mesh(g, m); x.frustumCulled = false; x.renderOrder = o; mundo.add(x); return x; };
-  faz(material(U, CORPO, {}), 2); const U2 = { ...U, casca: { value: 2.0 }, forca: { value: .30 } }, hm = material(U2, HALO, { transparent: true, depthWrite: false, blending: 2 }, 'uniform float forca;\n'); hm.customProgramCacheKey = () => 'halo'; faz(hm, 4);
+  faz(material(U, CORPO, {}), 2); const U2 = { ...U, casca: { value: 2.0 }, forca: { value: .38 } }, hm = material(U2, HALO, { transparent: true, depthWrite: false, blending: 2 }, 'uniform float forca;\n'); hm.customProgramCacheKey = () => 'halo'; faz(hm, 4);
   // sombra macia no chão: cada parte do corpo escurece o chão, mais forte quanto mais perto dele
   const SA = Array.from({ length: NS }, () => new Float32Array(4)), SB = Array.from({ length: NS }, () => new Float32Array(2)), fa = new Float32Array(NS*4), fb = new Float32Array(NS*2), UC = { A: { value: fa }, H: { value: fb } }, cm = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
   cm.onBeforeCompile = s => { Object.assign(s.uniforms, UC); s.vertexShader = 'varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }'; s.fragmentShader = `varying vec2 q; uniform vec4 A[${NS}]; uniform vec2 H[${NS}];
@@ -187,6 +189,6 @@ window.Boneco = { MOV: {}, Pose, anilhas, D, conta: { I, mm, mv, so, su, ve, po,
     // q.meia: abertura da lente; q.sx e q.sy: para onde o centro da imagem vai na tela (-1 a 1). Servem para o boneco crescer do lugar em que estava até a tela cheia
     camera(giro, cima, q) { vira.rotation.y = giro; const c = Math.cos(cima*rad), s = Math.sin(cima*rad), cy = q.cy-q.d*MEIA*(q.folga || 0); cam.position.set(q.cx, cy*c+q.d*s, -cy*s+q.d*c); cam.up.set(0, 1, 0); cam.rotation.set(-cima*rad, 0, 0); cam.near = Math.max(10, q.d-320); cam.far = q.d+600; cam.fov = 2*Math.atan(q.meia || MEIA)/rad; cam.updateProjectionMatrix(); if (q.sx || q.sy) { const e = cam.projectionMatrix.elements; e[8] = -(q.sx || 0); e[9] = -(q.sy || 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); } return api; },
     onde(n) { return P.junta(n); }, tela(v) { const q = V3(v); mundo.updateWorldMatrix(true, false); cam.updateMatrixWorld(); q.applyMatrix4(mundo.matrixWorld).project(cam); return [(q.x+1)/2, (1-q.y)/2, q.z]; },
-    desenha(s = 0, pulso = 1) { U.tempo.value = s; U.pulso.value = pulso; R.render(cena, cam); return api; } };
+    desenha(s = 0, luz = [1, 1]) { U.tempo.value = s; U.pulso.value = luz; R.render(cena, cam); return api; } };
   return api; } };
 })();

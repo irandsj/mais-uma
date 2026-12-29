@@ -1,9 +1,23 @@
 // O manequim dentro do palco: escolhe o movimento, anda com o tempo, gira com o dedo e avisa a frase e o lugar do erro.
 // O corpo e os aparelhos estão em boneco.js; as poses de cada exercício, em movimentos.js.
+// Em que ponto do movimento ele está neste instante, e quanto cada lado do corpo faz de força: luz = [esquerdo, direito], de 0 (solto) a 1 (contraído).
+// Acende cedo, quando a força começa, fica aceso enquanto segura e apaga junto com a volta.
+window.Boneco.passo = (mov, tempo) => {
+  const lim = x => Math.max(0, Math.min(1, x)), suave = x => x * x * (3 - 2 * x), total = mov.ciclo.reduce((s, c) => s + c[0], 0);
+  const feito = t => mov.vaivem ? Math.abs(2 * t - 1) : mov.metades ? 1 - Math.abs(4 * (t % .5) - 1) : t; // quanto da contração já foi feito
+  let r = tempo % total, t = 0, frase = '', vai = 0;
+  for (const [d, a, b, f] of mov.ciclo) { if (r <= d) { t = a + (b - a) * (mov.gira ? r / d : suave(r / d)); frase = f; vai = Math.sign(b - a); break; } r -= d; }
+  const vezes = mov.vaivem || mov.metades ? 2 : 1, piso = total / vezes < 1.3 ? .35 : 0; // repete muito depressa: varia menos, para não virar pisca-pisca
+  const clara = x => piso + (1 - piso) * x;
+  if (mov.passos != null) { const l = x => clara(.5 + .5 * Math.cos(2 * Math.PI * (t - mov.passos - x))); return { t, frase, luz: mov.juntos ? [l(0), l(0)] : [l(0), l(.5)] }; }
+  const u = feito(t), sobe = vai && feito(lim(t + vai * .001)) > u, x = clara(sobe ? suave(lim(u / .75)) : u ** 1.4);
+  const lado = mov.lado || (mov.metades ? (t < .5 ? 'D' : 'E') : '');
+  return { t, frase, luz: [lado === 'D' ? piso : x, lado === 'E' ? piso : x] };
+};
 window.criarFigura = (canvas, aoMudar) => {
   const { MOV, anilhas, criar } = window.Boneco, mix = (a, b, k) => a + (b - a) * k, suave = x => x * x * (3 - 2 * x), PAR = ['braco', 'ante', 'mao', 'coxa', 'perna', 'pe'];
   const fig = criar(canvas);
-  let mov = MOV.parado, atual = null, tempo = 0, erro = 0, querErro = 0, giro = 0, querGiro = 0, vista = null, folga = 0, tocando = true, parado = false, preso = false, girar = true, piscando = false, relogio = 0, viradas = null, fase = '';
+  let mov = MOV.parado, atual = null, tempo = 0, erro = 0, querErro = 0, giro = 0, querGiro = 0, vista = null, folga = 0, tocando = true, parado = false, preso = false, girar = true, piscando = false, relogio = 0, luz = null, viradas = null, fase = '';
   let solta = null, ponte = null, olho = null, inc = 0, querInc = 0, taxa = 7, mao = false; // ver de perto: explicado lá embaixo
 
   // nitidez: desenha sempre com pelo menos 2 pontos por pixel (até 3 nas telas que têm), para as fibras não borrarem. Se o celular não acompanha, baixa; se baixar não ajudou, volta e não mexe mais
@@ -20,16 +34,15 @@ window.criarFigura = (canvas, aoMudar) => {
 
   function quadro(dt, quieto) {
     if (tocando) tempo += dt;
-    let pulso = 1;
-    if (piscando) { // acende rápido, fica aceso e apaga devagar; a cada quatro piscadas vira, se tem músculo dos dois lados
-      relogio += dt; const f = relogio % 1.3 / 1.3; if (relogio) pulso = .14 + .86 * suave(f < .3 ? f / .3 : f < .55 ? 1 : 1 - (f - .55) / .45);
+    const p = window.Boneco.passo(mov, tempo); let quer = piscando ? p.luz : [1, 1];
+    if (piscando && mov.parado) { // em pé: contrai e solta sem sair do lugar. A cada duas vezes vira, se tem músculo dos dois lados
+      relogio += dt; const f = relogio % 2.6; quer = Array(2).fill(suave(f < .7 ? f / .7 : f < 1.1 ? 1 : f < 2.1 ? 2.1 - f : 0));
       if (viradas && !preso && !solta) { const v = viradas[Math.floor(relogio / 5.2) % 2]; if (v !== viradas.agora) { viradas.agora = v; api.ver(v); } }
     }
     const k = 1 - Math.exp(-dt * 7); erro = Math.abs(erro - querErro) < .002 ? querErro : mix(erro, querErro, k); if (preso === false && !mao) { const g = 1 - Math.exp(-dt * taxa); giro = mix(giro, querGiro, g); inc = mix(inc, querInc, g); }
-    const total = mov.ciclo.reduce((s, c) => s + c[0], 0); let r = tempo % total, t = 0, f = '';
-    for (const [d, a, b, frase] of mov.ciclo) { if (r <= d) { t = mix(a, b, mov.gira ? r / d : suave(r / d)); f = frase; break; } r -= d; }
-    fig.por(t, erro);
-    fig.camera(giro, mov.cima + inc, olhar(dt, k)).desenha(tempo, pulso);
+    luz = luz ? luz.map((x, i) => mix(x, quer[i], 1 - Math.exp(-dt * 18))) : quer;
+    const f = p.frase; fig.por(p.t, erro);
+    fig.camera(giro, mov.cima + inc, olhar(dt, k)).desenha(tempo, luz);
     if (quieto) return;
     const [x, y] = mov.marca ? fig.tela(fig.onde(mov.marca + (PAR.includes(mov.marca) ? (Math.sin(giro) > 0 ? 'D' : 'E') : ''))) : [0, 0]; // braço ou perna: marca o que está mais perto
     aoMudar({ fase: f, trocou: f !== fase, erro: querErro, x, y }); fase = f;
@@ -114,7 +127,7 @@ window.criarFigura = (canvas, aoMudar) => {
     dar(g, i) { mao = false; taxa = 14; querGiro += g; querInc = limInc(querInc + i); },
     // o que mostrar. c: { id, kg, alvo, giros, pisca, folga, perto }. id sem movimento usa o manequim em pé. alvo: músculos acesos, de 0 a 1. perto: altura em cm onde o quadro começa
     usar(c) {
-      atual = c; mov = MOV[c.id] || MOV.parado; tempo = relogio = 0; preso = false; querErro = erro = 0; folga = c.folga || 0; vista = solta = ponte = null; mao = false; inc = querInc = 0; taxa = 7;
+      atual = c; mov = MOV[c.id] || MOV.parado; tempo = relogio = 0; luz = null; preso = false; querErro = erro = 0; folga = c.folga || 0; vista = solta = ponte = null; mao = false; inc = querInc = 0; taxa = 7;
       const g = c.giros || [mov.giro * Math.PI / 180]; giro = querGiro = g[0]; viradas = c.pisca && g[1] != null ? Object.assign([...g], { agora: g[0] }) : null; piscando = !!c.pisca;
       fig.usar(mov, c.perto).carga(c.kg || 0).acender(c.alvo || {});
       if (canvas.clientWidth) { medir(); quadro(0, true); }

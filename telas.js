@@ -257,7 +257,7 @@ acoes.testarSom = () => { MU.ligarAudio(); MU.bip(); avisar(S.config.som || MU.v
 paginas.config = () => S.papel === 'personal' ? { titulo: 'Configurações', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>Exercícios</h2><ul class="lista">${chave('boneco', 'Boneco 3D', 'Desligado, mostra o desenho dos músculos')}</ul></section>
-  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button><p class="nota">Seu cadastro e as fichas dos alunos também vão para o servidor, para a senha abrir no celular de cada um.</p></section>` } : ({ titulo: 'Configurações', html: `
+  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button><p class="nota">Seu cadastro, os alunos e as fichas também ficam no servidor: é assim que a senha abre no celular de cada um e que o seu código traz tudo de volta.</p></section>` } : ({ titulo: 'Configurações', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>Durante o treino</h2><ul class="lista">
     ${chave('som', 'Som', 'Toca quando o descanso acaba')}${MU.vibra ? chave('vibrar', 'Vibração', 'Vibra quando o descanso acaba') : ''}${chave('tela', 'Tela sempre acesa', 'O celular não apaga no meio do treino')}${chave('boneco', 'Boneco 3D', 'Desligado, mostra o desenho dos músculos')}</ul>
@@ -265,7 +265,7 @@ paginas.config = () => S.papel === 'personal' ? { titulo: 'Configurações', htm
   <section class="bloco"><h2>Seus dados</h2>${temExemplo() ? '<button class="contorno" data-a="limparExemplos">Apagar só os exemplos</button>' : ''}<button class="contorno perigo" data-a="zerar">Apagar meus registros</button><p class="nota">Seus treinos, pesos e medidas ficam guardados só neste aparelho.</p></section>` });
 const apagar = (titulo, txt, sim) => abrir(titulo, `<p>${txt} Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() { sim(); fechar(); MU.aba(MU.casa()); } });
 acoes.zerar = () => S.papel === 'personal'
-  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro somem deste celular e do servidor. As senhas dos seus alunos param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
+  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro somem deste celular e do servidor. As senhas dos alunos e o seu código param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
   : apagar('Apagar meus registros?', 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { Object.assign(S, MU.branco(MU.meuAluno())); MU.sincronizar(); avisar('Registros apagados'); });
 
 // ---------- anotar um treino que já foi feito

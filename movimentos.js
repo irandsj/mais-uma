@@ -1,5 +1,6 @@
 /* Os movimentos do manequim. Cada um diz a pose no ponto t (0 = músculo solto, 1 = fim do esforço) e, com e = 1, a mesma pose com o erro comum.
    ciclo: [segundos, de, até, frase]. giro: de que lado olhar (graus; 0 = de frente, 180 = de costas). cima: quanto a câmera olha de cima. marca: junta onde fica o círculo do erro.
+   O músculo acende conforme t (Boneco.passo, em figura.js). Para os que não são "0 solto, 1 contraído" nos dois lados: lado, vaivem, metades e passos, no fim de movimentos-novos.js.
    perto: altura em cm onde o quadro começa, nos exercícios em que a parte de baixo não importa. */
 (() => {
 'use strict';

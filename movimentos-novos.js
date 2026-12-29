@@ -138,3 +138,15 @@ MOV.escada = { gira: 1, ciclo: [[1.5, 0, 1, 'Um degrau de cada vez']], giro: 60,
     cada(l => { const u = (t+(l === 'E' ? 0 : .5))%1; let q, a = 0, h = 0; if (u < .62) { q = pisa(u); a = 26*suave(u, .46, .62); } else { const k = (u-.62)/.38, i = pisa(.62), f = pisa(0), m = suave(k, 0, 1); q = { y: mi(i.y, f.y, m)+7*Math.sin(Math.PI*k), z: mi(i.z, f.z, suave(k, 0, .8)) }; h = 9*Math.sin(Math.PI*k); a = mi(26, 0, suave(k, .1, .9)); } naBola(P, l, 11, q.y-3, a, q.z+h, [.12, -1, 0]); const y = mi(-14, -22, e); P.mao(l, [28, y, 136-(y+20)*.9], [.7, .8, -.6], [-.5, 0, -1], FRENTE).dedos(l); }); return P; },
   move(K, P, p, t) { const f = (2*t)%1; K.dg.forEach((o, i) => { const k = i-1+f; o.position.set(0, -26+DY*k, 58-DZ*k-DZ/2+.5); }); } };
 })();
+// ---------- quem faz a força, para o músculo acender na hora certa (Boneco.passo, em figura.js)
+// lado: só um lado trabalha. vaivem: a força está nas duas pontas (t 0 e 1). metades: um lado em cada metade do ciclo. passos: em que t a perna esquerda empurra (a direita é meia volta depois; juntos: as duas)
+(() => {
+  const { MOV } = window.Boneco, por = (ids, o) => ids.split(' ').forEach(id => Object.assign(MOV[id], o));
+  por('serrote lateral-polia rotacao concentrada bulgaro afundo subida stiff-unilateral ponte-unilateral panturrilha-unilateral gluteo-polia gluteo-maquina quatro-apoios flexora-pe', { lado: 'D' });
+  por('abducao-deitado', { lado: 'E' }); por('alternada passada', { metades: 1 }); por('bicicleta-solo obliquo giro-russo escalador inseto', { vaivem: 1 });
+  por('caminhada escada', { passos: .3 }); por('esteira bicicleta', { passos: .25 }); por('eliptico', { passos: .5 }); por('corda-pular', { passos: .15, juntos: 1 });
+  // câmera de onde o músculo que acende aparece (de frente, o trabalho destes fica escondido)
+  const olha = (ids, giro) => por(ids, { giro });
+  olha('romeno stiff stiff-halteres bom-dia lombar-banco', 130); olha('stiff-unilateral', 138); olha('cavalinho serrote', 140); olha('abdutora', 125); olha('abducao-deitado', -135);
+  olha('gluteo-maquina', -132); olha('gluteo-polia', 115); olha('quatro-apoios', 115); olha('pulldown', 108); olha('desenvolvimento-maquina', 150); olha('testa', 32);
+})();

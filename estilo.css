@@ -141,6 +141,7 @@ input[type=checkbox]:checked::after { transform: translateX(20px); }
 label:has(> input.oculto:focus-visible) { outline: 3px solid var(--texto-acao); outline-offset: 2px; } .entrada label:has(> input.oculto:focus-visible) { outline-color: #fff; }
 .entrada .teste { padding: 12px 14px; border-radius: 12px; background: #ffffff1f; color: #fff; } .entrada .claro:active { background: #e3e9ff; }
 .convite { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border-radius: 14px; background: var(--amarelo); color: var(--tinta-amarelo); transition: transform 140ms var(--sai); } .convite small { color: inherit; } .convite:active { transform: scale(.98); }
+.entrada .link { color: #fff; } .entrada input.codigo { text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .entrada :focus-visible { outline-color: #fff; }
 
 /* ---------- Início */
@@ -172,8 +173,8 @@ label:has(> input.oculto:focus-visible) { outline: 3px solid var(--texto-acao); 
 #quadro #palco[data-corta="1"] #boneco { mask-image: linear-gradient(#000 calc(100% - 120px), #0000 calc(100% - 6px)); }
 #mapa { position: absolute; inset: 40px 56px 12px; display: grid; place-items: center; }
 #mapa .corpo { height: 100%; max-width: 100%; }
-#mapa.pisca .m1 { animation: pisca 1.1s ease-in-out infinite alternate; }
-@keyframes pisca { to { opacity: .25; } }
+#mapa.pisca .m1 { animation: pisca 1.3s ease-in-out infinite alternate; }
+@keyframes pisca { to { opacity: .45; } }
 #fase { position: absolute; inset: 0 16px auto; color: #dbe3ff; font-weight: 560; line-height: 1.35; pointer-events: none; }
 #controles { position: absolute; left: 6px; bottom: 6px; display: grid; }
 #controles button, #b-perto, #b-sair { width: 44px; height: 44px; display: grid; place-items: center; color: #c9d4ff; transition: transform 140ms var(--sai); }
@@ -318,6 +319,9 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; } :
 .perguntas { display: grid; gap: 20px; } .perguntas li { display: grid; gap: 8px; } .perguntas p { font-weight: 580; }
 
 /* ---------- o lado do personal */
+.guarda { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border-radius: 14px; text-align: left; background: light-dark(#fff3c4, #3b3410); color: light-dark(#4d3d00, #ffe689); transition: transform 140ms var(--sai); }
+.guarda .txt { flex: 1; min-width: 0; } .guarda small { color: inherit; } .guarda .ic { width: 20px; height: 20px; flex: none; } .guarda:active { transform: scale(.98); }
+.senha b.codigo { font-size: clamp(1.2rem, 6.4vw, 1.75rem); font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
 .senha { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--hoje); } .senha .contorno { width: auto; padding: 0 16px; flex: none; }
 .senha .txt { min-width: 0; } .senha b.falta { font-size: 1.15rem; font-weight: 620; line-height: calc(clamp(1.5rem, 7.4vw, 2rem) * 1.1); } .contorno:disabled { opacity: .45; transform: none; }
 .senha b { white-space: nowrap; font-size: clamp(1.5rem, 7.4vw, 2rem); line-height: 1.1; letter-spacing: -.01em; font-weight: 720; }

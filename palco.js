@@ -25,7 +25,8 @@ MU.palco = (() => {
     if (!p) MU.perto.fechar(true);
     caixa.hidden = !p; if (!p) { fig?.parar(true); return; }
     const e = p.ex && EX[p.ex], mus = e ? e.mus : p.mus, mus2 = e ? e.mus2 : [], em3d = S.config.boneco && (criar(), fig), qual = p.ex || p.mov, move = !!(em3d && fig.tem(qual)), calmo = MU.calmo.matches;
-    const pisca = !!p.pisca && !calmo, nova = JSON.stringify([qual, mus, pisca, !!em3d]);
+    const pisca = (move || !!p.pisca) && !calmo, // fazendo o exercício, o músculo sempre acende na hora da força
+      nova = JSON.stringify([qual, mus, pisca, !!em3d]);
     legenda = p.legenda ?? (e ? `${nomes(e.mus)}${e.mus2.length ? `, com ajuda de ${minuscula(nomes(e.mus2))}` : ''}` : '');
     const perto = !move && mus.length && !mus.some(m => PERNAS.includes(m)) ? 46 : undefined; // em pé, sem perna no treino: do joelho para cima
     if (!em3d || nova !== chave) MU.perto.fechar(true);

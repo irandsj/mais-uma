@@ -33,9 +33,9 @@ const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="pape
 paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entrada comeco">
   ${MARCA}<h1 tabindex="-1">Como você vai usar o Mais Uma?</h1>
   ${escolha('aluno', 'halter', 'Sou aluno', 'Entrar com a senha do personal')}
-  ${escolha('personal', 'alunos', 'Sou personal', S.treinador ? `Continuar como ${esc(S.treinador.nome)}` : 'Cadastrar alunos e montar fichas')}
+  ${escolha('personal', 'alunos', 'Sou personal', S.nuvem?.outro ? 'Trazer seu cadastro com o código' : S.treinador ? `Continuar como ${esc(S.treinador.nome)}` : 'Cadastrar alunos e montar fichas')}
   ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b><small>Leva menos de um minuto</small></span>${ic('seta')}</button>` : ''}</section>` });
-acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
+acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.nuvem?.outro) return MU.ir('trazer'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
 const guardarSempre = () => { try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ } };
 const comoPersonal = () => { S.papel = 'personal'; S.personal = null; MU.aba('alunos'); guardarSempre(); };
 
@@ -92,10 +92,50 @@ paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<se
   <h1 tabindex="-1">Seu cadastro</h1><p>É assim que os seus alunos vão ver você.</p>
   ${MU.camposDele()}
   <button class="grande claro" data-a="cadastrar">Começar</button>
+  <button class="link so" data-a="ir" data-v="trazer">Já tenho cadastro</button>
   <p class="teste">Seu nome, sua foto e seu WhatsApp aparecem só para os alunos que entram com a senha que você der.</p></section>` });
 acoes.cadastrar = () => {
   for (const id of ['p-nome', 'p-zap']) if (!confere($(id))) return setTimeout(() => $(id)?.focus());
   S.treinador = { nome: $('p-nome').value.trim(), zap: $('p-zap').value.trim(), foto: rascunho.foto }; comoPersonal();
+};
+
+// ---------- o personal que trocou de celular traz tudo com o código
+paginas.trazer = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
+  <h1 tabindex="-1">Traga o seu cadastro</h1><p>Seus alunos, as senhas e as fichas voltam como estavam.</p>
+  <label class="campo">Código<input id="codigo" class="codigo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="codigo-erro codigo-onde"></label>
+  <p id="codigo-erro" class="recado" role="alert"></p>
+  <button class="grande claro" data-a="trazer">Trazer tudo</button>
+  <p id="codigo-onde">São 12 letras e números. No outro celular, ele fica em Perfil, Cópia de segurança.</p>
+  <p class="teste">O cadastro sai do outro celular: só um por vez pode mudar as fichas. Seus alunos não precisam fazer nada.</p>
+  ${S.nuvem?.outro ? '<button class="link so" data-a="doZero">Começar um cadastro novo</button>' : ''}</section>`,
+  depois() {
+    const c = $('codigo'); c.addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.trazer(); });
+    // os tracinhos aparecem sozinhos enquanto a pessoa digita no fim; no meio do código, nada se mexe
+    c.addEventListener('input', ev => { if (c.selectionStart !== c.value.length || /^delete/.test(ev.inputType || '')) return; const v = limpo(c.value); c.value = v.length > 12 ? v : v.replace(/(.{4})(?=.)/g, '$1-'); });
+  } });
+const limpo = v => v.toUpperCase().replace(/[^0-9A-Z]/g, ''), doCodigo = v => limpo(v).replace(/O/g, '0').replace(/[IL]/g, '1');
+const naoTrouxe = r => ['codigo', 'formato'].includes(r.erro) ? 'Esse código não existe. Se você criou outro depois, só o mais novo vale.' : r.erro === 'espere' ? naoEntrou(r)
+  : navigator.onLine === false ? 'Sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.' : 'Não deu para trazer agora. Tente de novo daqui a pouco.';
+acoes.trazer = async () => {
+  if (entrando) return;
+  const c = $('codigo'), v = doCodigo(c.value), erro = t => { $('codigo-erro').textContent = t; c.setAttribute('aria-invalid', 'true'); setTimeout(() => c.focus()); };
+  if (!v) return erro('Digite o código para continuar.');
+  if (v.length !== 12) return erro(`O código tem 12 letras e números. Aqui ${v.length === 1 ? 'tem 1' : `são ${v.length}`}.`);
+  const b = MU.tela.querySelector('[data-a="trazer"]'); entrando = b.disabled = true; b.textContent = 'Trazendo…'; $('codigo-erro').textContent = ''; c.removeAttribute('aria-invalid');
+  const r = await MU.nuvem.voltar(v); entrando = false;
+  if (r.erro) { if (!c.isConnected) return; b.disabled = false; b.textContent = 'Trazer tudo'; return erro(naoTrouxe(r)); }
+  c.blur(); comoPersonal(); // o outro celular já saiu da conta: entra mesmo se a pessoa voltou uma tela enquanto esperava
+  const l = [r.alunos && quantos(r.alunos, 'aluno', 'alunos'), r.fichas && quantos(r.fichas, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e '); avisar(l ? `Tudo de volta: ${l}` : 'Seu cadastro está de volta', true);
+};
+// o cadastro foi para outro celular e aqui vai começar outro, do zero
+acoes.doZero = () => abrir('Começar um cadastro novo?', `<p>Os alunos e as fichas que ficaram aqui saem deste celular. No outro, nada muda.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Começar</button></div>`, { sim() {
+  fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
+} });
+// já entrou com um cadastro novo e só depois lembrou do código
+acoes.outraConta = () => {
+  const n = MU.nuvem.meus().length, f = S.fichas.length, vai = () => { fechar(); S.papel = S.personal = null; S.pilha = ['comeco']; MU.ir('trazer'); }; if (!n && !f) return vai();
+  const l = [n && quantos(n, 'aluno', 'alunos'), f && quantos(f, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e ');
+  abrir('Trocar pelo outro cadastro?', `<p>${n + f > 1 ? 'Saem' : 'Sai'} deste celular ${l}${n ? `, e ${n > 1 ? 'as senhas deles deixam' : 'a senha dele deixa'} de valer` : ''}. Entra o que está guardado com o código.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Digitar o código</button></div>`, { sim: vai });
 };
 
 acoes.sair = () => {
