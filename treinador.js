@@ -15,8 +15,8 @@ const situacao = a => {
   return MU.acompanhar.selo(a.id) + (d ? dado('calendario', d, venceu ? 'ruim' : '', `${venceu ? 'Ficha venceu em' : 'Ficha até'} ${d}`) : '');
 };
 const linhaDe = a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situacao(a));
-// o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
-const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b></span>${ic('seta')}</button>` : '';
+// sem e-mail, perder o celular é perder os alunos: a lista lembra quem começou antes de existir a conta
+const lembrete = () => S.nuvem?.email ? '' : `<button class="guarda" data-a="ir" data-v="conta"><span class="txt"><b>Cadastre seu e-mail</b><small>Para não perder seus alunos</small></span>${ic('seta')}</button>`;
 MU.situacao = situacao;
 const temAluno = () => S.alunos.some(a => !a.exemplo), listaAlunos = () => `<ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>`; // o aluno de exemplo não conta
 paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${temAluno() ? `${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}<h2>Alunos</h2>${listaAlunos()}` : ''}</section>
@@ -219,21 +219,6 @@ MU.novoId = novoId; MU.dasFichas = { novoId, juntos, temExercicio, situacao, lin
 
 // ---------- Perfil do personal
 paginas.eu = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Perfil</h1>${MU.camposDele()}</section>
-  <section class="bloco"><ul class="lista">${linha('marca', `<span class="foto cor-dele">${ic('imagem')}</span>`, 'Sua marca')}${linha('copia', `<span class="foto">${ic('arquivo')}</span>`, 'Cópia de segurança', S.nuvem?.codigo && !S.nuvem.guardou ? dado('alerta', 'Guarde o seu código', 'olho') : '')}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Ajustes')}</ul>
+  <section class="bloco"><ul class="lista">${linha('marca', `<span class="foto cor-dele">${ic('imagem')}</span>`, 'Sua marca')}${linha('conta', `<span class="foto">${ic('cadeado')}</span>`, 'E-mail e senha', S.nuvem?.email ? '' : dado('alerta', 'Falta cadastrar', 'olho'))}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Ajustes')}${linha('ajuda', `<span class="foto">${ic('ajuda')}</span>`, 'Ajuda')}</ul>
   <button class="link perigo so" data-a="sair">Sair</button><p class="nota meio">Mais Uma ${MU.VERSAO}</p></section>` });
-
-// ---------- a cópia de segurança: o código que traz tudo em outro celular
-paginas.copia = () => ({ titulo: 'Cópia de segurança', html: `<section class="bloco"><p>Trocou de celular? Digite este código no novo.</p>
-  <div class="senha"><span class="txt"><small>Seu código</small><b class="codigo${S.nuvem?.codigo ? '' : ' falta'}" id="c-codigo">${MU.nuvem.codigoTxt()}</b></span></div>
-  <p class="nota" id="c-estado" aria-live="polite">${esc(MU.nuvem.copiaTxt())}</p>
-  <button class="grande" id="c-copiar"${S.nuvem?.codigo ? '' : ' disabled'} data-a="copiarCodigo">Copiar código</button>
-  ${S.nuvem?.codigo && !S.nuvem.guardou ? '<button class="contorno" data-a="guardouCodigo">Já anotei</button>' : ''}
-  <p class="nota sinal">${ic('cadeado')}Quem tem o código abre o seu cadastro. Não mostre a ninguém.</p></section>
-  <section class="bloco"><button class="contorno" data-a="trocarCodigo"${S.nuvem?.codigo ? '' : ' disabled'}>Criar outro código</button><button class="contorno" data-a="outraConta">Trazer cadastro de outro celular</button></section>` });
-acoes.copiarCodigo = async () => { const ok = await copiar(MU.nuvem.codigoTxt()); if (ok) { S.nuvem.guardou = true; desenhar(); } avisar(ok ? 'Código copiado. Agora cole num lugar seguro' : 'Não deu para copiar. Anote o código.'); };
-acoes.guardouCodigo = () => { S.nuvem.guardou = true; desenhar(); avisar('Certo. O código fica sempre aqui'); };
-acoes.trocarCodigo = () => abrir('Criar outro código?', `<p>O código de agora deixa de valer. Faça isso se alguém viu o seu.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno" data-f="sim">Criar outro</button></div>`, { async sim(_, b) {
-  if (b.disabled) return; b.disabled = true; b.textContent = 'Criando…'; const e = await MU.nuvem.trocarCodigo(); if (e === 'outro') return;
-  if (b.isConnected) fechar(); if (!e) desenhar(); avisar(e ? 'Não deu para criar agora. O código de antes continua valendo.' : 'Código novo criado. Guarde este');
-} });
 }

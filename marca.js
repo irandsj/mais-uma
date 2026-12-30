@@ -32,7 +32,7 @@ const estilo = m => {
 };
 
 // de quem é a marca agora: no aplicativo do aluno, a do personal dele (o convite já traz a cor). Na primeira tela, a do Mais Uma
-const daVez = () => !S.papel && S.convite && valida(S.corConvite) ? { cor: S.corConvite } : ['comeco', 'trazer'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
+const daVez = () => !S.papel && S.convite && valida(S.corConvite) ? { cor: S.corConvite } : ['comeco', 'login'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
 const folha = document.createElement('style'); document.head.append(folha); let posta = null;
 let lembrada = ''; // para a abertura do próximo dia já nascer na cor e no tema certos (ver index.html)
 const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema, icone: MU.icone.aplicar() }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };

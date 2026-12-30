@@ -9,6 +9,9 @@ MU.PERSONAL_EXEMPLO = { nome: 'Caio Andrade', zap: '', foto: RETRATO, exemplo: t
 // ---------- foto e WhatsApp do personal, usados no Início, na tela dele e no lado do personal
 const iniciais = nome => { const p = nome.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/); return esc(p.filter((_, i) => !i || i === p.length - 1).map(x => x[0] || '').join('').toUpperCase()); };
 MU.retrato = (classe = '', p = S.personal) => `<span class="avatar ${classe}">${p.foto ? `<img src="${esc(p.foto)}" alt="">` : esc(iniciais(p.nome)) || ic('perfil')}</span>`;
+// o símbolo só existe para quem teve o CREF conferido: sem isso, não aparece nada no lugar
+const ONDAS = Array.from({ length: 20 }, (_, i) => { const a = i * Math.PI / 10, r = i % 2 ? 8.3 : 10; return `${(12 + r * Math.sin(a)).toFixed(2)} ${(12 - r * Math.cos(a)).toFixed(2)}`; }).join('L');
+MU.verificado = p => p?.verificado ? `<svg class="verificado" viewBox="0 0 24 24" role="img" aria-label="CREF verificado"><path d="M${ONDAS}Z"/><path d="m7.8 12.3 2.9 2.9 5.6-6"/></svg>` : '';
 const soNumeros = v => v.replace(/\D/g, ''), zapVale = n => n.length >= 10 && n.length <= 13;
 MU.zap = (classe, miolo, rotulo = '') => {
   const p = S.personal, n = soNumeros(p.zap), nome = rotulo ? ` aria-label="${rotulo}"` : '';
@@ -31,7 +34,7 @@ acoes.conviteExemplo = () => avisar('Aqui abre o WhatsApp com o convite pronto')
 acoes.zapExemplo = () => avisar('Aqui abre a conversa com o seu personal');
 paginas.personal = () => {
   const p = S.personal, ate = S.ficha.ate && new Date(`${S.ficha.ate}T12:00`);
-  return { titulo: 'Meu personal', html: `<section class="ficha-dele">${MU.retrato('maior')}<h2>${esc(p.nome)}</h2><p class="fraco">Seu personal</p></section>
+  return { titulo: 'Meu personal', html: `<section class="ficha-dele">${MU.retrato('maior')}<h2>${esc(p.nome)}${MU.verificado(p)}</h2><p class="fraco">Seu personal${p.cref ? `<br>CREF ${esc(p.cref)}` : ''}</p></section>
     <section class="bloco">${MU.zap('grande', 'Chamar no WhatsApp') || '<p class="nota meio">Seu personal ainda não colocou o WhatsApp.</p>'}
     ${ate ? `<p class="nota meio">Sua ficha ${ate < zero(Date.now()) ? 'venceu em' : 'vale até'} ${ate.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}.</p>` : ''}
     ${p.exemplo ? '<p class="nota meio">Este personal é um exemplo. O seu aparece quando ele passar a senha.</p>' : ''}</section>` };
@@ -41,16 +44,16 @@ paginas.personal = () => {
 // No iPhone, o aplicativo da Tela de Início guarda os dados separado do Safari: por isso o convite vem antes de entrar.
 const noSafari = () => 'instalar' in document.documentElement.dataset && 'standalone' in navigator && !navigator.standalone;
 const MARCA = MU.marca.simbolo('var(--marca)', 'marca');
-const VOLTAR = `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button></header>`;
+const VOLTAR = MU.VOLTAR = `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button></header>`;
 const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="papel" data-v="${papel}"><span class="foto">${ic(icone)}</span><span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('seta')}</button>`;
 paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entrada comeco">
-  ${MARCA}<h1 tabindex="-1">Mais Uma</h1>
+  <div class="nos">${MARCA}<h1 tabindex="-1">Mais Uma</h1></div>
   ${escolha('aluno', 'halter', 'Sou aluno', '')}
-  ${escolha('personal', 'alunos', 'Sou personal', S.nuvem?.outro ? 'Entrar com o código' : S.treinador ? esc(S.treinador.nome) : '')}
+  ${escolha('personal', 'alunos', 'Sou personal', S.nuvem?.outro ? 'Entrar de novo' : S.treinador ? esc(S.treinador.nome) : '')}
   ${noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Primeiro, instale no iPhone</b></span>${ic('seta')}</button>` : ''}</section>` });
-acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.nuvem?.outro) return MU.ir('trazer'); if (S.treinador) return comoPersonal(); rascunho = { nome: '', zap: '', foto: '' }; MU.ir('cadastro'); };
+acoes.papel = v => { if (v === 'aluno') return MU.ir('entrar'); if (S.nuvem?.outro) return MU.ir('login'); if (S.treinador) return comoPersonal(); MU.ir('cadastro'); };
 const guardarSempre = () => { try { navigator.storage?.persist?.(); } catch { /* o navegador decide sozinho */ } };
-const comoPersonal = () => { S.papel = 'personal'; S.personal = null; S.convite = ''; MU.aba('alunos'); guardarSempre(); };
+const comoPersonal = MU.comoPersonal = () => { S.papel = 'personal'; S.personal = null; S.convite = ''; MU.aba('alunos'); guardarSempre(); };
 
 // ---------- entrada do aluno
 paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
@@ -91,7 +94,7 @@ acoes.entrar = async () => {
 function abrirConvite() {
   const [, v] = /^#senha=(\d{8})(?:&.*)?$/.exec(location.hash) || [], [, cor] = /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search) || []; // a cor vem antes da senha para o link abrir também em quem está com uma versão antiga
   if (v) try { history.replaceState(null, '', location.pathname); } catch { /* o endereço fica como está */ }
-  if (!MU.dentro()) { if (v) { S.convite = v; S.corConvite = cor ? `#${cor}` : ''; } if (S.convite && !entrando && !['cadastro', 'trazer'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
+  if (!MU.dentro()) { if (v) { S.convite = v; S.corConvite = cor ? `#${cor}` : ''; } if (S.convite && !entrando && !['cadastro', 'login'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
   S.convite = ''; if (!v) return;
   const local = S.alunos.find(x => x.senha === v), dele = S.papel === 'personal';
   if (!dele && (S.recebida ? S.recebida.senha === v : local?.id === S.aluno)) return; // já está nesta ficha: o link só abriu o aplicativo
@@ -105,75 +108,46 @@ function abrirConvite() {
 }
 MU.abrirConvite = abrirConvite; addEventListener('hashchange', abrirConvite);
 
-// ---------- cadastro do personal: o que o aluno vê no topo do aplicativo dele
-let rascunho = { nome: '', zap: '', foto: '' };
-const dono = () => S.papel === 'personal' ? S.treinador : rascunho;
-MU.camposDele = () => { const p = dono(); return `<label class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><span class="troca" aria-hidden="true">${ic('camera')}</span><input type="file" accept="image/*" class="oculto" data-c="fotoDele" aria-label="${p.foto ? 'Trocar a foto' : 'Escolher foto'}"></label>
+// ---------- o cadastro do personal, no Perfil: é o que o aluno vê no aplicativo dele
+MU.camposDele = () => { const p = S.treinador; return `<label class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><span class="troca" aria-hidden="true">${ic('camera')}</span><input type="file" accept="image/*" class="oculto" data-c="fotoDele" aria-label="${p.foto ? 'Trocar a foto' : 'Escolher foto'}"></label>
   <label class="campo">Nome<input id="p-nome" data-c="dele" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(p.nome)}" aria-describedby="p-erro"></label>
   <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321" value="${esc(MU.zapTxt(p.zap))}" aria-describedby="p-erro"></label>
+  <label class="campo">CREF<input id="p-cref" data-c="dele" name="cref" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30" enterkeyhint="done" placeholder="012345-G/GO" value="${esc(p.cref || '')}" aria-describedby="p-erro p-cref-estado"></label>
+  <div id="p-cref-estado">${estadoCref()}</div>
   <p id="p-erro" class="recado" role="alert"></p>`; };
-// devolve o que falta arrumar. O WhatsApp pode ficar vazio
-const falta = (nome, v) => nome === 'nome' ? (v ? '' : 'Escreva o seu nome. É ele que o aluno vê.') : !v || zapVale(soNumeros(v)) ? '' : 'Confira o WhatsApp: são o DDD e o número.';
+const DE_NOVO = '<button class="link" type="button" data-a="confereCref">Conferir agora</button>', noConselho = {};
+const estadoCref = () => {
+  const p = S.treinador, c = p.cref, diz = (t, mais = '') => `<p class="nota">${t}</p>${mais}`; if (!c) return ''; if (p.verificado) return `<p class="nota sinal">${MU.verificado(p)}Verificado</p>`;
+  if (!MU.contas.crefTemBusca(c)) return diz('Em conferência. O símbolo aparece depois.');
+  if (p.crefEstado === 'nome') { // o nome do registro vem uma vez, para a pessoa só tocar
+    if (!(c in noConselho)) { noConselho[c] = ''; MU.nuvem.buscarCref(c).then(r => { noConselho[c] = r.nome || ''; MU.mostraCref(); }); }
+    return diz('No conselho, esse CREF está com outro nome.', noConselho[c] && `<button class="link" type="button" data-a="nomeDoCref">Usar ${esc(noConselho[c])}</button>`);
+  }
+  return { indo: diz('Conferindo…'), nada: diz('Não achei esse CREF no conselho. Confira o número.'), inativo: diz('Esse registro não está ativo no conselho.'), outro: diz('Esse CREF já está em outra conta.'), depois: diz('Não deu para conferir agora.', DE_NOVO) }[p.crefEstado] || diz('Ainda não conferido.', DE_NOVO);
+};
+MU.mostraCref = () => { if (S.treinador && $('p-cref-estado')) $('p-cref-estado').innerHTML = estadoCref(); };
+acoes.confereCref = () => { if (!S.nuvem) return MU.ir('conta'); S.nuvem.cadastro = ''; S.treinador.crefEstado = 'indo'; MU.mostraCref(); MU.guardar(); };
+acoes.nomeDoCref = () => { const n = noConselho[S.treinador.cref]; if (!n) return; $('p-nome').value = n; mudou.dele($('p-nome')); MU.guardar(); };
+// devolve o que falta arrumar. O WhatsApp e o CREF podem ficar vazios
+const falta = (nome, v) => nome === 'nome' ? (v ? '' : 'Escreva o seu nome. É ele que o aluno vê.') : !v ? '' : nome === 'cref' ? MU.nuvem.crefFalta(v) : zapVale(soNumeros(v)) ? '' : 'Confira o WhatsApp: são o DDD e o número.';
 const confere = c => { const e = falta(c.name, c.value.trim()); $('p-erro').textContent = e; if (e) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); return !e; };
-mudou.dele = c => { if (c.name === 'zap') c.value = MU.zapTxt(c.value); if (S.papel !== 'personal') { rascunho[c.name] = c.value.trim(); if (c.value.trim()) confere(c); return; } if (confere(c)) { S.treinador[c.name] = c.value.trim(); avisar('Cadastro atualizado'); } };
+mudou.dele = c => {
+  if (c.name === 'zap') c.value = MU.zapTxt(c.value); if (!confere(c)) return;
+  const p = S.treinador, v = c.name === 'cref' ? MU.contas.cref(c.value.trim()) : c.value.trim(), antes = p[c.name] || '', poe = () => { p[c.name] = v; if (c.name !== 'zap') { p.verificado = false; p.crefEstado = S.nuvem ? 'indo' : ''; } MU.mostraCref(); avisar('Cadastro atualizado'); };
+  c.value = v; if (v === antes) return;
+  if (!p.verificado || c.name === 'zap') return poe();
+  c.value = antes; // o símbolo vale para este nome e este CREF: mudar um deles pede outra conferência
+  abrir(c.name === 'nome' ? 'Trocar o nome?' : 'Trocar o CREF?', '<p>O símbolo de verificado sai até a próxima conferência.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno" data-f="sim">Trocar</button></div>', { sim() { fechar(); if (c.isConnected) c.value = v; poe(); MU.guardar(); } });
+};
 mudou.fotoDele = c => {
   const f = c.files?.[0], url = f && URL.createObjectURL(f), img = new Image(); if (!f) return; c.value = '';
   img.onload = () => { // um quadrado de 320 px, recortado do meio: cabe na memória e fica nítido no círculo
-    const l = Math.min(img.naturalWidth, img.naturalHeight), q = document.createElement('canvas'), p = dono(); q.width = q.height = 320;
+    const l = Math.min(img.naturalWidth, img.naturalHeight), q = document.createElement('canvas'), p = S.treinador; q.width = q.height = 320;
     q.getContext('2d').drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 320, 320); URL.revokeObjectURL(url);
     p.foto = q.toDataURL('image/jpeg', .85); if ($('p-retrato')) $('p-retrato').innerHTML = MU.retrato('maior', p); MU.guardar();
   };
   img.onerror = () => { URL.revokeObjectURL(url); avisar('Essa foto não abriu. Tente outra.'); };
   img.src = url;
-};
-paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
-  <h1 tabindex="-1">Seu cadastro</h1>
-  ${MU.camposDele()}
-  <button class="grande claro" data-a="cadastrar">Começar</button>
-  <button class="link so" data-a="ir" data-v="trazer">Já tenho cadastro</button>
-  <p class="teste">Só os seus alunos veem.</p></section>` });
-acoes.cadastrar = () => {
-  for (const id of ['p-nome', 'p-zap']) if (!confere($(id))) return setTimeout(() => $(id)?.focus());
-  S.treinador = { nome: $('p-nome').value.trim(), zap: MU.zapTxt($('p-zap').value), foto: rascunho.foto, ...(S.treinador?.marca ? { marca: S.treinador.marca } : {}) }; comoPersonal();
-};
-
-// ---------- o personal que trocou de celular traz tudo com o código
-paginas.trazer = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<section class="entrada">
-  <h1 tabindex="-1">Traga o seu cadastro</h1><p>Seus alunos, as senhas e as fichas voltam como estavam.</p>
-  <label class="campo">Código<input id="codigo" class="codigo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="40" aria-describedby="codigo-erro codigo-onde"></label>
-  <p id="codigo-erro" class="recado" role="alert"></p>
-  <button class="grande claro" data-a="trazer">Trazer tudo</button>
-  <p id="codigo-onde">São 12 letras e números. No outro celular, ele fica em Perfil, Cópia de segurança.</p>
-  <p class="teste">O cadastro sai do outro celular: só um por vez pode mudar as fichas. Seus alunos não precisam fazer nada.</p>
-  ${S.nuvem?.outro ? '<button class="link so" data-a="doZero">Começar um cadastro novo</button>' : ''}</section>`,
-  depois() {
-    const c = $('codigo'); c.addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.trazer(); });
-    // os tracinhos aparecem sozinhos enquanto a pessoa digita no fim; no meio do código, nada se mexe
-    c.addEventListener('input', ev => { if (c.selectionStart !== c.value.length || /^delete/.test(ev.inputType || '')) return; const v = limpo(c.value); c.value = v.length > 12 ? v : v.replace(/(.{4})(?=.)/g, '$1-'); });
-  } });
-const limpo = v => v.toUpperCase().replace(/[^0-9A-Z]/g, ''), doCodigo = v => limpo(v).replace(/O/g, '0').replace(/[IL]/g, '1');
-const naoTrouxe = r => ['codigo', 'formato'].includes(r.erro) ? 'Esse código não existe. Se você criou outro depois, só o mais novo vale.' : r.erro === 'espere' ? naoEntrou(r)
-  : navigator.onLine === false ? 'Sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.' : 'Não deu para trazer agora. Tente de novo daqui a pouco.';
-acoes.trazer = async () => {
-  if (entrando) return;
-  const c = $('codigo'), v = doCodigo(c.value), erro = t => { $('codigo-erro').textContent = t; c.setAttribute('aria-invalid', 'true'); setTimeout(() => c.focus()); };
-  if (!v) return erro('Digite o código para continuar.');
-  if (v.length !== 12) return erro(`O código tem 12 letras e números. Aqui ${v.length === 1 ? 'tem 1' : `são ${v.length}`}.`);
-  const b = MU.tela.querySelector('[data-a="trazer"]'); entrando = b.disabled = true; b.textContent = 'Trazendo…'; $('codigo-erro').textContent = ''; c.removeAttribute('aria-invalid');
-  const r = await MU.nuvem.voltar(v); entrando = false;
-  if (r.erro) { if (!c.isConnected) return; b.disabled = false; b.textContent = 'Trazer tudo'; return erro(naoTrouxe(r)); }
-  c.blur(); comoPersonal(); // o outro celular já saiu da conta: entra mesmo se a pessoa voltou uma tela enquanto esperava
-  const l = [r.alunos && quantos(r.alunos, 'aluno', 'alunos'), r.fichas && quantos(r.fichas, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e '); avisar(l ? `Tudo de volta: ${l}` : 'Seu cadastro está de volta', true);
-};
-// o cadastro foi para outro celular e aqui vai começar outro, do zero
-acoes.doZero = () => abrir('Começar um cadastro novo?', `<p>Os alunos e as fichas que ficaram aqui saem deste celular. No outro, nada muda.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Começar</button></div>`, { sim() {
-  fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.analises = {}; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
-} });
-// já entrou com um cadastro novo e só depois lembrou do código
-acoes.outraConta = () => {
-  const n = MU.nuvem.meus().length, f = S.fichas.length, vai = () => { fechar(); S.papel = S.personal = null; S.pilha = ['comeco']; MU.ir('trazer'); }; if (!n && !f) return vai();
-  const l = [n && quantos(n, 'aluno', 'alunos'), f && quantos(f, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e ');
-  abrir('Trocar pelo outro cadastro?', `<p>${n + f > 1 ? 'Saem' : 'Sai'} deste celular ${l}${n ? `, e ${n > 1 ? 'as senhas deles deixam' : 'a senha dele deixa'} de valer` : ''}. Entra o que está guardado com o código.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Digitar o código</button></div>`, { sim: vai });
 };
 
 acoes.sair = () => {

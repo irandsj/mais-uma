@@ -21,15 +21,15 @@ function noticia({ foi, falta }) {
 const bola = (a, foi) => `<li><button data-a="ir" data-v="aluno:${a.id}" class="${foi ? 'foi' : ''}" aria-label="${esc(a.nome)}: ${foi ? 'treinou hoje' : 'tem treino hoje'}"><span class="anel">${MU.retrato('', a)}${foi ? `<i>${ic('visto')}</i>` : ''}</span><span class="nome">${curto(a)}</span></button></li>`;
 // ninguém cadastrado ainda: no lugar do dia, o que falta para começar. Some quando chega o primeiro aluno de verdade
 const passos = () => {
-  const p = S.treinador || {}, l = [['aba', 'eu', 'camera', 'Sua foto', p.foto], ['ir', 'marca', 'imagem', 'Sua cor e logo', p.marca], ['novoAluno', '', 'alunos', 'Primeiro aluno']], n = l.filter(x => !x[4]).length;
-  return `<p class="noticia">${['', 'Só falta o primeiro aluno.', 'Faltam só dois passos.', 'Três passos e está pronto.'][n]}</p>
+  const p = S.treinador || {}, l = [['aba', 'eu', 'camera', 'Sua foto', p.foto], ['aba', 'eu', 'perfil', 'WhatsApp e CREF', p.zap && p.cref], ['ir', 'marca', 'imagem', 'Sua cor e logo', p.marca], ['novoAluno', '', 'alunos', 'Primeiro aluno']], n = l.filter(x => !x[4]).length;
+  return `<p class="noticia">${['', 'Só falta o primeiro aluno.', 'Faltam só dois passos.', 'Faltam três passos.', 'Quatro passos e está pronto.'][n]}</p>
     <ul class="lista p-comeco">${l.map(([a, v, i, nome, ok]) => `<li><button class="linha${ok ? ' foi' : ''}" data-a="${a}" data-v="${v}"${ok ? ` aria-label="${nome}: pronto"` : ''}><span class="foto">${ic(ok ? 'visto' : i)}</span><span class="txt"><b>${nome}</b></span><span class="fim">${ic('seta')}</span></button></li>`).join('')}</ul>`;
 };
 const dia = () => { if (!S.alunos.some(a => !a.exemplo)) return passos(); const d = doDia(); return `<p class="noticia">${noticia(d)}</p>${d.foi.length + d.falta.length ? `<ul class="hoje-fila" data-rola aria-label="Treinos de hoje">${d.foi.map(a => bola(a, true)).join('')}${d.falta.map(a => bola(a)).join('')}</ul>` : ''}`; };
 let posto = '', dito = '';
 function personal() {
   const p = S.treinador || { nome: '' }, n = nome(p); posto = dia(); dito = oi();
-  return `<header class="chegada"><button data-a="aba" data-v="eu" aria-label="${p.foto ? 'Meu perfil' : 'Pôr a minha foto'}">${MU.retrato('', p)}${p.foto ? '' : `<i>${ic('camera')}</i>`}</button><h1 class="letra" tabindex="-1">${n ? `<small>${dito},</small> ${n}` : dito}</h1></header><div id="do-dia">${posto}</div>`;
+  return `<header class="chegada"><button data-a="aba" data-v="eu" aria-label="${p.foto ? 'Meu perfil' : 'Pôr a minha foto'}">${MU.retrato('', p)}${p.foto ? '' : `<i>${ic('camera')}</i>`}</button><h1 class="letra" tabindex="-1">${n ? `<small>${dito},</small> ${n}` : dito}${MU.verificado(p)}</h1></header><div id="do-dia">${posto}</div>`;
 }
 // a resposta do servidor chegou: só troca se mudou, e sem perder o lugar da fila
 function refaz() {
@@ -44,8 +44,8 @@ const recado = () => { const h = S.historico.filter(h => S.respostas[h.data]?.no
 function aluno() {
   const p = S.personal, r = recado(), n = nome(S.perfil.nome === 'Aluno de exemplo' ? null : S.perfil); dito = oi();
   const rosto = `<span class="rosto">${MU.marca.selo()}${p.marca?.logo && p.foto ? MU.retrato('', p) : ''}${r ? '<i></i>' : ''}</span>`;
-  return r ? `<button data-a="ir" data-v="feito:${r.data}" class="com-recado" aria-label="${esc(p.nome)} respondeu: ${esc(r.txt)}">${rosto}<span class="txt"><b class="letra">${esc(p.nome)}</b><small>${esc(r.txt)}</small></span></button>`
-    : `<button data-a="ir" data-v="personal" aria-label="Meu personal: ${esc(p.nome)}">${rosto}<span class="txt"><b class="letra">${dito}${n ? `, ${n}` : ''}</b><small>${esc(p.nome)}</small></span></button>`;
+  return r ? `<button data-a="ir" data-v="feito:${r.data}" class="com-recado" aria-label="${esc(p.nome)} respondeu: ${esc(r.txt)}">${rosto}<span class="txt"><b class="letra">${esc(p.nome)}${MU.verificado(p)}</b><small>${esc(r.txt)}</small></span></button>`
+    : `<button data-a="ir" data-v="personal" aria-label="Meu personal: ${esc(p.nome)}${p.verificado ? ', verificado' : ''}">${rosto}<span class="txt"><b class="letra">${dito}${n ? `, ${n}` : ''}</b><small>${esc(p.nome)}${MU.verificado(p)}</small></span></button>`;
 }
 // o app fica horas aberto por trás: ao voltar, "Bom dia" não pode sobrar de noite
 document.addEventListener('visibilitychange', () => { if (!document.hidden && dito && dito !== oi() && ['alunos', 'inicio'].includes(topo()) && !document.querySelector('dialog[open]')) desenhar(); });

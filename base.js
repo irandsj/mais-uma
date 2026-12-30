@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.27';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.28';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -207,7 +207,7 @@ window.MU = (() => {
   escuroDoSistema.addEventListener('change', () => acesa());
 
   // ---------- navegação: uma pilha de telas. A primeira é sempre uma das abas de quem entrou
-  const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro', 'trazer'];
+  const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro', 'login'];
   const dentro = () => S.papel === 'personal' ? !!S.treinador : S.papel === 'aluno' && !!S.personal;
   const abasDe = () => S.papel === 'personal' ? ['alunos', 'fichas', 'avals', 'eu'] : ['inicio', 'trilha', 'evolucao', 'perfil'], casa = () => dentro() ? abasDe()[0] : 'comeco';
   let travado = 0, ultima = '';

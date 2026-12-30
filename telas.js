@@ -239,6 +239,7 @@ paginas.perfil = () => {
       ['dados', 'perfil', 'Meus dados', falta ? MU.dado('alerta', '', 'olho', 'Falta completar') : ''],
       ['avaliacoes', 'avaliacao', 'Avaliações'],
       ['config', 'ajustes', 'Ajustes'],
+      ['ajuda', 'ajuda', 'Ajuda'],
       ['mensalidade', 'recibo', 'Mensalidade', breve],
       ['arquivos', 'arquivo', 'Arquivos', breve]])}</section>
     <section class="bloco"><button class="contorno" data-a="sair">Sair</button><p class="nota meio">Mais Uma ${MU.VERSAO}, teste</p></section>` };
@@ -259,7 +260,7 @@ acoes.testarSom = () => { MU.ligarAudio(); MU.bip(); avisar(S.config.som || MU.v
 paginas.config = () => S.papel === 'personal' ? { titulo: 'Ajustes', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>Exercícios</h2><ul class="lista">${chave('boneco', 'Boneco 3D', 'girar')}</ul></section>
-  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button><p class="nota">Guardado no seu código.</p></section>` } : ({ titulo: 'Ajustes', html: `
+  <section class="bloco"><h2>Seus dados</h2><button class="contorno perigo" data-a="zerar">Apagar tudo e recomeçar</button></section>` } : ({ titulo: 'Ajustes', html: `
   <section class="bloco"><h2>Tema</h2>${opcoes('temaCor', [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']], S.config.tema)}</section>
   <section class="bloco"><h2>No treino</h2><ul class="lista">
     ${chave('som', 'Som do descanso', 'som')}${MU.vibra ? chave('vibrar', 'Vibração', 'treme') : ''}${chave('tela', 'Tela sempre acesa', 'sol')}${chave('boneco', 'Boneco 3D', 'girar')}</ul>
@@ -268,7 +269,7 @@ paginas.config = () => S.papel === 'personal' ? { titulo: 'Ajustes', html: `
 acoes.deOutraFicha = () => MU.registros.perguntar();
 const apagar = (titulo, txt, sim) => abrir(titulo, `<p>${txt} Não dá para desfazer.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Apagar</button></div>`, { sim() { sim(); fechar(); MU.aba(MU.casa()); } });
 acoes.zerar = () => S.papel === 'personal'
-  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e o seu cadastro somem deste celular e do servidor. As senhas dos alunos e o seu código param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
+  ? apagar('Apagar tudo?', 'Seus alunos, as fichas e a sua conta somem deste celular e do servidor. As senhas dos alunos param de funcionar.', () => { const fins = MU.nuvem.fins(); MU.trocarTudo({}); S.fins = fins; MU.tema(); avisar('Tudo como no começo'); })
   : apagar('Apagar meus registros?', MU.registros.tem() ? 'Treinos feitos, pesos, medidas e seus dados saem deste celular e do servidor, e o seu personal deixa de ver. A ficha continua.' : 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { const { leva } = S; Object.assign(S, MU.branco(MU.meuAluno()), { leva }); MU.sincronizar(); // com a lista do que o servidor tem, tudo some de lá também
  avisar('Registros apagados'); });
 

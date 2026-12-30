@@ -50,5 +50,12 @@ function analisar(av, cad = {}) {
   if (anos) { r.fcMax = 208 - .7 * anos; r.zonas = [['Bem leve', .5, .6], ['Leve', .6, .7], ['Moderado', .7, .8], ['Forte', .8, .9], ['Máximo', .9, 1]].map(([n, x, y]) => [n, Math.round(r.fcMax * x), Math.round(r.fcMax * y)]); }
   return r;
 }
-MU.contas = { FITA, DOBRAS, BALANCA, TRES, RITMO, idade, analisar };
+// o CREF como a pessoa digitar ("cref 12345 g sp", "012345-G/SP") vira sempre 012345-G/SP. Vazio quando não dá para entender
+const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+const cref = v => {
+  const m = String(v ?? '').toUpperCase().trim().match(/^(?:CREF\s*:?\s*(?:\d{1,2}(?=[\s/-]))?[\s/-]*([A-Z]{2})?[\s/:-]*)?(\d{1,3}\.?\d{0,3})[\s/-]*([GP])[\s/-]*(S?)[\s/-]*([A-Z]{2})?$/), uf = m && (m[5] || m[1]);
+  return UFS.includes(uf) && +m[2].replace('.', '') ? `${m[2].replace('.', '').padStart(6, '0')}-${m[3]}${m[4]}/${uf}` : '';
+};
+const crefTemBusca = c => /\/(GO|TO|BA)$/.test(c); // os estados que o servidor consulta sozinho (servidor/src/conselho.js)
+MU.contas = { cref, crefTemBusca, FITA, DOBRAS, BALANCA, TRES, RITMO, idade, analisar };
 }

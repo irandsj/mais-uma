@@ -14,6 +14,7 @@ async function olhar(ja) {
   const meu = S.nuvem?.chave; if (!meu || !ja && Date.now() - olhei < 4000) return; olhei = Date.now();
   const r = await pede('ultimos', { chave: meu }); if (S.nuvem?.chave !== meu) return; erro = r.erro || '';
   if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); return; }
+  const conferido = !!r.verificado; if (S.treinador && conferido !== !!S.treinador.verificado) { S.treinador.verificado = conferido; MU.guardar(); if (['alunos', 'eu'].includes(topo()) && !MU.nuvem.escrevendo()) MU.desenhar(); }
   ultimo = r.ultimos; respostas = r.anam || {}; sei = meu; MU.feedback.chegou(r.novos); MU.atencao.chegou();
   if (topo() === 'atencao') return; // lá a linha diz o motivo, não a situação
   if (topo() === 'alunos') MU.chegada.refaz();

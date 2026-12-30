@@ -1,6 +1,6 @@
 // A ponte entre os celulares. O do personal manda o cadastro e a ficha de cada aluno; o servidor devolve a senha.
 // O do aluno entra com a senha e, depois, só pergunta se mudou alguma coisa. O que o aluno anota vai por registros.js.
-// O servidor também é a cópia de segurança do personal: com um código de 12 letras e números, tudo volta em outro celular.
+// O servidor também é a cópia de segurança do personal: com o e-mail e a senha dele, tudo volta em outro celular.
 {
 const { S, $, esc, quantos, alunoDe, guardar, avisar, desenhar, abrir } = MU;
 const CASA = window.MAIS_UMA_SERVIDOR || 'https://mais-uma.ria-studio-servidor.workers.dev/';
@@ -16,9 +16,9 @@ async function pede(rota, dados, ms = 12000) {
 const semRede = () => navigator.onLine === false;
 
 // ---------- personal: manda só o que mudou desde a última vez
-const novaChave = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const emLetras = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''), novaChave = () => emLetras(crypto.getRandomValues(new Uint8Array(32)));
 const marca = v => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of JSON.stringify(v)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
-const cadastroDe = p => ({ nome: p.nome, zap: p.zap || '', foto: p.foto || '', ...(p.marca ? { marca: p.marca } : {}) }); // a marca só vai depois de escolhida
+const cadastroDe = p => ({ nome: p.nome, zap: p.zap || '', foto: p.foto || '', ...(p.marca ? { marca: p.marca } : {}), ...(p.cref !== undefined ? { cref: p.cref } : {}) }); // a marca e o CREF só vão depois de escolhidos
 // o cadastro, o pedido de anamnese e as avaliações vão junto com a ficha, só quando existem: assim a marca de quem não tem continua a mesma
 const dele = a => ({ ...(a.cad ? { cad: a.cad } : {}), ...(a.anam ? { anam: a.anam } : {}), ...(a.avs?.length ? { avs: a.avs } : {}) });
 const fichaDe = a => ({ nome: a.nome, treinos: a.treinos, agenda: a.agenda, ate: a.ate || '', desde: a.desde || '', ...(a.prontas?.length ? { prontas: a.prontas.slice(-200) } : {}), ...dele(a), ...(a.nota ? { nota: a.nota } : {}) });
@@ -27,16 +27,21 @@ const recusado = {}; // o que o servidor não aceitou: espera mudar para tentar 
 let indo = false, falha = '', relogio = 0, espera = 15000;
 
 // o próximo recado para o servidor, sempre olhando como as coisas estão agora
-let insistiu = false;
+// ---------- o CREF. O servidor confere no conselho e diz como ficou: ok, nome, nada, inativo, outro ou depois
+function conferido(r) { const p = S.treinador, novo = r.verificado && !p.verificado; p.verificado = !!r.verificado; p.crefEstado = r.cref || ''; if (novo) MU.avisar('CREF verificado'); setTimeout(() => MU.mostraCref?.()); }
+const achados = new Map(); // o que o conselho já respondeu, só na memória: o mesmo número não é perguntado duas vezes
+async function buscarCref(cref) { const r = achados.get(cref) || await pede('cref', { cref }, 20000); if (!r.erro || r.erro === 'cref') achados.set(cref, r); return r; }
+const crefFalta = v => !v || MU.contas.cref(v) ? '' : 'Confira o CREF. Ele é assim: 012345-G/GO, com a letra e o estado.';
+let insistiu = false, novaConta = ''; // a chave de quem está criando a conta: se a resposta se perder, tentar de novo não cria outra
 function proximo() {
   const fim = S.fins?.[0]; if (fim) return { rota: 'fim', dados: { chave: fim }, certo() { S.fins = S.fins.filter(c => c !== fim); } };
   if (!S.treinador || S.nuvem?.outro) return null;
-  const l = meus(); if (!S.nuvem) { if (!l.length && !S.fichas.length) return null; S.nuvem = { chave: novaChave(), cadastro: '', alunos: {}, apagar: [] }; guardar(); } // sem aluno de verdade nem ficha pronta, nada sai do celular
+  const l = meus(); if (!S.nuvem) { if (!l.length && !S.fichas.length) return null; S.nuvem = { chave: novaConta || novaChave(), cadastro: '', alunos: {}, apagar: [] }; novaConta = ''; guardar(); } // sem aluno de verdade nem ficha pronta, nada sai do celular
   const N = S.nuvem, chave = N.chave, sai = N.apagar[0]; N.prontas ??= {}; // quem vem da versão 0.11 ainda não tem
   if (sai && N.cadastro) return { rota: 'apagar', dados: { chave, id: sai }, certo() { N.apagar = N.apagar.filter(x => x !== sai); delete N.alunos[sai]; delete N.prontas[sai]; } };
   const p = cadastroDe(S.treinador), m = marca(p);
   // servidor antigo guarda o cadastro e joga a marca fora: enquanto ele não confirmar, ela vai de novo uma vez a cada abertura do aplicativo
-  if ((N.cadastro !== m || (N.semMarca && !insistiu)) && recusado.cadastro !== m) return { rota: 'personal', dados: { chave, ...p }, certo(r) { N.cadastro = m; insistiu = true; if (p.marca && !r.marca) N.semMarca = true; else delete N.semMarca; }, nao() { recusado.cadastro = m; } };
+  if ((N.cadastro !== m || (N.semMarca && !insistiu)) && recusado.cadastro !== m) return { rota: 'personal', dados: { chave, ...p }, certo(r) { N.cadastro = m; insistiu = true; conferido(r); if (p.marca && !r.marca) N.semMarca = true; else delete N.semMarca; }, nao() { recusado.cadastro = m; } };
   if (!N.cadastro) return null;
   for (const a of l) {
     const ficha = fichaDe(a), f = marca(ficha); if (N.alunos[a.id] === f || recusado[a.id] === f) continue;
@@ -46,7 +51,7 @@ function proximo() {
     const ficha = prontaDe(f), m = marca(ficha); if (N.prontas[f.id] === m || recusado[f.id] === m) continue;
     return { rota: 'pronta', dados: { chave, id: f.id, ficha }, certo() { N.prontas[f.id] = m; }, nao() { recusado[f.id] = m; } };
   }
-  return N.codigo ? null : { rota: 'codigo', dados: { chave }, certo(r) { N.codigo = r.codigo; } };
+  return null;
 }
 const meus = () => S.alunos.filter(a => !a.exemplo);
 async function enviar() {
@@ -77,38 +82,52 @@ function estadoTxt(a) {
   return semRede() ? `Sem internet. ${vai} quando ela voltar.` : falha ? `Não deu para enviar agora. ${vai} daqui a pouco.` : 'Enviando a ficha…';
 }
 // ---------- cópia de segurança do personal
-const codigoTxt = () => S.nuvem?.codigo ? S.nuvem.codigo.replace(/(.{4})(?=.)/g, '$1-') : semRede() || falha ? 'Sem código ainda' : 'Criando…';
 function copiaTxt() {
   const N = S.nuvem; if (!N) return 'Começa no seu primeiro aluno ou ficha.';
   const fora = [...meus().filter(a => recusado[a.id] === marca(fichaDe(a))), ...S.fichas.filter(f => recusado[f.id] === marca(prontaDe(f)))];
   if (fora.length) return `${fora.length > 1 ? `${fora.length} fichas ficaram` : `“${fora[0].nome}” ficou`} fora da cópia: grande demais ou acima do limite.`;
-  if (N.codigo && !N.apagar.length && N.cadastro === marca(cadastroDe(S.treinador)) && meus().every(a => N.alunos[a.id] === marca(fichaDe(a))) && S.fichas.every(f => N.prontas?.[f.id] === marca(prontaDe(f)))) {
+  if (!N.apagar.length && N.cadastro === marca(cadastroDe(S.treinador)) && meus().every(a => N.alunos[a.id] === marca(fichaDe(a))) && S.fichas.every(f => N.prontas?.[f.id] === marca(prontaDe(f)))) {
     const a = meus().length, f = S.fichas.length; return `Tudo guardado: ${[a && quantos(a, 'aluno', 'alunos'), f && quantos(f, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e ') || 'o seu cadastro'}.`;
   }
   return semRede() ? 'Sem internet. O que falta vai sozinho quando ela voltar.' : falha ? 'Não deu para guardar agora. Tenta de novo sozinho daqui a pouco.' : 'Guardando…';
 }
-async function trocarCodigo() {
-  const N = S.nuvem, r = await pede('codigo', { chave: N.chave }); if (S.nuvem !== N) return 'outro';
-  if (r.erro === 'outro') { outroCelular(); return 'outro'; } if (r.erro) return r.erro;
-  N.codigo = r.codigo; N.guardou = false; guardar(); mostrar();
+// ---------- a conta do personal: e-mail e senha. A senha nunca sai do celular: daqui sai só uma prova feita com ela
+const emailDe = v => String(v ?? '').normalize('NFC').trim().toLowerCase();
+async function daSenha(email, senha) {
+  if (!globalThis.crypto?.subtle) return '';
+  const t = new TextEncoder(), k = await crypto.subtle.importKey('raw', t.encode(senha.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return emLetras(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: t.encode(`mais-uma:${email}`), iterations: 600000 }, k, 256)));
+}
+// cria a conta (quem = o cadastro novo) ou põe e-mail e senha na conta que já está neste celular
+async function conta(email, senha, quem) {
+  email = emailDe(email); const prova = await daSenha(email, senha); if (!prova) return { erro: 'aparelho' };
+  const antes = quem ? null : S.nuvem, p = cadastroDe(quem || S.treinador), chave = antes?.chave || (novaConta ||= novaChave());
+  const r = await pede('personal', { chave, ...p, email, prova }, 20000);
+  if (antes ? S.nuvem !== antes : !quem && S.nuvem && S.nuvem.chave !== chave) return { erro: 'mudou' };
+  if (r.erro === 'outro' && !quem) { outroCelular(); return r; } if (r.erro === 'outro') novaConta = '';
+  if (r.erro) return r; if (!r.login) return { erro: 'servidor' }; // servidor antigo guarda o nome e não conhece o e-mail: não vale como conta criada
+  if (quem) { S.treinador = { ...quem }; S.nuvem = null; }
+  const N = S.nuvem ??= { chave, cadastro: '', alunos: {}, prontas: {}, apagar: [] };
+  N.cadastro = marca(p); N.email = email; delete N.codigo; delete N.guardou; novaConta = ''; conferido(r); guardar(); logo(300); return {};
 }
 // o cadastro foi aberto em outro celular: este para de enviar, sem apagar nada do que está aqui
 function outroCelular() {
   S.nuvem = { outro: true, alunos: {}, prontas: {}, apagar: [] }; const estava = S.papel === 'personal'; if (!estava) return guardar();
   if (MU.folha.open) MU.fechar(); S.papel = S.personal = null; MU.aba('comeco');
-  abrir('Seu cadastro está em outro celular', '<p>Ele foi aberto com o seu código, e só um celular por vez pode mudar as fichas. Para voltar a usar este aqui, entre como personal e digite o código.</p><p>Não foi você? Traga o cadastro de volta e, no Perfil, crie outro código.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>');
+  abrir('Sua conta abriu em outro celular', '<p>Só um celular por vez pode mudar as fichas. Para voltar a usar este, entre de novo com o seu e-mail e a sua senha.</p><p>Não foi você? Entre de novo e, no Perfil, crie outra senha.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>');
 }
-async function voltar(codigo) {
-  const r = await pede('voltar', { codigo }, 30000); if (r.erro) return r;
+async function login(email, senha) {
+  email = emailDe(email); const prova = await daSenha(email, senha); if (!prova) return { erro: 'aparelho' };
+  const r = await pede('login', { email, prova }, 30000); if (r.erro) return r; if (!r.chave) return { erro: 'servidor' };
   const alunos = r.alunos.map(({ id, senha, ficha: f }) => ({ id, nome: f.nome, senha, treinos: f.treinos, agenda: f.agenda, ate: f.ate || '', desde: f.desde || '', ...(f.prontas?.length ? { prontas: f.prontas } : {}), ...dele(f), ...(f.nota ? { nota: f.nota } : {}) }));
   const fichas = r.prontas.map(({ id, ficha: f }) => ({ id, nome: f.nome, treinos: f.treinos, agenda: f.agenda })), marcas = (l, de) => Object.fromEntries(l.map(x => [x.id, marca(de(x))]));
-  if (S.nuvem?.chave) S.fins.push(S.nuvem.chave); // o cadastro que estava aqui sai do servidor; se era este mesmo, o servidor não deixa
+  if (S.nuvem?.chave && !S.nuvem.email) S.fins.push(S.nuvem.chave); // sem e-mail não há como voltar para a conta que estava aqui: ela sai do servidor. Se era esta mesma, o servidor não deixa
   S.treinador = { ...r.personal }; S.alunos = [...S.alunos.filter(a => a.exemplo), ...alunos]; S.fichas = fichas;
-  S.nuvem = { chave: r.chave, cadastro: marca(cadastroDe(S.treinador)), alunos: marcas(alunos, fichaDe), prontas: marcas(fichas, prontaDe), apagar: [], codigo, guardou: true };
+  S.nuvem = { chave: r.chave, cadastro: marca(cadastroDe(S.treinador)), alunos: marcas(alunos, fichaDe), prontas: marcas(fichas, prontaDe), apagar: [], email }; novaConta = '';
   for (const k in recusado) delete recusado[k]; falha = ''; return { alunos: alunos.length, fichas: fichas.length };
 }
 function mostrar() {
-  if ($('c-codigo')) { const c = codigoTxt(), e = copiaTxt(), ja = !!S.nuvem?.codigo; if ($('c-codigo').textContent !== c) $('c-codigo').textContent = c; $('c-codigo').classList.toggle('falta', !ja); $('c-copiar').disabled = !ja; if ($('c-estado').textContent !== e) $('c-estado').textContent = e; }
+  const c = $('c-estado'); if (c && c.textContent !== copiaTxt()) c.textContent = copiaTxt();
   const s = $('a-senha'), a = s && alunoDe(s.dataset.id); if (!a) return;
   const t = senhaTxt(a), e = estadoTxt(a); if (s.textContent !== t) s.textContent = t; s.classList.toggle('falta', !tem(a)); $('a-copiar').disabled = !tem(a);
   const z = $('a-convite'); if (z && !a.exemplo && (z.getAttribute('href') || '') !== MU.linkConvite(a)) z.outerHTML = MU.convite(a, z.className);
@@ -147,7 +166,7 @@ function saiu() {
 const acorda = () => { if (S.papel === 'aluno') olhar(); logo(0); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acorda(); });
 addEventListener('online', () => { espera = 15000; olhei = 0; acorda(); }); addEventListener('offline', mostrar);
-MU.nuvem = { emDia: a => S.nuvem?.alunos[a.id] === marca(fichaDe(a)), pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, voltar, trocarCodigo, codigoTxt, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
+MU.nuvem = { buscarCref, crefFalta, emDia: a => S.nuvem?.alunos[a.id] === marca(fichaDe(a)), pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, conta, login, emailDe, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
   // excluir um aluno, uma ficha pronta ou apagar tudo vale também para a cópia do servidor
   tirou(id) { if (S.nuvem) S.nuvem.apagar.push(id); for (const k in recusado) delete recusado[k]; }, fins: () => [...(S.fins || []), ...(S.nuvem?.chave ? [S.nuvem.chave] : [])] };
 }
