@@ -102,7 +102,7 @@ paginas.esqueci = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<
   depois() { liga('Enviando…', false, async v => { rascunho.email = v.email; const r = await pedeCodigo(v.email); return semCorreio(r) ? { segue(aqui) { if (aqui) { MU.desenhar(); porOutro(); } } } : r.erro ? r : { segue(aqui) { if (aqui) MU.ir('codigo'); } }; }); } });
 paginas.codigo = () => S.troca && { semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<form class="entrada" novalidate>
   <h1 tabindex="-1">Veja o seu e-mail</h1>
-  <p>Se <b class="email">${esc(S.troca.email)}</b> tiver uma conta, o código chega em instantes. Olhe também o spam.</p>
+  <p>Se <b class="email">${esc(S.troca.email)}</b> tiver uma conta, o código chega em instantes. Olhe também em Promoções e no spam.</p>
   <input id="k-email" name="email" type="email" class="oculto" autocomplete="username" value="${esc(S.troca.email)}" readonly tabindex="-1" aria-hidden="true">
   <label class="campo">Código de 6 números<input id="k-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" enterkeyhint="next" aria-describedby="k-erro"></label>
   ${olho(NOVA)}${ERRO}
