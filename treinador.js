@@ -18,9 +18,9 @@ const linhaDe = a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situ
 // o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
 const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b></span>${ic('seta')}</button>` : '';
 MU.situacao = situacao;
-paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${S.alunos.length ? quadros([MU.atencao.entrada(), MU.feedback.entrada()]) : ''}
-  ${S.alunos.length ? `<h2>Alunos</h2><ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>` : ''}</section>
-  ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda')}`,
+const temAluno = () => S.alunos.some(a => !a.exemplo), listaAlunos = () => `<ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>`; // o aluno de exemplo não conta
+paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${temAluno() ? `${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}<h2>Alunos</h2>${listaAlunos()}` : ''}</section>
+  ${!temAluno() && S.alunos.length ? `<section class="bloco"><h2>Veja como fica</h2>${listaAlunos()}${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}</section>` : ''}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
 function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota = '' }, feito) {
   const criar = () => {
@@ -181,7 +181,7 @@ const filtrando = () => !!(filtro.busca.trim() || filtro.mus.length || filtro.ap
 const contaTxt = n => n === TOTAL ? `${TOTAL} exercícios` : `${quantos(n, 'exercício', 'exercícios')} de ${TOTAL}`;
 const procura = (t, r) => `<div class="procura"><label class="busca">${ic('busca')}<span class="oculto">Procurar exercício</span><input id="p-busca" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Procurar" value="${esc(filtro.busca)}"></label>
   <div class="filtros">${Object.keys(FILTROS).map(q => `<button data-a="filtrar" data-v="${q}" aria-haspopup="dialog"><span></span>${ic('abre')}</button>`).join('')}</div></div>
-  <div class="conta"><p class="nota" id="p-conta" role="status">${contaTxt(r.n)}</p><button class="link" data-a="limparBusca" id="p-limpa" hidden>Limpar filtros</button></div><div id="p-lista">${r.html}</div>`;
+  <div class="achou"><p class="nota" id="p-conta" role="status">${contaTxt(r.n)}</p><button class="link" data-a="limparBusca" id="p-limpa" hidden>Limpar filtros</button></div><div id="p-lista">${r.html}</div>`;
 const mostraFiltros = () => { // muda só o texto dos botões, para o foco não se perder
   for (const b of tela.querySelectorAll('.filtros button')) { const f = FILTROS[b.dataset.v], txt = escolhidos(b.dataset.v); b.firstElementChild.textContent = txt || f.nome; b.setAttribute('aria-label', `${f.nome}: ${txt || 'todos'}`); b.toggleAttribute('data-tem', !!txt); }
   const f = filtrando(); $('p-limpa').hidden = !f; $('p-conta').parentElement.classList.toggle('oculto', !f);

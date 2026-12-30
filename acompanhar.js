@@ -45,6 +45,18 @@ const cardio = h => !Object.keys(h.ex).some(id => EX[id]);
 const musculos = h => cardio(h) ? [] : musculosDe({ itens: Object.keys(h.ex).filter(id => EX[id]).map(id => [id, h.ex[id].length]) });
 const detalhe = h => dado('', maiuscula(quando(h.data))) + (h.min ? dado('relogio', `${h.min} min`) : '') + (h.humor ? dado('', h.humor) : '') + (h.obs || h.resposta ? dado('conversa', '', h.resposta ? 'bom' : '', h.resposta ? 'Comentou, respondido' : 'Comentou') : '');
 const ha = (l, dias) => l.filter(h => h.data > Date.now() - dias * 864e5).length;
+// os treinos separados por mês: os dois mais novos abertos, os outros fechados. Quem pede "Ver mais antigos" já encontra aberto o mês que chegou
+const mesDe = t => { const d = new Date(t); return d.getFullYear() * 12 + d.getMonth(); };
+const nomeMes = t => { const d = new Date(t); return maiuscula(d.toLocaleDateString('pt-BR', { month: 'long', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })); };
+const porMes = (id, v) => {
+  const l = [], cada = h => linha(`registro:${id}/${h.data}`, foto(cardio(h) ? musculosDe({}) : musculos(h)), h.nome, detalhe(h));
+  for (const h of v.l) { const m = mesDe(h.data); if (l[l.length - 1]?.m !== m) l.push({ m, t: h.data, l: [] }); l[l.length - 1].l.push(h); }
+  if (l.length === 1 && !v.mais) return `<ul class="lista">${v.l.map(cada).join('')}</ul>`;
+  const chegou = v.pediu && v.l.find(h => h.data < v.pediu), novo = chegou && mesDe(chegou.data);
+  return l.map((g, i) => { const n = `${g.l.length}${v.mais && i === l.length - 1 ? '+' : ''}`;
+    return `<details class="grupo por-mes" data-mes="${g.m}"${v.meses?.[g.m] ?? (i < 2 || g.m === novo) ? ' open' : ''}><summary><span class="txt">${nomeMes(g.t)}</span><span class="nota" aria-label="${n} ${g.l.length > 1 ? 'treinos' : 'treino'}">${n}</span>${ic('desce')}</summary><ul class="lista">${g.l.map(cada).join('')}</ul></details>`; }).join('');
+};
+const lembraMeses = v => { for (const d of tela.querySelectorAll('.por-mes')) d.addEventListener('toggle', () => { (v.meses ??= {})[d.dataset.mes] = d.open; }); };
 paginas.feitos = id => {
   const a = alunoDe(id); if (!a) return null; const server = noServidor(a), v = ver(a, true);
   const titulo = 'Treinos feitos', canto = MU.dono(a);
@@ -53,11 +65,11 @@ paginas.feitos = id => {
   const mais30 = v.mais && ha(v.l, 30) === v.l.length;
   return { titulo, canto, html: `<section class="bloco">${v.erro ? `<p class="nota" role="status">${ERRO[v.erro] || ERRO.outro} Isto é o que já tinha chegado.</p>` : ''}
       ${v.l.length ? `${numeros([[ha(v.l, 7), 'em 7 dias'], [`${ha(v.l, 30)}${mais30 ? '+' : ''}`, 'em 30 dias']])}
-      <ul class="lista">${v.l.map(h => linha(`registro:${id}/${h.data}`, foto(cardio(h) ? musculosDe({}) : musculos(h)), h.nome, detalhe(h))).join('')}</ul>${v.mais ? `<button class="contorno" data-a="maisFeitos" data-v="${id}">Ver mais antigos</button>` : ''}` : '<p class="fraco">Nenhum treino feito ainda.</p>'}</section>
-    ${v.pesos.length ? `<section class="bloco"><h2>Peso</h2>${MU.pesoHtml(v.pesos)}</section>` : ''}${v.medidas.length ? `<section class="bloco"><h2>Medidas</h2>${MU.medidasHtml(v.medidas)}</section>` : ''}`, depois: MU.ligarGrafico };
+      ${porMes(id, v)}${v.mais ? `<button class="contorno" data-a="maisFeitos" data-v="${id}">Ver mais antigos</button>` : ''}` : '<p class="fraco">Nenhum treino feito ainda.</p>'}</section>
+    ${v.pesos.length ? `<section class="bloco"><h2>Peso</h2>${MU.pesoHtml(v.pesos)}</section>` : ''}${v.medidas.length ? `<section class="bloco"><h2>Medidas</h2>${MU.medidasHtml(v.medidas)}</section>` : ''}`, depois() { lembraMeses(v); MU.ligarGrafico(); } };
 };
 acoes.verFeitos = id => { zerado(id).erro = ''; buscar(id); desenhar(); };
-acoes.maisFeitos = async (id, b) => { const v = zerado(id); if (v.indo) return; b.disabled = true; b.textContent = 'Buscando'; await buscar(id, v.l[v.l.length - 1].data); };
+acoes.maisFeitos = async (id, b) => { const v = zerado(id); if (v.indo) return; b.disabled = true; b.textContent = 'Buscando'; v.pediu = v.l[v.l.length - 1].data; await buscar(id, v.l[v.l.length - 1].data); };
 
 // ---------- um treino feito: o que levantou em cada série
 const achar = (id, data) => { const a = alunoDe(id); return a && (noServidor(a) ? visto[id]?.l || [] : daqui(a).l).find(x => x.data === data); };

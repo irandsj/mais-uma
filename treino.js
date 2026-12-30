@@ -91,7 +91,7 @@ function descanso() {
     <section class="pausa"><p class="relogio" id="relogio" role="timer">${relogio(seg)}</p>
       <div class="trilho"><i id="trilho" style="transform:scaleX(${lim(seg / T.total, 0, 1)})"></i></div>
       <div class="dupla"><button class="contorno" data-a="tempo" data-v="-15">−15 s</button><button class="contorno" data-a="tempo" data-v="15">+15 s</button></div>
-      <div class="proxima"><span class="retrato-treino" aria-hidden="true" data-boneco="${e.mus.join()}" data-exercicio="${e.id}" data-kg="${cargaDe(e) || 0}"></span><p><b>${e.nome}</b>${n + 1}ª de ${alvo(e)}${e.tipo !== 'corpo' && cargaDe(e) ? `, ${fmt(cargaDe(e))} kg` : ''}</p></div></section>`,
+      <div class="proxima"><span class="retrato-treino" aria-hidden="true" data-boneco="${e.mus.join()}" data-exercicio="${e.id}" data-kg="${cargaDe(e) || 0}"></span><p><b>${e.nome}</b>${n + 1}ª de ${alvo(e)}${e.tipo !== 'corpo' && cargaDe(e) ? ` · ${fmt(cargaDe(e))} kg` : ''}</p></div></section>`,
     rodape: '<button class="grande fiz" data-a="pularDescanso">Pular</button>', depois() { MU.bonecos(tela); } };
 }
 

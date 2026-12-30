@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.26';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.27';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -29,6 +29,8 @@ window.MU = (() => {
   // uma lista com os alternados dentro do mesmo quadro
   const porJunto = (l, li, topo) => [...new Set(l.map(e => e.junto))].map(g => { const h = g.map(e => li(e, l.indexOf(e))).join(''); return g.length < 2 ? h : `<li class="alterna">${topo(g)}<ul class="lista">${h}</ul></li>`; }).join('');
   const juntos = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`;
+  const falta = (n, txt = n) => `${n > 1 ? 'Faltam' : 'Falta'} ${txt}`; // falta(1), falta(3), falta(2, 'nome e WhatsApp')
+  const zapTxt = v => { const n = v.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, ''); return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : v.trim(); };
   const nomes = l => l.map(m => window.MUSCULOS[m]).reduce((t, n, i) => !i ? n : `${t}${i === l.length - 1 ? ' e ' : ', '}${minuscula(n)}`, '');
   // a lista de exercícios separada por um músculo de cada vez, sem combinações prontas: cada exercício aparece uma vez só,
   // no primeiro músculo dele ou, quando há uma escolha, no primeiro dos escolhidos. Cardio é um grupo à parte.
@@ -295,5 +297,5 @@ window.MU = (() => {
     if (n.innerHTML !== v.innerHTML) v.innerHTML = n.innerHTML; v.className = n.className; const l = n.getAttribute('aria-label'); if (l) v.setAttribute('aria-label', l); else v.removeAttribute('aria-label');
   };
 
-  return { S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, semDias, podeHoje, porQueNao, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, falta, zapTxt, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, semDias, podeHoje, porQueNao, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();

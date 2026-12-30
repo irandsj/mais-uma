@@ -110,12 +110,12 @@ let rascunho = { nome: '', zap: '', foto: '' };
 const dono = () => S.papel === 'personal' ? S.treinador : rascunho;
 MU.camposDele = () => { const p = dono(); return `<label class="retrato"><span id="p-retrato">${MU.retrato('maior', p)}</span><span class="troca" aria-hidden="true">${ic('camera')}</span><input type="file" accept="image/*" class="oculto" data-c="fotoDele" aria-label="${p.foto ? 'Trocar a foto' : 'Escolher foto'}"></label>
   <label class="campo">Nome<input id="p-nome" data-c="dele" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(p.nome)}" aria-describedby="p-erro"></label>
-  <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="11 98765-4321" value="${esc(p.zap)}" aria-describedby="p-erro"></label>
+  <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321" value="${esc(MU.zapTxt(p.zap))}" aria-describedby="p-erro"></label>
   <p id="p-erro" class="recado" role="alert"></p>`; };
 // devolve o que falta arrumar. O WhatsApp pode ficar vazio
 const falta = (nome, v) => nome === 'nome' ? (v ? '' : 'Escreva o seu nome. É ele que o aluno vê.') : !v || zapVale(soNumeros(v)) ? '' : 'Confira o WhatsApp: são o DDD e o número.';
 const confere = c => { const e = falta(c.name, c.value.trim()); $('p-erro').textContent = e; if (e) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); return !e; };
-mudou.dele = c => { if (S.papel !== 'personal') { rascunho[c.name] = c.value.trim(); if (c.value.trim()) confere(c); return; } if (confere(c)) { S.treinador[c.name] = c.value.trim(); avisar('Cadastro atualizado'); } };
+mudou.dele = c => { if (c.name === 'zap') c.value = MU.zapTxt(c.value); if (S.papel !== 'personal') { rascunho[c.name] = c.value.trim(); if (c.value.trim()) confere(c); return; } if (confere(c)) { S.treinador[c.name] = c.value.trim(); avisar('Cadastro atualizado'); } };
 mudou.fotoDele = c => {
   const f = c.files?.[0], url = f && URL.createObjectURL(f), img = new Image(); if (!f) return; c.value = '';
   img.onload = () => { // um quadrado de 320 px, recortado do meio: cabe na memória e fica nítido no círculo
@@ -134,7 +134,7 @@ paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<se
   <p class="teste">Só os seus alunos veem.</p></section>` });
 acoes.cadastrar = () => {
   for (const id of ['p-nome', 'p-zap']) if (!confere($(id))) return setTimeout(() => $(id)?.focus());
-  S.treinador = { nome: $('p-nome').value.trim(), zap: $('p-zap').value.trim(), foto: rascunho.foto, ...(S.treinador?.marca ? { marca: S.treinador.marca } : {}) }; comoPersonal();
+  S.treinador = { nome: $('p-nome').value.trim(), zap: MU.zapTxt($('p-zap').value), foto: rascunho.foto, ...(S.treinador?.marca ? { marca: S.treinador.marca } : {}) }; comoPersonal();
 };
 
 // ---------- o personal que trocou de celular traz tudo com o código

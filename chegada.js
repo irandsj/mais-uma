@@ -15,12 +15,17 @@ function doDia() {
 // "Ana", "Ana e Bruno", "Ana, Bruno e mais 3"
 const juntos = l => { const n = l.slice(0, 2).map(a => `<b>${curto(a)}</b>`); return l.length < 3 ? n.join(' e ') : `${n.join(', ')} e mais ${l.length - 2}`; };
 function noticia({ foi, falta }) {
-  if (!S.alunos.some(a => !a.exemplo) && !foi.length) return 'Cadastre seu primeiro aluno para começar.';
   if (foi.length) return `${juntos(foi)} ${foi.length > 1 ? 'treinaram' : 'treinou'} hoje.${falta.length ? ` ${falta.length > 1 ? `Faltam ${falta.length}` : `Falta ${curto(falta[0])}`}.` : ''}`;
   return falta.length ? `Hoje é dia de ${juntos(falta)}.` : 'Hoje ninguém tem treino marcado.';
 }
 const bola = (a, foi) => `<li><button data-a="ir" data-v="aluno:${a.id}" class="${foi ? 'foi' : ''}" aria-label="${esc(a.nome)}: ${foi ? 'treinou hoje' : 'tem treino hoje'}"><span class="anel">${MU.retrato('', a)}${foi ? `<i>${ic('visto')}</i>` : ''}</span><span class="nome">${curto(a)}</span></button></li>`;
-const dia = () => { const d = doDia(); return `<p class="noticia">${noticia(d)}</p>${d.foi.length + d.falta.length ? `<ul class="hoje-fila" data-rola aria-label="Treinos de hoje">${d.foi.map(a => bola(a, true)).join('')}${d.falta.map(a => bola(a)).join('')}</ul>` : ''}`; };
+// ninguém cadastrado ainda: no lugar do dia, o que falta para começar. Some quando chega o primeiro aluno de verdade
+const passos = () => {
+  const p = S.treinador || {}, l = [['aba', 'eu', 'camera', 'Sua foto', p.foto], ['ir', 'marca', 'imagem', 'Sua cor e logo', p.marca], ['novoAluno', '', 'alunos', 'Primeiro aluno']], n = l.filter(x => !x[4]).length;
+  return `<p class="noticia">${['', 'Só falta o primeiro aluno.', 'Faltam só dois passos.', 'Três passos e está pronto.'][n]}</p>
+    <ul class="lista p-comeco">${l.map(([a, v, i, nome, ok]) => `<li><button class="linha${ok ? ' foi' : ''}" data-a="${a}" data-v="${v}"${ok ? ` aria-label="${nome}: pronto"` : ''}><span class="foto">${ic(ok ? 'visto' : i)}</span><span class="txt"><b>${nome}</b></span><span class="fim">${ic('seta')}</span></button></li>`).join('')}</ul>`;
+};
+const dia = () => { if (!S.alunos.some(a => !a.exemplo)) return passos(); const d = doDia(); return `<p class="noticia">${noticia(d)}</p>${d.foi.length + d.falta.length ? `<ul class="hoje-fila" data-rola aria-label="Treinos de hoje">${d.foi.map(a => bola(a, true)).join('')}${d.falta.map(a => bola(a)).join('')}</ul>` : ''}`; };
 let posto = '', dito = '';
 function personal() {
   const p = S.treinador || { nome: '' }, n = nome(p); posto = dia(); dito = oi();
