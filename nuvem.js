@@ -27,8 +27,20 @@ const recusado = {}; // o que o servidor não aceitou: espera mudar para tentar 
 let indo = false, falha = '', relogio = 0, espera = 15000;
 
 // o próximo recado para o servidor, sempre olhando como as coisas estão agora
-// ---------- o CREF. O servidor confere no conselho e diz como ficou: ok, nome, nada, inativo, outro ou depois
-function conferido(r) { const p = S.treinador, novo = r.verificado && !p.verificado; p.verificado = !!r.verificado; p.crefEstado = r.cref || ''; if (novo) MU.avisar('CREF verificado'); setTimeout(() => MU.mostraCref?.()); }
+// ---------- o CREF. O servidor diz como ele está: foto (falta mandar a da carteira), fila (esperando alguém conferir), nao (recusada, com o motivo), outro (já é de outra conta) ou ok
+function conferido(r) {
+  const p = S.treinador, era = [!!p.verificado, p.crefEstado || '', p.crefMotivo || '', p.crefAchado || ''], fica = [!!r.verificado, r.cref || '', r.motivo || '', r.marca ? r.achado || '' : era[3]]; // só quem guarda o cadastro consulta o conselho
+  [p.verificado, p.crefEstado, p.crefMotivo, p.crefAchado] = fica; setTimeout(() => MU.mostraCref?.()); if (fica.every((v, i) => v === era[i])) return false;
+  if (fica[0] !== era[0] || fica[1] === 'nao' && era[1] !== 'nao') MU.avisar(fica[0] ? 'CREF verificado' : fica[1] === 'nao' ? 'A foto da carteira não serviu. Veja o Perfil.' : fica[1] === 'foto' ? 'Falta a foto da carteira do CREF. Veja o Perfil.' : 'O símbolo de verificado saiu');
+  return true;
+}
+// notícia que chegou sem este celular pedir: só vale se o nome e o CREF daqui já são os do servidor
+const soube = r => !!S.treinador && S.nuvem?.cadastro === marca(cadastroDe(S.treinador)) && conferido(r);
+async function carteira(foto) {
+  const N = S.nuvem, p = cadastroDe(S.treinador), m = marca(p), chave = N.chave, saiu = () => S.nuvem !== N || marca(cadastroDe(S.treinador)) !== m;
+  if (N.cadastro !== m) { const r = await pede('personal', { chave, ...p }, 20000); if (r.erro) return r; if (saiu()) return { erro: 'mudou' }; N.cadastro = m; conferido(r); if (['ok', 'outro'].includes(r.cref)) return r; if (!['foto', 'nao', 'fila'].includes(r.cref)) return { erro: 'servidor' }; } // o nome e o CREF vão antes: a foto é conferida com eles
+  const r = await pede('carteira', { chave, foto }, 45000); if (r.erro) return r; if (saiu()) return { erro: 'mudou' }; conferido(r); return r;
+}
 const achados = new Map(); // o que o conselho já respondeu, só na memória: o mesmo número não é perguntado duas vezes
 async function buscarCref(cref) { const r = achados.get(cref) || await pede('cref', { cref }, 20000); if (!r.erro || r.erro === 'cref') achados.set(cref, r); return r; }
 const crefFalta = v => !v || MU.contas.cref(v) ? '' : 'Confira o CREF. Ele é assim: 012345-G/GO, com a letra e o estado.';
@@ -118,7 +130,17 @@ function outroCelular() {
 }
 async function login(email, senha) {
   email = emailDe(email); const prova = await daSenha(email, senha); if (!prova) return { erro: 'aparelho' };
-  const r = await pede('login', { email, prova }, 30000); if (r.erro) return r; if (!r.chave) return { erro: 'servidor' };
+  return abre(email, await pede('login', { email, prova }, 30000));
+}
+// esqueceu a senha: pede um código por e-mail, e com ele põe a senha nova e entra
+const esqueci = email => pede('esqueci', { email: emailDe(email) }, 20000);
+async function nova(email, codigo, senha) {
+  email = emailDe(email); const prova = await daSenha(email, senha); if (!prova) return { erro: 'aparelho' };
+  return abre(email, await pede('nova', { email, codigo, prova }, 30000));
+}
+// o servidor abriu a conta: traz os alunos e as fichas para este celular
+function abre(email, r) {
+  if (r.erro) return r; if (!r.chave) return { erro: 'servidor' };
   const alunos = r.alunos.map(({ id, senha, ficha: f }) => ({ id, nome: f.nome, senha, treinos: f.treinos, agenda: f.agenda, ate: f.ate || '', desde: f.desde || '', ...(f.prontas?.length ? { prontas: f.prontas } : {}), ...dele(f), ...(f.nota ? { nota: f.nota } : {}) }));
   const fichas = r.prontas.map(({ id, ficha: f }) => ({ id, nome: f.nome, treinos: f.treinos, agenda: f.agenda })), marcas = (l, de) => Object.fromEntries(l.map(x => [x.id, marca(de(x))]));
   if (S.nuvem?.chave && !S.nuvem.email) S.fins.push(S.nuvem.chave); // sem e-mail não há como voltar para a conta que estava aqui: ela sai do servidor. Se era esta mesma, o servidor não deixa
@@ -166,7 +188,7 @@ function saiu() {
 const acorda = () => { if (S.papel === 'aluno') olhar(); logo(0); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) acorda(); });
 addEventListener('online', () => { espera = 15000; olhei = 0; acorda(); }); addEventListener('offline', mostrar);
-MU.nuvem = { buscarCref, crefFalta, emDia: a => S.nuvem?.alunos[a.id] === marca(fichaDe(a)), pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, conta, login, emailDe, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
+MU.nuvem = { buscarCref, crefFalta, soube, carteira, semRede, emDia: a => S.nuvem?.alunos[a.id] === marca(fichaDe(a)), pede, marca, treinando, escrevendo, entrar, olhar, logo, senhaTxt, estadoTxt, tem, conta, login, esqueci, nova, emailDe, copiaTxt, meus, mostrar, ligar() { olhar(true); logo(300); },
   // excluir um aluno, uma ficha pronta ou apagar tudo vale também para a cópia do servidor
   tirou(id) { if (S.nuvem) S.nuvem.apagar.push(id); for (const k in recusado) delete recusado[k]; }, fins: () => [...(S.fins || []), ...(S.nuvem?.chave ? [S.nuvem.chave] : [])] };
 }

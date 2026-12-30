@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.28';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.29';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -76,7 +76,7 @@ window.MU = (() => {
     [16, 81.1, { pescoco: 39, cintura: 88, quadril: 100, bracoD: 34, coxaD: 56.5 }, { peitoral: 12, abdominal: 21, coxa: 14 }, 'A cintura baixou e a massa magra se manteve. Continue assim.']
   ].map(([d, peso, fita, dobras, txt]) => ({ data: +somaDias(zero(Date.now()), -d), peso, altura: 178, fita, dobras, balanca: {}, ritmo: 2, meta: 15, txt })) });
   const novo = () => ({
-    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, convite: '', corConvite: '', leva: null, chamados: {}, // sem papel, só as telas de entrada aparecem
+    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, convite: '', corConvite: '', troca: null, pedeEmail: '', leva: null, chamados: {}, // sem papel, só as telas de entrada aparecem
     treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem(), ...avaliado() }], guardados: {},
     vistos: [], respostas: {}, // respostas: o que o personal escreveu sobre cada treino, pela data dele
     saude: { r: {}, d: {}, data: 0 }, meucad: [], anamnese: [], autoriza: [], // saude: o rascunho da anamnese; as outras três têm no máximo um item, o que já foi mandado
@@ -207,7 +207,7 @@ window.MU = (() => {
   escuroDoSistema.addEventListener('change', () => acesa());
 
   // ---------- navegação: uma pilha de telas. A primeira é sempre uma das abas de quem entrou
-  const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro', 'login'];
+  const paginas = {}, acoes = {}, mudou = {}, rolagem = [], FORA = ['comeco', 'entrar', 'cadastro', 'login', 'esqueci', 'codigo'];
   const dentro = () => S.papel === 'personal' ? !!S.treinador : S.papel === 'aluno' && !!S.personal;
   const abasDe = () => S.papel === 'personal' ? ['alunos', 'fichas', 'avals', 'eu'] : ['inicio', 'trilha', 'evolucao', 'perfil'], casa = () => dentro() ? abasDe()[0] : 'comeco';
   let travado = 0, ultima = '';
@@ -215,7 +215,8 @@ window.MU = (() => {
   const calmo = matchMedia('(prefers-reduced-motion:reduce)');
   function desenhar({ sentido = 0, foco = false } = {}) {
     const fora = !dentro(); if (S.pilha.some(r => FORA.includes(r) !== fora) || !fora && !abasDe().includes(S.pilha[0]) && !(S.papel === 'aluno' && S.pilha[0] === 'hoje')) S.pilha = [casa()];
-    if (!fora && MU.cad?.presa()) S.pilha = ['anamnese']; // o personal pediu para liberar só depois da resposta
+    if (!fora && MU.cad?.semEmail()) S.pilha = ['seuEmail']; // acabou de entrar: uma pergunta só, antes de tudo
+    else if (!fora && MU.cad?.presa()) S.pilha = ['anamnese']; // o personal pediu para liberar só depois da resposta
     if (topo() === 'hoje' && !MU.temTreino()) S.pilha = ['inicio']; // dia de descanso ou sem ficha: não há treino para abrir
     let [nome, arg] = topo().split(':'), p = paginas[nome]?.(arg);
     if (!p) { S.pilha = [casa()]; [nome, arg] = [casa()]; p = paginas[nome](); }

@@ -1,5 +1,6 @@
 // O cadastro do aluno, a anamnese e o bloqueio até ela ser respondida.
 // O personal preenche o que sabe; o aluno completa ou corrige no celular dele. Dos dois lados vale o que foi escrito por último ("em").
+// O e-mail é só do aluno: ele escreve no primeiro acesso, e nada que o personal salve passa por cima.
 {
 const { S, $, esc, minuscula, ic, iso, quando, juntos, paginas, acoes, mudou, avisar, desenhar, guardar, ir, linha, opcoes, alunoDe, meuAluno, tela, dado, diaMes } = MU;
 const UM = 1e12, NADA = { em: 0, email: '', zap: '', nasc: '', sexo: '', altura: 0, objetivo: '' };
@@ -11,14 +12,14 @@ const depoisDe = (...t) => Math.max(Date.now(), ...t.map(x => (x || 0) + 1)); //
 const deUm = a => ({ ...NADA, ...a?.cad, nome: a?.nome || '' });
 function meu() {
   const a = meuAluno(), c = deUm(a), r = S.meucad[0]; if (r && r.em > c.em) return { ...c, ...r };
-  return a?.cad ? c : { ...c, nome: S.perfil.nome || c.nome, objetivo: S.perfil.objetivo };
+  if (r?.email) c.email = r.email; return a?.cad ? c : { ...c, nome: S.perfil.nome || c.nome, objetivo: S.perfil.objetivo };
 }
 // o aluno corrigiu alguma coisa: passa para o cadastro que fica com o personal
 function juntar(a, r) {
-  if (!r || r.em <= (a.cad?.em || 0)) return false;
+  if (!r) return false; if (r.em <= (a.cad?.em || 0)) { if (!r.email || r.email === a.cad.email) return false; a.cad = { ...a.cad, email: r.email }; guardar(); return true; }
   const { nome, data, ...cad } = r; a.cad = { ...NADA, ...cad }; if (nome) a.nome = nome; guardar(); return true;
 }
-const faltam = c => [/\S\s+\S/.test(c.nome) ? '' : 'nome completo', c.nasc ? '' : 'nascimento', c.zap ? '' : 'WhatsApp', c.email ? '' : 'e\u2011mail'].filter(Boolean);
+const faltam = (c, eu) => [/\S\s+\S/.test(c.nome) ? '' : 'nome completo', c.nasc ? '' : 'nascimento', c.zap ? '' : 'WhatsApp', c.email || !eu ? '' : 'e\u2011mail'].filter(Boolean);
 
 // ---------- os campos, iguais para o personal e para o aluno
 const nascTxt = v => v ? v.split('-').reverse().join('/') : '', barras = v => { const n = v.replace(/\D/g, '').slice(0, 8); return [n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'); };
@@ -28,7 +29,7 @@ const caixa = (v, k, rotulo, mais) => `<label class="campo">${rotulo}<input id="
 const selecao = (v, k, rotulo, l) => `<label class="campo">${rotulo}<select id="cd-${k}" name="${k}" data-c="cad"><option value="">Escolher</option>${l.map(([id, n]) => `<option value="${id}"${id === v[k] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 const contato = (v, eu) => `${caixa(v, 'nome', 'Nome completo', `maxlength="80" autocapitalize="words" autocomplete="${eu ? 'name' : 'off'}"`)}
   ${caixa(v, 'zap', 'WhatsApp, com DDD', `type="tel" inputmode="tel" maxlength="20" placeholder="(11) 98765-4321" autocomplete="${eu ? 'tel-national' : 'off'}"`)}
-  ${caixa(v, 'email', 'E-mail', `type="email" inputmode="email" maxlength="120" autocapitalize="none" spellcheck="false" autocomplete="${eu ? 'email' : 'off'}"`)}`;
+  ${eu ? caixa(v, 'email', 'E-mail', 'type="email" inputmode="email" maxlength="120" autocapitalize="none" spellcheck="false" autocomplete="email"') : ''}`;
 const corpo = (v, eu) => `${caixa(v, 'nasc', 'Nascimento', `inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="${eu ? 'bday' : 'off'}"`)}<div class="dois">${selecao(v, 'sexo', 'Sexo', [['f', 'Mulher'], ['m', 'Homem']])}<div class="junto">${caixa(v, 'altura', 'Altura, em cm', 'inputmode="decimal" maxlength="5" placeholder="170" autocomplete="off"')}</div></div>
   ${selecao(v, 'objetivo', 'Objetivo', OBJETIVOS.map(x => [x, x]))}`;
 const CONFERE = {
@@ -44,7 +45,7 @@ const CONFERE = {
 // lê a tela; se algo está errado, mostra embaixo do campo e devolve vazio
 function lerTela() {
   const c = { sexo: $('cd-sexo').value, objetivo: $('cd-objetivo').value }; let primeiro = null;
-  for (const k in CONFERE) { const el = $(`cd-${k}`), r = CONFERE[k](el.value); marcar(el, r.erro); if (r.erro) primeiro ??= el; else c[k] = r.v; }
+  for (const k in CONFERE) { const el = $(`cd-${k}`); if (!el) continue; const r = CONFERE[k](el.value); marcar(el, r.erro); if (r.erro) primeiro ??= el; else c[k] = r.v; }
   if (primeiro) { const d = primeiro.closest('details'); if (d) d.open = true; primeiro.focus(); primeiro.scrollIntoView({ block: 'center' }); return null; } return c;
 }
 const marcar = (el, erro = '') => { $(`${el.id}-erro`).textContent = erro; erro ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid'); };
@@ -72,32 +73,52 @@ acoes.cadastrarAluno = () => {
   const c = lerTela(), i = $('cd-inicio').value, f = $('cd-fim').value, ruim = f && i && f < i; $('cd-fim-erro').textContent = ruim ? 'O fim precisa ser depois do início.' : '';
   if (!c) return; if (ruim) { $('cd-fim').focus(); return; }
   const { nome, ...cad } = c, t = Date.now(), pede = document.querySelector('[name=pede]').checked, obs = $('cd-nota').value.trim();
-  const a = { id: MU.novoId(), nome, senha: '', treinos: [], agenda: { ...MU.SEM_DIAS }, ate: f, desde: i || iso(t), cad: { ...cad, em: t }, ...(pede ? { anam: { pede: t, trava: document.querySelector('[name=trava]').checked } } : {}), ...(obs ? { nota: obs } : {}) };
+  const a = { id: MU.novoId(), nome, senha: '', treinos: [], agenda: { ...MU.SEM_DIAS }, ate: f, desde: i || iso(t), cad: { ...NADA, ...cad, em: t }, ...(pede ? { anam: { pede: t, trava: document.querySelector('[name=trava]').checked } } : {}), ...(obs ? { nota: obs } : {}) };
   S.alunos.push(a); delete S.rascunhos.novoAluno; S.pilha.pop(); ir(`aluno:${a.id}`); avisar('Aluno cadastrado');
 };
 paginas.cadastroDe = id => {
   const a = alunoDe(id); if (!a) return null; const v = { ...cru(deUm(a)), nota: a.nota || '', ...rasc() }, f = faltam(deUm(a));
-  return { titulo: 'Cadastro', canto: MU.dono(a), depois() { ligar(); falta(); }, html: `<section class="bloco">${f.length && !rasc() ? `<p class="oculto">${MU.falta(f.length, juntos(f))}.</p>` : ''}${contato(v)}</section>
+  return { titulo: 'Cadastro', canto: MU.dono(a), depois() { ligar(); falta(); }, html: `<section class="bloco">${f.length && !rasc() ? `<p class="oculto">${MU.falta(f.length, juntos(f))}.</p>` : ''}${contato(v)}${a.cad?.email ? `<div class="campo so-ler">E-mail<span>${esc(a.cad.email).replace('@', '<wbr>@')}</span></div>` : '<p class="nota">O aluno coloca o e-mail no primeiro acesso.</p>'}</section>
     <section class="bloco">${corpo(v)}</section><section class="bloco">${nota(v.nota)}</section>`, rodape: `<button class="grande" data-a="salvarCadastro" data-v="${id}">Salvar</button>` };
 };
 // o que ainda está em branco fica marcado no próprio campo, e a marca sai quando a pessoa preenche
-const falta = () => { for (const k of ['zap', 'email', 'nasc', 'sexo', 'altura', 'objetivo']) { const el = $(`cd-${k}`), ve = () => el.closest('.campo').classList.toggle('vago', !el.value.trim()); ve(); el.addEventListener('input', ve); el.addEventListener('change', ve); } };
+const falta = () => { for (const k of ['zap', 'email', 'nasc', 'sexo', 'altura', 'objetivo']) { const el = $(`cd-${k}`); if (!el) continue; const ve = () => el.closest('.campo').classList.toggle('vago', !el.value.trim()); ve(); el.addEventListener('input', ve); el.addEventListener('change', ve); } };
 acoes.salvarCadastro = id => {
   const a = alunoDe(id), c = lerTela(); if (!c) return; const { nome, ...cad } = c, obs = $('cd-nota').value.trim();
-  a.nome = nome; a.cad = { ...cad, em: depoisDe(a.cad?.em) }; if (obs) a.nota = obs; else delete a.nota; delete S.rascunhos[chave()]; MU.voltar(); avisar('Cadastro salvo');
+  a.nome = nome; a.cad = { ...NADA, ...a.cad, ...cad, em: depoisDe(a.cad?.em) }; if (obs) a.nota = obs; else delete a.nota; delete S.rascunhos[chave()]; MU.voltar(); avisar('Cadastro salvo');
 };
 
 // ---------- o aluno completa os dados dele
 paginas.dados = () => {
-  const c = meu(), v = { ...cru(c), ...rasc() }, f = faltam(c), R = S.recebida?.id === S.aluno ? S.recebida : null;
+  const c = meu(), v = { ...cru(c), ...rasc() }, f = faltam(c, true), R = S.recebida?.id === S.aluno ? S.recebida : null;
   return { titulo: 'Meus dados', depois() { ligar(); falta(); }, html: `<section class="bloco">${f.length && !rasc() ? `<p class="oculto">${MU.falta(f.length, juntos(f))}.</p>` : ''}${contato(v, true)}${corpo(v, true)}<p class="nota sinal">${ic('cadeado')}Só você e seu personal veem</p></section>
     ${R?.ia || S.autoriza[0]?.ok ? `<section class="bloco"><ul class="lista">${chaveia('ia', 'IA ajuda meu personal', 'faisca', S.autoriza[0]?.ok, false, 'autoriza')}</ul><p class="nota">A IA Claude, da Anthropic, escreve para o seu personal uma análise e um recado sobre o seu progresso. Ela recebe idade, sexo, altura, objetivo, medidas, treinos e dias da ficha. Nome, contato e anamnese não vão. Desligue quando quiser.</p></section>` : ''}`, rodape: '<button class="grande" data-a="salvarDados">Salvar</button>' };
 };
 mudou.autoriza = el => { S.autoriza = [{ data: UM, em: Date.now(), ok: el.checked }]; avisar(el.checked ? 'Autorizado' : 'Autorização retirada'); };
 acoes.salvarDados = () => {
-  const c = lerTela(); if (!c) return; const a = meuAluno(); S.meucad = [{ ...c, data: UM, em: depoisDe(a?.cad?.em, S.meucad[0]?.em) }]; S.perfil.nome = c.nome; S.perfil.objetivo = c.objetivo;
-  if (alunoDe(S.aluno)) juntar(alunoDe(S.aluno), S.meucad[0]); delete S.rascunhos[chave()]; MU.voltar(); avisar('Dados salvos');
+  const c = lerTela(); if (!c) return; meus(c); S.perfil.nome = c.nome; S.perfil.objetivo = c.objetivo; delete S.rascunhos[chave()]; MU.voltar(); avisar('Dados salvos');
 };
+function meus(c) { S.meucad = [{ ...c, data: UM, em: depoisDe(meuAluno()?.cad?.em, S.meucad[0]?.em) }]; if (alunoDe(S.aluno)) juntar(alunoDe(S.aluno), S.meucad[0]); }
+
+// ---------- acabou de entrar com a senha: falta só o e-mail, que o personal não tem como saber. Pergunta uma vez a cada entrada
+let digitado = '';
+const semEmail = () => { if (S.papel !== 'aluno' || S.pedeEmail !== S.aluno) return false; if (meu().email) S.pedeEmail = ''; return !!S.pedeEmail; }; // já tinha, ou chegou do servidor agora: não pergunta mais
+const entrou = a => { digitado = ''; S.pedeEmail = a && !a.exemplo ? S.aluno : ''; };
+const segue = () => { S.pedeEmail = digitado = ''; MU.aba('inicio'); };
+paginas.seuEmail = () => semEmail() ? { semAbas: true, azul: true, html: `<form class="entrada" novalidate>
+  <h1 tabindex="-1">Qual é o seu e-mail?</h1>
+  ${MU.formulario.email(digitado, 'email')}${MU.formulario.ERRO}
+  <button class="grande claro" type="submit">Continuar</button>
+  <button class="link so" type="button" data-a="depoisEmail">Agora não</button>
+  <p class="ve">${ic('olho')}Só você e seu personal veem.</p></form>`,
+  depois() {
+    $('k-email').addEventListener('input', ev => { digitado = ev.target.value; });
+    MU.formulario.liga('Guardando…', false, async v => {
+      await Promise.race([MU.registros.agora(), new Promise(r => setTimeout(r, 6000))]); // num celular novo, espera o que o aluno já tinha escrito para não passar por cima
+      const { data, ...c } = meu(); meus({ ...c, email: v.email }); return { segue };
+    });
+  } } : null;
+acoes.depoisEmail = segue;
 
 // ---------- a anamnese
 const sn = (id, p, d, medico = 0) => ({ id, p, d, medico }), um = (id, p, o) => ({ id, p, o }), escrito = (id, p) => ({ id, p, livre: 1 });
@@ -177,12 +198,12 @@ mudou.travaDe = el => { const a = alunoDe(el.name); a.anam = { ...a.anam, trava:
 
 // ---------- o que falta, para as outras telas
 const pendente = () => {
-  if (S.papel !== 'aluno') return []; const a = meuAluno(), f = faltam(meu()), l = [], u = Math.max(0, ...(a?.avs || []).map(x => x.data));
+  if (S.papel !== 'aluno') return []; const a = meuAluno(), f = faltam(meu(), true), l = [], u = Math.max(0, ...(a?.avs || []).map(x => x.data));
   if (deve()) l.push({ id: `anamnese:${pedido().pede}`, icone: 'avaliacao', nome: 'Perguntas de saúde', sub: 'Seu personal pediu. Leva uns 3 minutos.', a: 'ir', v: 'anamnese' });
   if (f.length && !a?.exemplo) l.push({ id: `cadastro:${f.length}`, icone: 'perfil', nome: 'Complete seu cadastro', sub: `${MU.falta(f.length, juntos(f))}.`, a: 'ir', v: 'dados' });
   if (u && Date.now() - u < 14 * 864e5) l.push({ id: `avaliacao:${u}`, icone: 'regua', nome: 'Sua avaliação chegou', sub: 'Toque para ver o resultado.', a: 'ir', v: `avaliacao:${S.aluno}/${u}` }); return l;
 };
 const lembrete = () => { const p = pendente().find(x => x.v === 'anamnese' || x.v === 'dados'); return p ? `<section class="bloco"><button class="guarda" data-a="ir" data-v="${p.v}"><span class="txt"><b>${p.nome}</b><small>${p.sub}</small></span>${ic('seta')}</button></section>` : ''; };
 const entradas = a => { const f = faltam(deUm(a)); return [[`cadastroDe:${a.id}`, 'perfil', 'Cadastro', f.length ? dado('', MU.falta(f.length), 'olho') : dado('visto', '', 'bom'), f.length ? minuscula(MU.falta(f.length, juntos(f))) : 'completo'], quadroAnam(a)]; };
-MU.cad = { vazio: NADA, meu, deUm, juntar, faltam, presa, deve, pendente, lembrete, entradas, enviada, OBJETIVOS };
+MU.cad = { vazio: NADA, meu, entrou, semEmail, deUm, juntar, faltam, presa, deve, pendente, lembrete, entradas, enviada, OBJETIVOS };
 }

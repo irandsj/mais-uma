@@ -24,7 +24,7 @@ MU.primeiro = a => a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um 
 MU.linkConvite = a => {
   if (a.exemplo || !MU.nuvem.tem(a)) return '';
   const nome = MU.primeiro(a), n = soNumeros(a.cad?.zap || ''), para = zapVale(n) ? `${n.length <= 11 ? '55' : ''}${n}` : ''; // com o número no cadastro, abre direto a conversa do aluno
-  return `https://wa.me/${para}?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu cadastro no Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}?cor=${MU.icone.daVez()}#senha=${a.senha}\n\n${a.cad?.email ? `E-mail: ${a.cad.email}\n` : ''}Senha: ${comEspaco(a.senha)}${a.anam?.pede ? '\n\nLá dentro tem umas perguntas rápidas. Responda antes do primeiro treino.' : ''}`)}`;
+  return `https://wa.me/${para}?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu cadastro no Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}?cor=${MU.icone.daVez()}#senha=${a.senha}\n\nSenha: ${comEspaco(a.senha)}${a.anam?.pede ? '\n\nLá dentro tem umas perguntas rápidas. Responda antes do primeiro treino.' : ''}`)}`;
 };
 MU.convite = (a, classe) => {
   const miolo = `${ic('zap')}Convidar pelo WhatsApp`, link = MU.linkConvite(a);
@@ -72,7 +72,7 @@ const naoEntrou = r => r.erro === 'senha' || r.erro === 'formato' ? 'Essa senha 
   : navigator.onLine === false ? 'Sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.' : 'Não deu para conferir a senha agora. Tente de novo daqui a pouco.';
 const entra = (id, a, senha, recebida = null) => {
   const antes = S.aluno, primeira = antes !== id && !S.guardados[id];
-  if (recebida) recebida.senha = senha; S.convite = ''; S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.aba('inicio'); guardarSempre();
+  if (recebida) recebida.senha = senha; S.convite = ''; S.recebida = recebida; MU.trocarAluno(id, a); S.papel = 'aluno'; MU.sincronizar(); MU.cad.entrou(recebida && a); MU.aba('inicio'); guardarSempre();
   if (recebida) MU.registros.entrou(recebida.chave); else MU.registros.agora(); // traz o que já estava guardado no servidor
   if (recebida && primeira && MU.registros.outras().includes(antes)) MU.registros.perguntar(antes);
 };
@@ -94,7 +94,7 @@ acoes.entrar = async () => {
 function abrirConvite() {
   const [, v] = /^#senha=(\d{8})(?:&.*)?$/.exec(location.hash) || [], [, cor] = /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search) || []; // a cor vem antes da senha para o link abrir também em quem está com uma versão antiga
   if (v) try { history.replaceState(null, '', location.pathname); } catch { /* o endereço fica como está */ }
-  if (!MU.dentro()) { if (v) { S.convite = v; S.corConvite = cor ? `#${cor}` : ''; } if (S.convite && !entrando && !['cadastro', 'login'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
+  if (!MU.dentro()) { if (v) { S.convite = v; S.corConvite = cor ? `#${cor}` : ''; } if (S.convite && !entrando && !['cadastro', 'login', 'esqueci', 'codigo'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
   S.convite = ''; if (!v) return;
   const local = S.alunos.find(x => x.senha === v), dele = S.papel === 'personal';
   if (!dele && (S.recebida ? S.recebida.senha === v : local?.id === S.aluno)) return; // já está nesta ficha: o link só abriu o aplicativo
@@ -113,31 +113,19 @@ MU.camposDele = () => { const p = S.treinador; return `<label class="retrato"><s
   <label class="campo">Nome<input id="p-nome" data-c="dele" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(p.nome)}" aria-describedby="p-erro"></label>
   <label class="campo">WhatsApp, com DDD<input id="p-zap" data-c="dele" name="zap" type="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321" value="${esc(MU.zapTxt(p.zap))}" aria-describedby="p-erro"></label>
   <label class="campo">CREF<input id="p-cref" data-c="dele" name="cref" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30" enterkeyhint="done" placeholder="012345-G/GO" value="${esc(p.cref || '')}" aria-describedby="p-erro p-cref-estado"></label>
-  <div id="p-cref-estado">${estadoCref()}</div>
+  <div id="p-cref-estado">${MU.estadoCref()}</div>
   <p id="p-erro" class="recado" role="alert"></p>`; };
-const DE_NOVO = '<button class="link" type="button" data-a="confereCref">Conferir agora</button>', noConselho = {};
-const estadoCref = () => {
-  const p = S.treinador, c = p.cref, diz = (t, mais = '') => `<p class="nota">${t}</p>${mais}`; if (!c) return ''; if (p.verificado) return `<p class="nota sinal">${MU.verificado(p)}Verificado</p>`;
-  if (!MU.contas.crefTemBusca(c)) return diz('Em conferência. O símbolo aparece depois.');
-  if (p.crefEstado === 'nome') { // o nome do registro vem uma vez, para a pessoa só tocar
-    if (!(c in noConselho)) { noConselho[c] = ''; MU.nuvem.buscarCref(c).then(r => { noConselho[c] = r.nome || ''; MU.mostraCref(); }); }
-    return diz('No conselho, esse CREF está com outro nome.', noConselho[c] && `<button class="link" type="button" data-a="nomeDoCref">Usar ${esc(noConselho[c])}</button>`);
-  }
-  return { indo: diz('Conferindo…'), nada: diz('Não achei esse CREF no conselho. Confira o número.'), inativo: diz('Esse registro não está ativo no conselho.'), outro: diz('Esse CREF já está em outra conta.'), depois: diz('Não deu para conferir agora.', DE_NOVO) }[p.crefEstado] || diz('Ainda não conferido.', DE_NOVO);
-};
-MU.mostraCref = () => { if (S.treinador && $('p-cref-estado')) $('p-cref-estado').innerHTML = estadoCref(); };
-acoes.confereCref = () => { if (!S.nuvem) return MU.ir('conta'); S.nuvem.cadastro = ''; S.treinador.crefEstado = 'indo'; MU.mostraCref(); MU.guardar(); };
-acoes.nomeDoCref = () => { const n = noConselho[S.treinador.cref]; if (!n) return; $('p-nome').value = n; mudou.dele($('p-nome')); MU.guardar(); };
+MU.mostraCref = () => { if (S.treinador && $('p-cref-estado')) $('p-cref-estado').innerHTML = MU.estadoCref(); };
 // devolve o que falta arrumar. O WhatsApp e o CREF podem ficar vazios
 const falta = (nome, v) => nome === 'nome' ? (v ? '' : 'Escreva o seu nome. É ele que o aluno vê.') : !v ? '' : nome === 'cref' ? MU.nuvem.crefFalta(v) : zapVale(soNumeros(v)) ? '' : 'Confira o WhatsApp: são o DDD e o número.';
 const confere = c => { const e = falta(c.name, c.value.trim()); $('p-erro').textContent = e; if (e) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid'); return !e; };
 mudou.dele = c => {
   if (c.name === 'zap') c.value = MU.zapTxt(c.value); if (!confere(c)) return;
-  const p = S.treinador, v = c.name === 'cref' ? MU.contas.cref(c.value.trim()) : c.value.trim(), antes = p[c.name] || '', poe = () => { p[c.name] = v; if (c.name !== 'zap') { p.verificado = false; p.crefEstado = S.nuvem ? 'indo' : ''; } MU.mostraCref(); avisar('Cadastro atualizado'); };
+  const p = S.treinador, v = c.name === 'cref' ? MU.contas.cref(c.value.trim()) : c.value.trim(), antes = p[c.name] || '', poe = () => { p[c.name] = v; if (c.name !== 'zap') { p.verificado = false; p.crefEstado = S.nuvem && p.cref ? 'indo' : ''; p.crefAchado = p.crefMotivo = ''; } MU.mostraCref(); avisar('Cadastro atualizado'); };
   c.value = v; if (v === antes) return;
   if (!p.verificado || c.name === 'zap') return poe();
   c.value = antes; // o símbolo vale para este nome e este CREF: mudar um deles pede outra conferência
-  abrir(c.name === 'nome' ? 'Trocar o nome?' : 'Trocar o CREF?', '<p>O símbolo de verificado sai até a próxima conferência.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno" data-f="sim">Trocar</button></div>', { sim() { fechar(); if (c.isConnected) c.value = v; poe(); MU.guardar(); } });
+  abrir(c.name === 'nome' ? 'Trocar o nome?' : 'Trocar o CREF?', '<p>O símbolo de verificado sai. Para voltar, mande a foto da carteira de novo.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno" data-f="sim">Trocar</button></div>', { sim() { fechar(); if (c.isConnected) c.value = v; poe(); MU.guardar(); } });
 };
 mudou.fotoDele = c => {
   const f = c.files?.[0], url = f && URL.createObjectURL(f), img = new Image(); if (!f) return; c.value = '';

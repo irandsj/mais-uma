@@ -232,7 +232,7 @@ function ligarGrafico() {
 
 // ---------- Perfil: onde fica o resto?
 paginas.perfil = () => {
-  const p = S.perfil, breve = MU.dado('', 'Em breve'), falta = MU.cad.faltam(MU.cad.meu()).length;
+  const p = S.perfil, breve = MU.dado('', 'Em breve'), falta = MU.cad.faltam(MU.cad.meu(), true).length;
   return { semVolta: true, html: `<header class="titulo"><h1 class="letra" tabindex="-1">${p.nome ? esc(p.nome) : 'Perfil'}</h1></header>${MU.cad.lembrete()}
     <section class="bloco">${MU.quadros([
       ['personal', 'conversa', 'Meu personal'],

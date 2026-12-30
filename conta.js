@@ -15,11 +15,14 @@ const falta = {
   cref: v => MU.nuvem.crefFalta(v),
   nome: v => v ? '' : 'Escreva o seu nome. É ele que o aluno vê.',
   email: v => !v ? 'Escreva o seu e-mail.' : /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(v) ? '' : 'Confira o e-mail.',
+  codigo: v => !v ? 'Escreva o código que chegou no e-mail.' : v.length === 6 ? '' : 'O código tem 6 números.',
   senha: (v, nova) => !v ? 'Escreva a senha.' : !nova ? '' : v.length < 8 ? 'A senha precisa de 8 letras ou mais.' : FACEIS.test(v) || v.toLowerCase() === MU.nuvem.emailDe($('k-email').value) ? 'Essa senha é fácil de adivinhar. Escolha outra.' : ''
 };
-const valor = c => c.name === 'senha' ? c.value : c.value.trim();
+const valor = c => c.name === 'senha' ? c.value : c.name === 'codigo' ? c.value.replace(/\D/g, '') : c.value.trim();
+const espera = m => m > 90 ? quantos(Math.ceil(m / 60), 'hora', 'horas') : quantos(m || 10, 'minuto', 'minutos');
 const erro = (c, t) => { $('k-erro').textContent = t; c?.setAttribute('aria-invalid', 'true'); setTimeout(() => (c || $('k-erro')).focus?.()); };
-const porque = r => r.erro === 'login' ? 'E-mail ou senha não conferem.' : r.erro === 'espere' ? `Muitas tentativas. Espere ${quantos(r.minutos || 10, 'minuto', 'minutos')} e tente de novo.`
+const porque = r => r.erro === 'login' ? 'E-mail ou senha não conferem.' : r.erro === 'espere' ? `Muitas tentativas. Espere ${espera(r.minutos)} e tente de novo.`
+  : r.erro === 'cref' ? 'Esse CREF já está em outra conta. Se ela é sua, volte e toque em Já tenho conta.' : r.erro === 'codigo' ? 'Código errado ou vencido. Confira, ou peça outro.' : r.erro === 'correio' ? 'O e-mail não saiu agora. Tente de novo daqui a pouco.'
   : r.erro === 'email' ? S.papel === 'personal' ? 'Esse e-mail já é de outra conta.' : 'Esse e-mail já tem conta. Volte e toque em Já tenho conta.' : r.erro === 'aparelho' ? 'O navegador deste celular é antigo demais. Atualize e tente de novo.'
   : navigator.onLine === false ? 'Sem internet. Ligue o Wi-Fi ou os dados móveis e tente de novo.' : 'Não deu agora. Tente de novo daqui a pouco.';
 // confere os campos, manda e só segue se deu certo. O botão mostra que está indo
@@ -31,10 +34,12 @@ function liga(durante, nova, manda) {
     for (const c of campos) { const e = falta[c.name](valor(c), nova); if (e) return erro(c, e); }
     indo = b.disabled = true; b.textContent = durante; const v = Object.fromEntries(campos.map(c => [c.name, valor(c)]));
     let r; try { r = await manda(v); } catch { r = { erro: 'servidor' }; } finally { indo = false; }
-    if (r.erro) { if (!f.isConnected) return; b.disabled = false; b.textContent = txt; return erro($({ login: 'k-senha', email: 'k-email' }[r.erro]), porque(r)); }
+    if (r.erro) { if (!f.isConnected) return; b.disabled = false; b.textContent = txt; return erro($({ login: 'k-senha', email: 'k-email', codigo: 'k-codigo', cref: 'k-cref' }[r.erro]), porque(r)); }
     document.activeElement?.blur(); r.segue(f.isConnected);
   });
 }
+
+MU.formulario = { email, ERRO, liga }; // o aluno também escreve o e-mail dele numa tela assim
 
 // digitou o CREF: o nome vem do conselho. Nunca por cima do que a pessoa escreveu
 let posto = '';
@@ -65,6 +70,13 @@ paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `
     liga('Criando…', true, async v => { const r = await MU.nuvem.conta(v.email, v.senha, { nome: v.nome, zap: '', foto: '', ...(v.cref ? { cref: MU.contas.cref(v.cref) } : {}) }); return r.erro ? r : { segue() { rascunho = { cref: '', nome: '', email: '' }; MU.comoPersonal(); } }; });
   } });
 
+// o outro celular já saiu da conta: entra mesmo se a pessoa voltou uma tela enquanto esperava
+function entrou(r, trocou) {
+  rascunho = { cref: '', nome: '', email: '' }; S.troca = null; MU.comoPersonal();
+  const l = [r.alunos && quantos(r.alunos, 'aluno', 'alunos'), r.fichas && quantos(r.fichas, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e ');
+  avisar([trocou && 'Senha trocada', l ? `${trocou ? 'De' : 'Tudo de'} volta: ${l}` : !trocou && 'Você entrou na sua conta'].filter(Boolean).join('. '));
+}
+
 // ---------- entrar: outro celular, ou de volta neste
 paginas.login = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<form class="entrada" novalidate>
   <h1 tabindex="-1">Entre na sua conta</h1>
@@ -73,9 +85,35 @@ paginas.login = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<fo
   <button class="link so" type="button" data-a="esqueci">Esqueci a senha</button>
   ${S.nuvem?.outro ? '<button class="link so" type="button" data-a="doZero">Começar uma conta nova</button>' : ''}
   <p class="nota meio">A conta fica aberta em um celular por vez.</p></form>`,
-  depois() { liga('Entrando…', false, async v => { const r = await MU.nuvem.login(v.email, v.senha); return r.erro ? r : { segue() { // o outro celular já saiu da conta: entra mesmo se a pessoa voltou uma tela enquanto esperava
-    rascunho = { cref: '', nome: '', email: '' }; MU.comoPersonal(); const l = [r.alunos && quantos(r.alunos, 'aluno', 'alunos'), r.fichas && quantos(r.fichas, 'ficha pronta', 'fichas prontas')].filter(Boolean).join(' e '); avisar(l ? `Tudo de volta: ${l}` : 'Você entrou na sua conta', true); } }; }); } });
-acoes.esqueci = () => abrir('Esqueceu a senha?', '<p>No celular em que a sua conta está aberta, vá em Perfil, E-mail e senha, e crie outra.</p><p>Por enquanto, não dá para receber uma senha nova por e-mail.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>');
+  depois() { liga('Entrando…', false, async v => { const r = await MU.nuvem.login(v.email, v.senha); return r.erro ? r : { segue() { entrou(r); } }; }); } });
+acoes.esqueci = () => { rascunho.email = $('k-email').value.trim(); MU.ir('esqueci'); };
+
+// ---------- esqueceu a senha: o e-mail, depois o código que chegou nele e a senha nova
+const viva = () => S.troca?.ate > Date.now(); // o pedido fica guardado: a pessoa sai para ler o e-mail e o celular pode fechar o aplicativo
+async function pedeCodigo(e) { const r = await MU.nuvem.esqueci(e); if (!r.erro) { S.troca = { email: MU.nuvem.emailDe(e), ate: Date.now() + (r.minutos || 15) * 60000, pediu: Date.now() }; MU.guardar(); } return r; }
+// o servidor ainda não manda e-mail: diz o que dá para fazer, nunca "enviado"
+const semCorreio = r => ['sem-correio', 'nada-aqui'].includes(r.erro), porOutro = () => abrir('Ainda não dá por e-mail', '<p>No celular em que a sua conta está aberta, vá em Perfil, E-mail e senha, e crie outra.</p><div class="base"><button class="grande" data-f="fechar">Entendi</button></div>');
+paginas.esqueci = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<form class="entrada" novalidate>
+  <h1 tabindex="-1">Esqueceu a senha?</h1>
+  <p>Mandamos um código para o seu e-mail.</p>
+  ${email(rascunho.email || S.troca?.email || '', 'username')}${ERRO}
+  <button class="grande claro" type="submit">Enviar código</button>
+  ${viva() ? '<button class="link so" type="button" data-a="ir" data-v="codigo">Já tenho o código</button>' : ''}</form>`,
+  depois() { liga('Enviando…', false, async v => { rascunho.email = v.email; const r = await pedeCodigo(v.email); return semCorreio(r) ? { segue(aqui) { if (aqui) { MU.desenhar(); porOutro(); } } } : r.erro ? r : { segue(aqui) { if (aqui) MU.ir('codigo'); } }; }); } });
+paginas.codigo = () => S.troca && { semAbas: true, azul: true, sobre: MU.VOLTAR, html: `<form class="entrada" novalidate>
+  <h1 tabindex="-1">Veja o seu e-mail</h1>
+  <p>Se <b class="email">${esc(S.troca.email)}</b> tiver uma conta, o código chega em instantes. Olhe também o spam.</p>
+  <input id="k-email" name="email" type="email" class="oculto" autocomplete="username" value="${esc(S.troca.email)}" readonly tabindex="-1" aria-hidden="true">
+  <label class="campo">Código de 6 números<input id="k-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" enterkeyhint="next" aria-describedby="k-erro"></label>
+  ${olho(NOVA)}${ERRO}
+  <button class="grande claro" type="submit">Trocar a senha e entrar</button>
+  <button class="link so" type="button" data-a="outroCodigo">Pedir outro código</button></form>`,
+  depois() { liga('Entrando…', true, async v => { const r = await MU.nuvem.nova(S.troca.email, v.codigo, v.senha); return r.erro ? r : { segue() { entrou(r, true); } }; }); } };
+acoes.outroCodigo = async (_, b) => {
+  if (indo) return; if (Date.now() - S.troca.pediu < 30000) return avisar('O e-mail pode demorar um pouco. Espere uns segundos.');
+  indo = b.disabled = true; $('k-erro').textContent = ''; let r; try { r = await pedeCodigo(S.troca.email); } finally { indo = false; b.disabled = false; }
+  if (!b.isConnected) return; if (semCorreio(r)) return porOutro(); if (r.erro) return erro(null, porque(r)); $('k-codigo').value = ''; avisar('Pedimos outro código. Só o último vale.');
+};
 // a conta foi para outro celular e aqui vai começar outra, do zero
 acoes.doZero = () => abrir('Começar uma conta nova?', '<p>Os alunos e as fichas que ficaram aqui saem deste celular. No outro, nada muda.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Começar</button></div>', { sim() {
   fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.analises = {}; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');

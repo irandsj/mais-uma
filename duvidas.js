@@ -20,8 +20,9 @@ const aluno = [
   ['Meu personal', [
     ['Como mando um recado do treino?', 'No fim do treino, toque em Recado e escreva. A resposta aparece aqui no aplicativo.', 'comentario mensagem feedback dor falar'],
     ['Quem vê os meus dados?', 'Só você e o seu personal. A foto do treino fica só no seu celular.', 'privacidade seguranca peso medidas foto'],
+    ['Onde mudo o meu e-mail?', 'Em Perfil, Meus dados. Ali também ficam o seu nome, o WhatsApp e o nascimento.', 'email trocar corrigir cadastro telefone nome', 'dados'],
     ['Minha ficha não mudou', 'Abra o aplicativo com internet. A ficha nova chega em poucos segundos.', 'atualizar nova ficha antiga venceu'],
-    ['O que é o símbolo ao lado do nome?', 'O CREF desse personal foi conferido na lista pública do conselho de educação física.', 'verificado cref selo registro']
+    ['O que é o símbolo ao lado do nome?', 'Quer dizer que a carteira do CREF desse personal foi conferida.', 'verificado cref selo registro carteira']
   ]],
   ['Evolução e foto', [
     ['Como anoto peso e medidas?', 'Na aba Evolução, toque em Anotar peso ou em Anotar medidas.', 'balanca cintura braco corpo', 'medidas'],
@@ -32,13 +33,15 @@ const aluno = [
 const personal = [
   ['Conta', [
     ['Troquei de celular. E agora?', 'No celular novo, toque em Sou personal e em Já tenho conta. Entre com o seu e-mail e a sua senha. Os alunos e as fichas voltam, e o celular antigo sai da conta.', 'novo aparelho perdi formatei entrar login'],
-    ['Esqueci a minha senha', 'No celular em que a sua conta está aberta, vá em Perfil, E-mail e senha, e crie outra. Ainda não dá para receber uma senha nova por e-mail.', 'recuperar trocar mudar perdi', 'conta'],
-    ['Como ganho o símbolo de verificado?', 'Escreva o seu CREF no Perfil, com o mesmo nome do registro. Em Goiás, Tocantins e Bahia a conferência é na hora. Nos outros estados é feita por uma pessoa e demora mais. Depois o símbolo aparece para os seus alunos.', 'cref selo registro conferencia', 'eu'],
-    ['O meu símbolo de verificado sumiu', 'Mudar o nome ou o CREF tira o símbolo até a próxima conferência.', 'cref selo perdi nome'],
+    ['Esqueci a minha senha', 'Na tela de entrar, toque em Esqueci a senha e escreva o seu e-mail. Chega um código nele, que vale por 15 minutos. Com o código, você cria outra senha e entra. Não chegou? Olhe o spam.', 'recuperar trocar mudar perdi codigo email spam'],
+    ['Como ganho o símbolo de verificado?', 'No Perfil, escreva o seu CREF e mande a foto da carteira. Uma pessoa confere, e o símbolo aparece para você e para os seus alunos.', 'cref selo registro conferencia foto carteira carteirinha documento', 'eu'],
+    ['O meu símbolo de verificado sumiu', 'Ele sai quando você muda o nome ou o CREF. Para voltar, mande a foto da carteira de novo no Perfil.', 'cref selo perdi nome', 'eu'],
+    ['Quem vê a foto da minha carteira?', 'Só quem confere. Depois disso a foto é apagada. Os alunos não veem.', 'cref carteirinha documento privacidade segura dados'],
+    ['Meu CREF já está em outra conta', 'Cada CREF conferido vale em uma conta só. Se a outra conta é sua, entre nela com o e-mail e a senha.', 'cref repetido usado duas contas'],
     ['Como ponho a minha marca?', 'Em Perfil, Sua marca, escolha a cor, a letra e a logo. Todos os seus alunos passam a ver assim, os antigos também, quando abrem o aplicativo com internet.', 'cor logo letra personalizar icone', 'marca']
   ]],
   ['Alunos', [
-    ['Como cadastro um aluno?', 'Na aba Alunos, toque em Novo aluno. Só o nome é obrigatório.', 'adicionar criar novo incluir', 'novo'],
+    ['Como cadastro um aluno?', 'Na aba Alunos, toque em Novo aluno. Só o nome é obrigatório. O e-mail, o próprio aluno coloca no primeiro acesso.', 'adicionar criar novo incluir', 'novo'],
     ['Como o aluno entra?', 'Na tela do aluno, toque em Convidar pelo WhatsApp. A mensagem já leva o link e a senha dele.', 'senha convite mandar enviar acesso link'],
     ['O aluno perdeu a senha', 'Ela fica no alto da tela do aluno. Copie ou mande o convite de novo.', 'esqueceu acesso copiar'],
     ['Quem aparece em Atenção?', 'Quem parou de treinar, quem ainda não começou e quem está com a ficha vencendo.', 'parou faltou vencendo sumiu lista'],
@@ -60,6 +63,6 @@ const personal = [
   ]]
 ];
 // o que ainda não existe: a IA responde "ainda não dá" em vez de inventar um caminho
-const AINDA_NAO = ['cobrar mensalidade ou receber pagamento', 'mandar arquivos, dieta ou exames', 'conversar dentro do aplicativo, além do recado do treino', 'receber senha nova por e-mail', 'usar a mesma conta de personal em dois celulares ao mesmo tempo', 'trocar o exercício sozinho, pelo lado do aluno', 'avisos fora do aplicativo', 'baixar pela Play Store ou App Store'];
+const AINDA_NAO = ['cobrar mensalidade ou receber pagamento', 'mandar arquivos, dieta ou exames', 'conversar dentro do aplicativo, além do recado do treino', 'usar a mesma conta de personal em dois celulares ao mesmo tempo', 'trocar o exercício sozinho, pelo lado do aluno', 'avisos fora do aplicativo', 'baixar pela Play Store ou App Store'];
 MU.duvidas = { aluno, personal, AINDA_NAO };
 }
