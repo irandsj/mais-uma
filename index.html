@@ -18,6 +18,12 @@
 <link rel="apple-touch-icon" href="icones/iphone-180.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script>
+// o ícone acompanha a cor do personal (ver icone.js). Já aqui no alto, porque o celular lê o ícone assim que a página abre
+window.porIcone = i => { for (const [r, f] of [['manifest', '.webmanifest'], ['apple-touch-icon', '-180.png'], ['icon', '-512.png']]) document.querySelector(`link[rel=${r}]`).href = `icones/${i}${f}`; };
+window.corConvite = /^#senha=\d{8}/.test(location.hash) ? /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search)?.[1] : undefined;
+try { const i = window.corConvite || JSON.parse(localStorage.getItem('mais-uma-abre')).icone; if (/^[0-9a-f]{6}$/.test(i)) window.porIcone(i); } catch { /* ninguém entrou ainda: fica o neutro */ }
+</script>
+<script>
 // internet fraca: se um arquivo do aplicativo não chegar, tenta de novo sozinho. Sem ele, o aplicativo abriria pela metade.
 addEventListener('error', e => {
   if (window.faltou || !e.target.matches || !e.target.matches('script, link[rel=stylesheet]')) return; window.faltou = true;
@@ -59,6 +65,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
   const v = document.getElementById('vinheta'), raiz = document.documentElement; let foi = false, pulou = false, pronto = false;
   // a cor do personal e o claro ou escuro que a pessoa escolheu, já no primeiro quadro (quem guarda é marca.js)
   try { const a = JSON.parse(localStorage.getItem('mais-uma-abre')); if (a?.cor) v.style.setProperty('--marca', a.cor); if (['claro', 'escuro'].includes(a?.tema) && !raiz.dataset.theme) { raiz.dataset.theme = a.tema === 'claro' ? 'light' : 'dark'; window.temaPosto = true; } } catch {}
+  if (window.corConvite) v.style.setProperty('--marca', `light-dark(color-mix(in srgb, #${corConvite} 90%, #000), color-mix(in srgb, #${corConvite} 76%, #fff))`); // chegou pelo convite: já abre na cor do personal
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(v).backgroundColor;
   if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') v.dataset.quieta = 1; // recarregou (versão nova ou internet fraca): não repete a animação
   const sair = () => { if (foi || window.faltou) return; foi = true; v.dataset.sai = 1; const fim = () => v.remove(); v.addEventListener('animationend', e => { if (e.target === v) fim(); }); setTimeout(fim, 900); };
@@ -105,6 +112,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="corpo.js"></script>
 <script src="base.js"></script>
 <script src="marca.js"></script>
+<script src="icone.js"></script>
 <script src="contas.js"></script>
 <script src="palco.js"></script>
 <script src="perto.js"></script>

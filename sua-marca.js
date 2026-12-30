@@ -12,7 +12,7 @@ const logoHtml = m => `<label class="logo-dele${m.logo ? ' tem' : ''}">${m.logo 
 paginas.marca = () => {
   const m = atual(), fora = deFora(m.cor);
   return { titulo: 'Sua marca', semAbas: true, html: `<div class="previa-marca" role="img" aria-label="Como fica no celular do aluno, no claro e no escuro">${celular('light', S.treinador)}${celular('dark', S.treinador)}</div>
-    <section class="bloco"><h2>Cor</h2><div class="cores-marca" role="group" aria-label="Cor">${CORES.map(([, n, c]) => `<button class="po-cor" data-a="cor" data-v="${c}" aria-label="${n}" aria-pressed="${m.cor === c}" style="--c:${c}"></button>`).join('')}
+    <section class="bloco"><div class="linha-cor"><h2>Cor</h2>${MU.icone.desenho(m.cor)}</div><div class="cores-marca" role="group" aria-label="Cor">${CORES.map(([, n, c]) => `<button class="po-cor" data-a="cor" data-v="${c}" aria-label="${n}" aria-pressed="${m.cor === c}" style="--c:${c}"></button>`).join('')}
       <label class="po-cor livre" id="cor-livre" data-tem="${fora}" style="--c:${m.cor}"><input type="color" id="cor-outra" data-c="corLivre" value="${m.cor}" aria-label="Outra cor">${ic('mais')}</label></div></section>
     <section class="bloco"><h2>Letra</h2><div class="letras-marca" role="group" aria-label="Letra">${Object.entries(LETRAS).map(([id, [n, f, p, e, c, r]]) => `<button data-a="letra" data-v="${id}" aria-pressed="${m.letra === id}"><b aria-hidden="true" style="font-family:${esc(f)};font-weight:${p};letter-spacing:${e};text-transform:${c}">Aa</b><small>${n}</small></button>`).join('')}</div></section>
     <section class="bloco"><h2>Logo</h2><div class="linha-logo" id="logo-dele">${logoHtml(m)}</div></section>`,
@@ -23,7 +23,7 @@ function muda(o) {
   S.treinador.marca = { ...atual(), ...o }; guardar(); aplicar(); const m = atual(); if (MU.topo() !== 'marca') return;
   document.querySelectorAll('.cores-marca button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m.cor));
   document.querySelectorAll('.letras-marca button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m.letra));
-  const l = $('cor-livre'); l.dataset.tem = deFora(m.cor); l.style.setProperty('--c', m.cor); $('cor-outra').value = m.cor;
+  const l = $('cor-livre'); l.dataset.tem = deFora(m.cor); l.style.setProperty('--c', m.cor); $('cor-outra').value = m.cor; document.querySelector('.icone-app').outerHTML = MU.icone.desenho(m.cor);
   if ('logo' in o) { $('logo-dele').innerHTML = logoHtml(m); document.querySelectorAll('.mini-topo').forEach(t => { t.firstElementChild.outerHTML = selo(S.treinador); }); }
 }
 acoes.cor = c => muda({ cor: c });

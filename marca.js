@@ -31,11 +31,11 @@ const estilo = m => {
   return `--marca:${dupla(p.claro, p.escuro)};--sobre-marca:${dupla(p.sobreClaro, p.sobreEscuro)};--marca-texto:${dupla(p.textoClaro, p.textoEscuro)};--musculo:${musculo};--filtro:${p.h == null || Math.abs(p.h - 16) < 4 ? 'none' : `hue-rotate(${Math.round(p.h - 16)}deg)`};--letra:${l[1]};--peso:${l[2]};--espaco:${l[3]};--caixa:${l[4]};--canto:${l[5]}px`;
 };
 
-// de quem é a marca agora: no aplicativo do aluno, a do personal dele. Na primeira tela, a do Mais Uma
-const daVez = () => ['comeco', 'trazer'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
+// de quem é a marca agora: no aplicativo do aluno, a do personal dele (o convite já traz a cor). Na primeira tela, a do Mais Uma
+const daVez = () => !S.papel && S.convite && valida(S.corConvite) ? { cor: S.corConvite } : ['comeco', 'trazer'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
 const folha = document.createElement('style'); document.head.append(folha); let posta = null;
 let lembrada = ''; // para a abertura do próximo dia já nascer na cor e no tema certos (ver index.html)
-const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };
+const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema, icone: MU.icone.aplicar() }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };
 const aplicar = prova => { const e = estilo(prova === undefined ? daVez() : prova); if (prova === undefined) lembrar(e); if (e === posta) return; posta = e; folha.textContent = `:root{${e}}`; };
 const corDe = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 // a cor já resolvida para claro ou escuro, para quem precisa do número (a barra do celular e a imagem para postar)

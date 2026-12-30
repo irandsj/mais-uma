@@ -1,0 +1,31 @@
+{
+ "name": "Mais Uma",
+ "short_name": "Mais Uma",
+ "description": "O treino que seu personal montou, exercício por exercício.",
+ "lang": "pt-BR",
+ "id": "./",
+ "start_url": "../",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#ecebe7",
+ "theme_color": "#ecebe7",
+ "categories": [
+  "fitness",
+  "health"
+ ],
+ "icons": [
+  {
+   "src": "ca5a1c-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ca5a1c-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

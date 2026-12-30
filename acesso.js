@@ -15,13 +15,13 @@ MU.zap = (classe, miolo, rotulo = '') => {
   if (p.exemplo) return `<button class="${classe}" data-a="zapExemplo"${nome}>${miolo}</button>`;
   return zapVale(n) ? `<a class="${classe}" href="https://wa.me/${n.length <= 11 ? '55' : ''}${n}" target="_blank" rel="noopener"${nome}>${miolo}</a>` : '';
 };
-// o convite que o personal manda: o endereço do aplicativo, já com a senha. Ela vai depois do #, parte que o navegador não envia para nenhum servidor
+// o convite que o personal manda: o endereço do aplicativo, já com a senha e a cor da marca. Elas vão depois do #, parte que o navegador não envia para nenhum servidor
 const SITE = 'https://irandsj.github.io/mais-uma/', comEspaco = v => v.replace(/^(\d{4})(?=\d{4}$)/, '$1 ');
 MU.primeiro = a => a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/)[0]; // um emoji cortado no meio não cabe num endereço
 MU.linkConvite = a => {
   if (a.exemplo || !MU.nuvem.tem(a)) return '';
   const nome = MU.primeiro(a), n = soNumeros(a.cad?.zap || ''), para = zapVale(n) ? `${n.length <= 11 ? '55' : ''}${n}` : ''; // com o número no cadastro, abre direto a conversa do aluno
-  return `https://wa.me/${para}?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu cadastro no Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}#senha=${a.senha}\n\n${a.cad?.email ? `E-mail: ${a.cad.email}\n` : ''}Senha: ${comEspaco(a.senha)}${a.anam?.pede ? '\n\nLá dentro tem umas perguntas rápidas. Responda antes do primeiro treino.' : ''}`)}`;
+  return `https://wa.me/${para}?text=${encodeURIComponent(`Oi${nome && `, ${nome}`}! Seu cadastro no Mais Uma, o aplicativo dos seus treinos, está pronto.\n\nToque para entrar:\n${SITE}?cor=${MU.icone.daVez()}#senha=${a.senha}\n\n${a.cad?.email ? `E-mail: ${a.cad.email}\n` : ''}Senha: ${comEspaco(a.senha)}${a.anam?.pede ? '\n\nLá dentro tem umas perguntas rápidas. Responda antes do primeiro treino.' : ''}`)}`;
 };
 MU.convite = (a, classe) => {
   const miolo = `${ic('zap')}Convidar pelo WhatsApp`, link = MU.linkConvite(a);
@@ -89,8 +89,9 @@ acoes.entrar = async () => {
 
 // ---------- chegou pelo link do convite
 function abrirConvite() {
-  const v = /^#senha=(\d{8})$/.exec(location.hash)?.[1]; if (v) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* o endereço fica como está */ }
-  if (!MU.dentro()) { if (v) S.convite = v; if (S.convite && !entrando && !['cadastro', 'trazer'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
+  const [, v] = /^#senha=(\d{8})(?:&.*)?$/.exec(location.hash) || [], [, cor] = /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search) || []; // a cor vem antes da senha para o link abrir também em quem está com uma versão antiga
+  if (v) try { history.replaceState(null, '', location.pathname); } catch { /* o endereço fica como está */ }
+  if (!MU.dentro()) { if (v) { S.convite = v; S.corConvite = cor ? `#${cor}` : ''; } if (S.convite && !entrando && !['cadastro', 'trazer'].includes(MU.topo())) { S.pilha = ['comeco']; MU.ir('entrar'); } return; }
   S.convite = ''; if (!v) return;
   const local = S.alunos.find(x => x.senha === v), dele = S.papel === 'personal';
   if (!dele && (S.recebida ? S.recebida.senha === v : local?.id === S.aluno)) return; // já está nesta ficha: o link só abriu o aplicativo
