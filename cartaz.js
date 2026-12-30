@@ -76,16 +76,6 @@ const MODELOS = {
     const p = pilha([n && [n.h, y => bloco(n, 0, y, d.O)], frase(d, dentro, 50, d.O) && [...frase(d, dentro, 50, d.O), 28], s && [s.h, y => s.pinta(0, y), 38], j && [28, y => linhaDe(j, 0, y + 28, 38, d.O, { peso: 650, fam: SIM }), 34], a.h && [a.h, y => a.pinta(0, y), 38]]);
     const base = H > 1500 ? 150 : 62, y = H - p.h - base; return { w: dentro, h: p.h, x: b + 12, y, pinta: p.pinta, fixo: 1, janela: [b, H > 1500 ? 130 : b, w, y - 52 - (H > 1500 ? 130 : b)] };
   }],
-  figurinha: ['Figurinha', (d, H) => {
-    const f = d.figura, s = d.stats[0], a = assina({ ...d, A: d.O, O: d.A }, 52, d.O), resto = [...d.stats.slice(1).map(junto), d.data, d.hora, d.eu].filter(Boolean).join('  •  '), so = f && !d.nome && !s && !a.h && !resto && !d.frase, w = so ? 360 : 860, h = 460, tx = f ? 372 : 56, tw = w - tx - 48, n = d.nome && quebra(d.nome, 104, tw, 3); // sem nada escrito, sobra só o boneco
-    return { w, h, comBoneco: 1, x: (W - w) / 2, y: H * (d.temFoto ? .64 : .5) - h / 2, giro: -4, pinta() {
-      c.save(); c.shadowColor = '#0006'; c.shadowBlur = 40; c.shadowOffsetY = 14; c.fillStyle = '#fff'; redondo(-14, -14, w + 28, h + 28, canto() + 14); c.fill(); c.restore();
-      redondo(0, 0, w, h, canto()); c.fillStyle = d.A; c.fill();
-      if (f) { c.save(); redondo(18, 18, 324, h - 36, Math.max(8, canto() - 18)); c.fillStyle = d.O === '#ffffff' ? '#ffffff' : DIA; c.fill(); c.clip(); const q = Math.min(300 / f.width, (h - 60) / f.height) * (f.width / f.height < .5 ? 1.5 : 1); c.drawImage(f, 180 - f.width * q / 2, 44, f.width * q, f.height * q); c.restore(); }
-      const p = pilha([n && [n.h, y => { c.save(); c.translate(tx, 0); bloco(n, 0, y, d.O); c.restore(); }], s && [70, y => { fonte(80); const m = larg(s[0]); linhaDe(s[0], tx, y + 66, 80, d.O); linhaDe(s[1], tx + m + 12, y + 66, 40, d.O, { peso: 650, fam: SIM }); }, 34], noLado(frase({ frase: resto }, tw, 36, d.O), tx, 26), noLado(frase(d, tw, 42, d.O), tx, 26), a.h && [a.h, y => a.pinta(tx, y), 34]]);
-      const q = Math.min(1, (h - 64) / Math.max(1, p.h)); c.save(); c.translate(tx * (1 - q), (h - p.h * q) / 2); c.scale(q, q); p.pinta(); c.restore();
-    } };
-  }],
   placar: ['Placar', (d, H) => {
     const w = 760, n = d.nome && quebra(d.nome, 84, w - 96, 2), cab = pilha([n && [n.h, y => bloco(n, 0, y, d.O)], noLado(frase(d, w - 96, 44, d.O), 0, 22)]), topo = cab.h ? cab.h + 76 : 30, l = [...d.stats, d.data && [d.data, '', 'Dia'], d.hora && [d.hora, '', 'Hora'], d.eu && [d.eu, '', 'Nome']].filter(Boolean); if (!l.length) l.push(['1', '', 'Treino']); const a = assina(d, 56, '#161615'), h = topo + l.length * 128 + (a.h ? 116 : 24);
     return { w, h, x: (W - w) / 2, y: H * .66 - h / 2, pinta() {
@@ -155,10 +145,12 @@ function tintas(e, corDaMarca) {
   return { A, O, T, D: e.fundo === 'foto' || e.fundo === 'escuro' || e.fundo === 'nada' ? (T === '#161615' ? legivel(A, '#d9d6cf', 4.5, '#000000') : legivel(A, base, e.fundo === 'escuro' ? 4 : 5.5, '#ffffff')) : D, base };
 }
 // foto: preenche a área, com zoom e lugar do dedo. ajuste = { x, y, z }
-function cobre(img, [x, y, w, h], ajuste) {
-  const { x: dx = 0, y: dy = 0, z = 1 } = ajuste || {}, q = Math.max(w / img.width, h / img.height) * z, a = img.width * q, b = img.height * q, lx = (a - w) / 2, ly = (b - h) / 2; // quando sobra altura, mostra mais a parte de cima, onde fica o rosto
-  c.drawImage(img, x + (w - a) / 2 + Math.max(-lx, Math.min(lx, dx)), y + (h - b) / 2 + Math.max(-ly, Math.min(ly, dy + ly * .82)), a, b);
+// lx e ly são o quanto ela pode andar para cada lado; quando sobra altura, mostra mais a parte de cima, onde fica o rosto
+function lugarDaFoto(img, [x, y, w, h], ajuste) {
+  const { x: dx = 0, y: dy = 0, z = 1 } = ajuste || {}, q = Math.max(w / img.width, h / img.height) * z, a = img.width * q, b = img.height * q, lx = (a - w) / 2, ly = (b - h) / 2;
+  return { a, b, lx, ly, cx: x + w / 2 + Math.max(-lx, Math.min(lx, dx)), cy: y + h / 2 + Math.max(-ly, Math.min(ly, dy + ly * .82)) };
 }
+function cobre(img, area, ajuste) { const { a, b, cx, cy } = lugarDaFoto(img, area, ajuste); c.drawImage(img, cx - a / 2, cy - b / 2, a, b); }
 // as pontas da imagem escurecem (ou clareiam) para o texto de cima e de baixo aparecer sobre a foto
 function pontas(H, claro) { const f = claro ? '#ffffff' : '#000000'; for (const [a, b, q] of [[0, H * .36, 'a6'], [H, H * .6, 'b3']]) { const g = c.createLinearGradient(0, a, 0, b); g.addColorStop(0, f + q); g.addColorStop(1, f + '00'); c.fillStyle = g; c.fillRect(0, Math.min(a, b), W, Math.abs(b - a)); } }
 // só embaixo: a parte de cima fica limpa, porque é onde está o rosto
@@ -167,40 +159,36 @@ function fecho(H, claro, y) { const f = claro ? '#ffffff' : '#000000', g = c.cre
 function borrada(img, H, rev, forca) { const t = document.createElement('canvas'); t.width = 18; t.height = Math.round(18 * H / W); const g = t.getContext('2d'), q = Math.max(t.width / img.width, t.height / img.height); g.imageSmoothingQuality = 'high'; const onde = [(t.width - img.width * q) / 2, (t.height - img.height * q) / 2, img.width * q, img.height * q]; g.drawImage(img, ...onde); if (rev) { g.globalAlpha = forca; g.drawImage(rev, ...onde); } c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(t, -40, -40, W + 80, H + 80); c.fillStyle = '#00000059'; c.fillRect(0, 0, W, H); }
 
 // devolve onde ficou cada coisa que o dedo pode mexer
-function pintar(tela, d0, e, { foto, figura, bolha, corDaMarca, escala = 1 }) {
-  const Z = MU.cartaz, H = ALTURA[e.formato] || ALTURA.story; tela.width = W * escala; tela.height = H * escala; c = tela.getContext('2d'); c.setTransform(escala, 0, 0, escala, 0, 0); L = LETRAS[e.letra] || LETRAS.forte; TR = e.traco || '';
+function pintar(tela, d0, e, { foto, corDaMarca, escala = 1, sem = -1, so }) {
+  const Z = MU.cartaz, H = ALTURA[e.formato] || ALTURA.story; if (!so) { tela.width = W * escala; tela.height = H * escala; } c = tela.getContext('2d'); c.setTransform(escala, 0, 0, escala, 0, 0); L = LETRAS[e.letra] || LETRAS.forte; TR = e.traco || '';
   const t = tintas(e, corDaMarca), temFoto = e.fundo === 'foto' && !!foto, nada = e.fundo === 'nada', forca = e.forca ?? 1, rev = temFoto && forca && !foto.sombra ? Z.revela?.(foto, e.filtro, corDaMarca) : null, // a foto já com o filtro
-    naArea = (a, m) => { const q = { ...e.naFoto, ...m }; if (!rev || forca < 1) cobre(foto, a, q); if (rev) { c.save(); c.globalAlpha *= forca; cobre(rev, a, q); c.restore(); Z.acaba(c, a, e.filtro, forca); } }, d = { ...d0, ...t, figura, bolha, quis: e.quis, usos: new Set(), temFoto, nada, caixas: () => (e.soltas || []).map(p => { const s = Z.solta?.(d, p), m = s ? s.h * (p.e || 1) / 2 : 0; return s ? [p.fy * H - m, p.fy * H + m] : [0, 0]; }), foto: temFoto ? foto : null, corte: naArea, filtra: (a, f = e.efeito) => { c.save(); Z.EFEITOS?.[f]?.[1](c, a, t); c.restore(); }, fecha: y => fecho(H, t.T === '#161615', y) }; SB = contraste(t.A, t.base) > 1.6 ? t.A : mistura(t.base, '#000000', .55);
+    naArea = (a, m) => { const q = { ...e.naFoto, ...m }; if (!rev || forca < 1) cobre(foto, a, q); if (rev) { c.save(); c.globalAlpha *= forca; cobre(rev, a, q); c.restore(); Z.acaba(c, a, e.filtro, forca); } }, d = { ...d0, ...t, quis: e.quis, usos: new Set(), temFoto, nada, caixas: () => (e.soltas || []).map(p => { const s = Z.solta?.(d, p), m = s ? s.h * (p.e || 1) / 2 : 0; return s ? [p.fy * H - m, p.fy * H + m] : [0, 0]; }), foto: temFoto ? foto : null, corte: naArea, filtra: (a, f = e.efeito) => { c.save(); Z.EFEITOS?.[f]?.[1](c, a, t); c.restore(); }, fecha: y => fecho(H, t.T === '#161615', y) }; SB = contraste(t.A, t.base) > 1.6 ? t.A : mistura(t.base, '#000000', .55);
   const b = (MODELOS[e.modelo] || MODELOS.rodape)[1](d, H), area = b.janela || [0, 0, W, H], [x, y, w, h] = area, dentro = b.janela && e.fundo === 'cor' ? mistura(t.A, '#ffffff', .82) : e.fundo === 'foto' ? NOITE : t.base;
   const liso = cor => { c.fillStyle = cor; c.fillRect(0, 0, W, H); const f = Z.TEXTURAS?.[e.textura]; if (f) { c.save(); f[1](c, H, cor, mistura(cor, sobre(cor), .11)); c.restore(); } };
+  const sombreado = (k = escala) => { c.shadowColor = t.T === '#ffffff' ? '#0009' : '#fff9'; c.shadowBlur = 18 * k; }; // a sombra não encolhe junto com o desenho: o tamanho dela vai na mão
+  // uma peça solta: mede, e pinta no meio de onde o lápis estiver
+  const jeito = TR, peca = p => { TR = Z.WIDGETS?.[p.t] || p.s && p.s < 4 ? '' : jeito; const s = Z.solta?.(d, p); if (!s) return null; const q = p.e === 0 ? Math.min(W * .92 / s.w, H * .9 / s.h) : p.e || 1; return { w: s.w * q, h: s.h * q, e: q, pinta(k) { TR = Z.WIDGETS?.[p.t] || p.s && p.s < 4 ? '' : jeito; c.scale(q, q); c.translate(-s.w / 2, -s.h / 2); if ((temFoto || nada) && (s.sombra ?? !(p.s === 1 || p.s === 2))) sombreado(k); s.pinta(); } }; };
+  // só uma peça, numa folha do tamanho dela: é a que anda com o dedo
+  if (so) { const s = peca(e.soltas[so.i]); if (!s) { TR = jeito; return null; } tela.width = Math.ceil((s.w + 2 * so.folga) * so.u); tela.height = Math.ceil((s.h + 2 * so.folga) * so.u); c.setTransform(so.u, 0, 0, so.u, tela.width / 2, tela.height / 2); s.pinta(so.u); TR = jeito; return { w: s.w, h: s.h, e: s.e }; }
   // por fora do cartão ou da moldura
   if (b.papel) { if (temFoto) borrada(foto, H, rev, forca); else if (!nada) liso(t.base); b.papel(); } else if (b.janela && !(nada && b.fora)) { c.fillStyle = b.fora || t.A; c.fillRect(0, 0, W, H); }
   c.save(); if (b.janela) { redondo(...area, b.raio ?? canto()); c.clip(); }
   if (temFoto) { naArea(area); c.save(); Z.EFEITOS?.[e.efeito]?.[1](c, area, t); c.restore(); } else if (b.papel) { c.fillStyle = e.fundo === 'cor' ? dentro : mistura(t.A, '#ffffff', .82); c.fillRect(x, y, w, h); } else if (!nada) liso(dentro);
   if (temFoto && b.escuro === 'todo') { c.fillStyle = t.T === '#161615' ? '#ffffff80' : '#00000073'; c.fillRect(0, 0, W, H); } else if (temFoto && b.escuro === 'pontas') pontas(H, t.T === '#161615'); else if (temFoto && b.fecho) fecho(H, t.T === '#161615', b.fecho);
-  // o boneco: atrás do texto, em pé no espaço que sobra
-  let boneco = null; if (figura && !b.comBoneco) {
-    const livre = b.boneco ? b.boneco[1] : b.janela ? h - 60 : b.lado ? h * .86 : b.escuro === 1 ? Math.min(h * .8, Math.max(b.y - 130, h * .62)) : h * (b.escuro ? .7 : .8), q = Math.min(livre / figura.height, w * (b.janela ? .8 : b.lado ? .4 : .94) / figura.width) * (e.noBoneco?.e || 1), a = figura.width * q, z = figura.height * q;
-    const alto = b.boneco ? b.boneco[0] : b.janela ? 30 : b.lado ? h * .07 : H > 1500 ? 150 : 60, vao = b.escuro === 1 && !b.boneco ? Math.min(livre, b.y - alto) : livre; // deitado ele é baixo: fica no meio do espaço, não colado em cima
-    const cx = x + w * (b.lado ? .785 : .5) + (e.noBoneco?.x || 0), topo = y + alto + Math.max(0, (vao - z) / 2) + (e.noBoneco?.y || 0);
-    if (e.fundo === 'cor' && b.lado) { c.fillStyle = contraste(t.A, DIA) < 1.5 ? NOITE : DIA; c.fillRect(W * .57, 0, W, H); }
-    else if (e.fundo === 'cor' && !b.janela) { c.fillStyle = contraste(t.A, DIA) < 1.5 ? NOITE : DIA; c.beginPath(); c.arc(cx, topo + z * .3, Math.min(a * .62, z * .34), 0, 7); c.fill(); } // no fundo da cor da marca, o músculo da mesma cor precisa de um claro atrás
-    b.antes?.(); c.drawImage(figura, cx - a / 2, topo, a, z); boneco = { x: cx - a / 2, y: topo, w: a, h: z };
-  } else b.antes?.();
+  b.antes?.();
   c.restore();
   const n = e.noTexto || {}, solto = temFoto && !b.fixo && b.escuro !== 'todo', cabeH = Math.min(1, solto ? Math.max(.58, H * .57 / Math.max(1, b.h)) : 1, (H - (H > 1500 ? 200 : 90)) / Math.max(1, b.h)), // com foto, o texto alto encolhe e desce: o rosto fica livre
     pe = solto && cabeH < 1 ? b.y + b.h * (1 - cabeH / 2) : b.y + b.h / 2, k = (n.e || cabeH) * (e.borda === 'filme' && !b.fixo && b.w > W - 3 * M ? 1 - 80 / b.w : 1), bx = b.x + (solto && b.escuro === 1 ? b.w * cabeH : b.w) / 2 + (n.x || 0), sobra = b.h * cabeH / 2 + 44 + (b.fixo ? 0 : Math.abs(Math.sin((b.giro || 0) * Math.PI / 180)) * b.w * .3), by = (b.h < 1 || b.fixo ? b.y + b.h / 2 : sobra * 2 >= H ? H / 2 : Math.max(sobra, Math.min(H - sobra, pe))) + (n.y || 0); // o cartão que cresceu não sai da imagem
-  if (b.escuro === 1 && b.h > 0 && !nada && (temFoto || boneco)) { // atrás do texto o fundo fecha, para sempre dar para ler
+  if (b.escuro === 1 && b.h > 0 && !nada && temFoto) { // atrás do texto o fundo fecha, para sempre dar para ler
     const f = temFoto || e.fundo === 'foto' ? (t.T === '#161615' ? '#ffffff' : '#000000') : t.base, forte = temFoto ? .78 : 1, a = Math.max(0, by - b.h * k / 2 - 300), z = by + b.h * k / 2 + 260, g = c.createLinearGradient(0, a, 0, Math.max(a + 1, z)), hx = q => f + Math.round(q * forte * 255).toString(16).padStart(2, '0');
     const m = 300 / Math.max(1, z - a); g.addColorStop(0, hx(0)); g.addColorStop(Math.min(.9, m * .55), hx(.55)); g.addColorStop(Math.min(.95, m * 1.2), hx(1)); g.addColorStop(1, hx(z >= H ? 1 : 0)); c.fillStyle = g; c.fillRect(0, a, W, Math.min(H, z) - a);
   }
   if (Z.BORDAS?.[e.borda]) { c.save(); Z.BORDAS[e.borda][1](c, H, t); c.restore(); }
-  const sombreado = () => { c.shadowColor = t.T === '#ffffff' ? '#0009' : '#fff9'; c.shadowBlur = 18; };
   c.save(); c.translate(b.fixo ? b.x + b.w / 2 : bx, b.fixo ? b.y + b.h / 2 : by); if (!b.fixo) { c.rotate(((b.giro || 0) + (n.r || 0)) * Math.PI / 180); c.scale(k, k); } else if (b.giro) c.rotate(b.giro * Math.PI / 180); c.translate(-b.w / 2, -b.h / 2);
   if (nada && b.escuro || b.sombra && (temFoto || nada)) sombreado(); b.pinta(); c.restore();
   // as peças soltas ficam por cima de tudo, na ordem em que entraram
-  const jeito = TR, soltas = (e.soltas || []).map(p => { TR = Z.WIDGETS?.[p.t] || p.s && p.s < 4 ? '' : jeito; const s = Z.solta?.(d, p); if (!s) return null; const q = p.e === 0 ? Math.min(W * .92 / s.w, H * .9 / s.h) : p.e || 1, X = p.fx * W, Y = p.fy * H; c.save(); c.translate(X, Y); c.rotate((p.r || 0) * Math.PI / 180); c.scale(q, q); c.translate(-s.w / 2, -s.h / 2); if ((temFoto || nada) && (s.sombra ?? !(p.s === 1 || p.s === 2))) sombreado(); s.pinta(); c.restore(); return { x: X, y: Y, w: s.w * q, h: s.h * q, r: p.r || 0 }; }); TR = jeito;
-  return { H, texto: b.fixo || b.h < 1 ? null : { x: bx - b.w * k / 2, y: by - b.h * k / 2, w: b.w * k, h: b.h * k }, boneco, area, soltas, usos: d.usos };
+  const soltas = (e.soltas || []).map((p, i) => { const s = peca(p); if (!s) return null; const X = p.fx * W, Y = p.fy * H; if (i !== sem) { c.save(); c.translate(X, Y); c.rotate((p.r || 0) * Math.PI / 180); s.pinta(); c.restore(); } return { x: X, y: Y, w: s.w, h: s.h, e: s.e, r: p.r || 0 }; }); TR = jeito;
+  return { H, texto: b.fixo || b.h < 1 ? null : { x: bx - b.w * k / 2, y: by - b.h * k / 2, w: b.w * k, h: b.h * k, e: n.e || cabeH, r: (b.giro || 0) + (n.r || 0) }, area, soltas, usos: d.usos };
 }
-MU.cartaz = { W, ALTURA, MODELOS, pintar, tintas, kit: { get c() { return c; }, get L() { return L; }, M, SIM, MONO, DIA, NOITE, fonte, caixa, larg, linhaDe, quebra, bloco, redondo, canto, oco, numeros, assina, selo, juntas, pilha, frase, junto, noLado } };
+MU.cartaz = { W, ALTURA, MODELOS, pintar, tintas, lugarDaFoto, kit: { get c() { return c; }, get L() { return L; }, M, SIM, MONO, DIA, NOITE, fonte, caixa, larg, linhaDe, quebra, bloco, redondo, canto, oco, numeros, assina, selo, juntas, pilha, frase, junto, noLado } };
 }

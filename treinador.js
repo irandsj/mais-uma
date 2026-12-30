@@ -18,8 +18,8 @@ const linhaDe = a => linha(`aluno:${a.id}`, MU.retrato('', a), esc(a.nome), situ
 // o código só vale alguma coisa se estiver fora deste celular: a lista lembra até a pessoa guardar
 const lembrete = () => S.nuvem?.codigo && !S.nuvem.guardou ? `<button class="guarda" data-a="ir" data-v="copia"><span class="txt"><b>Guarde o seu código</b></span>${ic('seta')}</button>` : '';
 MU.situacao = situacao;
-paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco"><h1 tabindex="-1">Alunos</h1>${lembrete()}${S.alunos.length ? quadros([MU.atencao.entrada(), MU.feedback.entrada()]) : ''}
-  ${S.alunos.length ? `<ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>` : ''}</section>
+paginas.alunos = () => ({ depois: () => MU.acompanhar.olhar(), html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${S.alunos.length ? quadros([MU.atencao.entrada(), MU.feedback.entrada()]) : ''}
+  ${S.alunos.length ? `<h2>Alunos</h2><ul class="lista">${S.alunos.map(linhaDe).join('')}</ul>` : ''}</section>
   ${S.alunos.length ? '' : vazio('alunos', 'Nenhum aluno ainda')}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
 function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota = '' }, feito) {

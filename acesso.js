@@ -40,7 +40,7 @@ paginas.personal = () => {
 // ---------- a primeira tela: aluno ou personal
 // No iPhone, o aplicativo da Tela de Início guarda os dados separado do Safari: por isso o convite vem antes de entrar.
 const noSafari = () => 'instalar' in document.documentElement.dataset && 'standalone' in navigator && !navigator.standalone;
-const MARCA = '<svg class="marca" viewBox="26 32 54 44" aria-hidden="true"><path fill="var(--marca)" d="M37 43h8v8h8v8h-8v8h-8v-8h-8v-8h8z"/><path fill="currentColor" d="M67 35h10v38h-10v-26l-7 4v-10z"/></svg>';
+const MARCA = MU.marca.simbolo('var(--marca)', 'marca');
 const VOLTAR = `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button></header>`;
 const escolha = (papel, icone, nome, sub) => `<button class="papel" data-a="papel" data-v="${papel}"><span class="foto">${ic(icone)}</span><span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span>${ic('seta')}</button>`;
 paginas.comeco = () => ({ semAbas: true, azul: true, html: `<section class="entrada comeco">

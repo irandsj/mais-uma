@@ -28,8 +28,47 @@ addEventListener('error', e => {
 addEventListener('load', () => { if (!window.faltou) try { sessionStorage.removeItem('faltou'); } catch {} });
 </script>
 <link rel="stylesheet" href="estilo.css">
+<style>
+/* a abertura: o símbolo entra enquanto o aplicativo carrega. Fica aqui dentro para aparecer antes de todo o resto */
+#vinheta { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; justify-items: center; gap: 22px; background: var(--papel); color: var(--tinta); touch-action: none; -webkit-user-select: none; user-select: none; }
+#vinheta svg { width: clamp(116px, 36vw, 156px); height: auto; overflow: visible; }
+#vinheta g, #vinheta path { transform-box: fill-box; transform-origin: 50% 50%; }
+#vinheta g { fill: currentColor; animation: v-mais .4s var(--sai) both; }
+#vinheta path { fill: var(--marca); animation: v-um .4s var(--sai) .24s both; }
+#vinheta b { font-size: 2.1rem; font-weight: 850; line-height: 1.1; letter-spacing: -.035em; animation: v-nome .42s var(--sai) .62s both; }
+#vinheta[data-sai] { pointer-events: none; animation: v-corte .5s cubic-bezier(.77, 0, .175, 1) both; }
+#vinheta[data-quieta] :is(g, path, b) { animation: none; }
+#vinheta[data-quieta][data-sai] { animation: v-some .18s ease both; }
+@keyframes v-mais { from { opacity: 0; transform: rotate(-90deg) scale(.7); } }
+@keyframes v-um { from { opacity: 0; transform: translateY(44px); } }
+@keyframes v-nome { from { opacity: 0; transform: translateY(70%); } }
+@keyframes v-corte { from { clip-path: polygon(0% 0, 240% 0, 240% 100%, -60% 100%); } to { clip-path: polygon(165% 0, 240% 0, 240% 100%, 105% 100%); } }
+@keyframes v-some { to { opacity: 0; } }
+@keyframes v-surge { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #vinheta :is(g, path, b) { animation: v-surge .25s ease both; }
+  #vinheta[data-sai] { animation: v-some .2s ease both; }
+}
+</style>
 </head>
 <body>
+<div id="vinheta" aria-hidden="true"><svg viewBox="8 15 81 70"><g><rect x="10" y="49" width="36" height="12" rx="3"/><rect x="22" y="37" width="12" height="36" rx="3"/></g><path d="M73 17h11a3 3 0 0 1 3 3v60a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V39l-7.500 4.400a3 3 0 0 1-4.500-2.600v-9.600a3 3 0 0 1 1.400-2.500L70 18z"/></svg><b>Mais Uma</b></div>
+<script>
+// A abertura sai quando o aplicativo está pronto e o símbolo terminou de entrar, o que vier por último. Tocar pula.
+(() => {
+  const v = document.getElementById('vinheta'), raiz = document.documentElement; let foi = false, pulou = false, pronto = false;
+  // a cor do personal e o claro ou escuro que a pessoa escolheu, já no primeiro quadro (quem guarda é marca.js)
+  try { const a = JSON.parse(localStorage.getItem('mais-uma-abre')); if (a?.cor) v.style.setProperty('--marca', a.cor); if (['claro', 'escuro'].includes(a?.tema) && !raiz.dataset.theme) { raiz.dataset.theme = a.tema === 'claro' ? 'light' : 'dark'; window.temaPosto = true; } } catch {}
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(v).backgroundColor;
+  if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') v.dataset.quieta = 1; // recarregou (versão nova ou internet fraca): não repete a animação
+  const sair = () => { if (foi || window.faltou) return; foi = true; v.dataset.sai = 1; const fim = () => v.remove(); v.addEventListener('animationend', e => { if (e.target === v) fim(); }); setTimeout(fim, 900); };
+  window.abertura = () => { pronto = true; if (pulou) return sair();
+    const entrou = Promise.allSettled(v.getAnimations({ subtree: true }).map(a => a.finished));
+    entrou.then(() => requestAnimationFrame(() => requestAnimationFrame(sair))); setTimeout(sair, 1800); };
+  v.addEventListener('click', () => { pulou = true; if (pronto) sair(); });
+  addEventListener('load', () => setTimeout(sair, 4000)); // se algo der errado, ela nunca fica presa na frente
+})();
+</script>
 <div id="app" data-fora="1">
   <div id="quadro" data-tela="comeco" data-topo="papel" data-fora="1">
     <div id="cima"></div>
@@ -79,6 +118,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="acompanhar.js"></script>
 <script src="feedback.js"></script>
 <script src="atencao.js"></script>
+<script src="chegada.js"></script>
 <script src="cadastro.js"></script>
 <script src="avaliacao.js"></script>
 <script src="cartaz.js"></script>
@@ -87,6 +127,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="cartaz-novos.js"></script>
 <script src="widgets.js"></script>
 <script src="prontos.js"></script>
+<script src="postar-dedo.js"></script>
 <script src="postar.js"></script>
 <script src="deslizar.js"></script>
 <script src="treino.js"></script>

@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.23';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.25';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -109,7 +109,7 @@ window.MU = (() => {
     S.personal = veio() ? { ...veio().personal } : S.treinador ? { ...S.treinador } : { ...MU.PERSONAL_EXEMPLO };
     // os nomes escritos pelo personal entram direto no HTML das telas do aluno: já vão escapados daqui
     TR.splice(0, TR.length, ...copia(a.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: seguidos(blocosDe(t.itens).map(b => b.filter(i => EX[i[0]]))) }) })).filter(t => (t.itens || t.etapas).length));
-    const dias = JSON.stringify(a.agenda); if (S.ficha.dias !== dias) S.agenda = { ...a.agenda }; S.ficha = { ate: a.ate, desde: a.desde || '', dias }; // o aluno pode mudar os dias; vale a mudança mais nova
+    S.agenda = { ...a.agenda }; S.ficha = { ate: a.ate, desde: a.desde || '' }; // quem marca os dias é o personal: o aluno só vê
     for (const d in S.agenda) if (!treinoDe(S.agenda[d])) S.agenda[d] = '';
     const t = S.treino && treinoDe(S.treino.id); if (S.treino && (!t || S.treino.molde && S.treino.molde !== molde(t))) S.treino = null;
   }
@@ -147,9 +147,24 @@ window.MU = (() => {
     return dias;
   }
 
+  // ---------- o aluno só faz o treino do dia dele. Extra não tem dia; ficha sem nenhum dia marcado pelo personal deixa escolher
+  const semDias = () => !Object.values(S.agenda).some(Boolean);
+  const feitoHoje = id => S.historico.some(h => h.id === id && iso(h.data) === iso(Date.now()));
+  function podeHoje(id) {
+    const t = treinoDe(id); if (!t) return false;
+    if (S.treino?.id === id || t.grupo !== 'semana') return true;
+    if (feitoHoje(id)) return false;
+    return semDias() || semana().some(d => d.hoje && d.treino?.id === id && !d.feito);
+  }
+  function porQueNao(id) { // em poucas palavras, no lugar do botão
+    if (feitoHoje(id) || semana().some(d => d.hoje && d.treino?.id === id && d.feito)) return 'Feito';
+    const l = [1, 2, 3, 4, 5, 6, 0].filter(d => S.agenda[d] === id), n = l.map(d => minuscula(DIAS[d]).replace('-feira', ''));
+    return !n.length ? 'Sem dia marcado' : n.length === 1 ? `Só ${l[0] % 6 ? 'na' : 'no'} ${n[0]}` : `Só ${n.slice(0, -1).join(', ')} e ${n.at(-1)}`;
+  }
+
   // ---------- avisos: só o que dá para saber pelo que está neste aparelho
   function avisos() {
-    const l = semana().filter(d => d.passou && d.treino && !d.feito).reverse().map(d => ({ id: `falta:${iso(d.data)}`, icone: 'calendario', nome: `Treinou ${/^s[áa]b|^dom/i.test(DIAS[d.data.getDay()]) ? 'no' : 'na'} ${minuscula(DIAS[d.data.getDay()])}?`, sub: d.treino.nome, a: 'esquecido', v: `${d.treino.id}|${iso(d.data)}` }));
+    const l = [];
     const fim = S.ficha.ate ? -distancia(`${S.ficha.ate}T12:00`) : 99, peso = Math.max(0, ...S.pesos.map(p => p.data));
     if (fim <= 7) l.unshift({ id: `ficha:${S.ficha.ate}`, icone: 'treinos', nome: fim < 0 ? 'Sua ficha venceu' : fim ? `Sua ficha vence em ${quantos(fim, 'dia', 'dias')}` : 'Sua ficha vence hoje', sub: '', a: 'ir', v: 'personal' });
     if (peso && distancia(peso) >= 14) l.push({ id: `peso:${iso(peso)}`, icone: 'regua', nome: 'Anote seu peso', sub: `Faz ${distancia(peso)} dias`, a: 'ir', v: 'corpo' });
@@ -174,7 +189,7 @@ window.MU = (() => {
     clearTimeout(tAviso); tAviso = setTimeout(some, botao ? 6500 : 2600);
   };
   const raiz = document.documentElement, escuroDoSistema = matchMedia('(prefers-color-scheme:dark)');
-  let temaMeu = false;
+  let temaMeu = !!window.temaPosto; // a abertura já pode ter posto
   function tema() {
     if (S.config.tema !== 'auto') { raiz.dataset.theme = S.config.tema === 'claro' ? 'light' : 'dark'; temaMeu = true; } else if (temaMeu) { delete raiz.dataset.theme; temaMeu = false; }
   }
@@ -258,7 +273,7 @@ window.MU = (() => {
     alunos: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c.800-3.300 3.300-5 6.500-5s5.700 1.700 6.500 5M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c1.900.700 3 2.200 3.500 4.500', copiar: 'M9 9h11v11H9zM5.500 15H4V4h11v1.500', sobe: 'M12 19V5M6 11l6-6 6 6', desce: 'M12 5v14M6 13l6 6 6-6', lixo: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20'
   };
   TRACOS.abre = 'M6 9.500l6 6 6-6'; TRACOS.fichas = TRACOS.treinos; TRACOS.avals = TRACOS.regua; TRACOS.eu = TRACOS.perfil;
-  TRACOS.desfazer = 'M8.500 14.500 4 10l4.500-4.500M4 10h10a5.500 5.500 0 0 1 0 11h-3'; TRACOS.brilho = 'M12 3l2.200 6.300L20.500 12l-6.300 2.700L12 21l-2.200-6.300L3.500 12l6.300-2.700z'; TRACOS.filtro = 'M12 13.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM8 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM16 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10z'; TRACOS.menos = 'M5 12h14'; TRACOS.pecas = 'M4 4h7v7H4zM17 3.500l3.800 6.500h-7.600zM7.500 13.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7M14 14h6.500v6.500H14z';
+  TRACOS.semcamera = 'M8 5.800 9 5h6l1.500 2.500H20a1 1 0 0 1 1 1V17M18 19H4a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1h1.500M9.300 10.800a3.500 3.500 0 0 0 4.900 4.900M3 3l18 18'; TRACOS.desfazer = 'M8.500 14.500 4 10l4.500-4.500M4 10h10a5.500 5.500 0 0 1 0 11h-3'; TRACOS.brilho = 'M12 3l2.200 6.300L20.500 12l-6.300 2.700L12 21l-2.200-6.300L3.500 12l6.300-2.700z'; TRACOS.filtro = 'M12 13.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM8 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM16 20.500a5 5 0 1 0 0-10 5 5 0 0 0 0 10z'; TRACOS.menos = 'M5 12h14'; TRACOS.pecas = 'M4 4h7v7H4zM17 3.500l3.800 6.500h-7.600zM7.500 13.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7M14 14h6.500v6.500H14z';
   Object.assign(TRACOS, {
     imagem: 'M5 4.500h14a1.500 1.500 0 0 1 1.500 1.500v12a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18V6A1.500 1.500 0 0 1 5 4.500zM8.500 10.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3zM3.500 17l5-4.500 3.500 3 3.500-4 5 4.500', baixar: 'M12 3.500v11.500M7 10.500l5 5 5-5M4.500 20h15', gota: 'M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z', meia: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 8h7.500M12 12h9M12 16h7.500', enviar: 'M12 15V3.500M7.500 8L12 3.500 16.500 8M5 12.500V20h14v-7.500', fogo: 'M12 21a6.500 6.500 0 0 0 6.500-6.500c0-4.500-4-6-4.500-11-3 1.500-4.500 4-4.300 6.700C8.500 9.500 8 8.500 8 7.500c-1.600 1.900-2.500 4.400-2.500 7A6.500 6.500 0 0 0 12 21z',
     cadeado: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.500V12l3 2', olho: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
@@ -275,10 +290,10 @@ window.MU = (() => {
   // de quem é a tela: rosto e nome no canto da barra, em vez de um título a mais
   const dono = a => `<span class="dono">${MU.retrato('', a)}<b>${esc(MU.primeiro(a) || a.nome)}</b></span>`;
   // põe a versão nova de uma linha ou de um bloco no lugar da que está na tela, só se mudou, sem tirar o foco
-  const trocar = (rota, html) => {
-    const v = tela.querySelector(`[data-v="${rota}"]`); if (!v) return; const t = document.createElement('template'); t.innerHTML = html; const n = t.content.querySelector('[data-v]');
+  const trocar = (rota, html, onde = '') => { // onde: quando a mesma pessoa aparece em dois lugares da tela
+    const v = tela.querySelector(`${onde} [data-v="${rota}"]`); if (!v) return; const t = document.createElement('template'); t.innerHTML = html; const n = t.content.querySelector('[data-v]');
     if (n.innerHTML !== v.innerHTML) v.innerHTML = n.innerHTML; v.className = n.className; const l = n.getAttribute('aria-label'); if (l) v.setAttribute('aria-label', l); else v.removeAttribute('aria-label');
   };
 
-  return { S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, semDias, podeHoje, porQueNao, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();

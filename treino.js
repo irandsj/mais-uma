@@ -1,6 +1,6 @@
 // A aba Treino: um exercício por tela. Um toque na tela passa para o próximo, como nos stories. Séries, descanso, cardio e resumo. No fim do arquivo, a partida do aplicativo.
 {
-const { S, EX, $, esc, app, tela, lim, fmt, relogio, minuscula, maiuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, unDe, contagem, serieTxt, seriesTxt, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
+const { S, EX, $, esc, iso, app, tela, lim, fmt, relogio, minuscula, maiuscula, quantos, treinoDe, itensDe, minutosDe, contasDe, anterior, registrar, unDe, contagem, serieTxt, seriesTxt, ligarAudio, bip, avisar, paginas, acoes, mudou, topo, desenhar, abrir, fechar, numero, ic, folha } = MU;
 const ANILHAS = [25, 20, 15, 10, 5, 2.5, 1.25], HUMOR = ['Leve', 'Na medida', 'Pesado'];
 
 let vendo = null; // exercício na tela quando não é o atual: antes de começar, ou espiando outro durante o descanso
@@ -36,6 +36,7 @@ function criar(id) {
 acoes.comecar = id => {
   ligarAudio();
   if (S.treino?.id === id) return MU.aba('hoje');
+  if (!MU.podeHoje(id)) return avisar(MU.porQueNao(id)); // vale para qualquer botão, de qualquer tela
   if (!S.treino) return criar(id);
   abrir('Já tem um treino aberto', `<p>Você está no meio de <b>${treinoDe(S.treino.id).nome}</b>.</p><button class="grande" data-f="volta">Continuar esse treino</button><button class="contorno" data-f="troca">Sair dele e começar ${minuscula(treinoDe(id).nome)}</button><p class="nota">Se sair, as séries marcadas nele são perdidas.</p>`, { volta() { fechar(); MU.aba('hoje'); }, troca() { fechar(); criar(id); } });
 };
@@ -207,7 +208,14 @@ function contar() {
   } else return;
   if (!aqui) MU.andamento();
 }
-setInterval(contar, 250);
+// treino aberto em outro dia não continua hoje: fica guardado só o que já estava marcado. Quem vira a meia-noite treinando tem 4 horas
+function fecharVelho() {
+  const T = S.papel === 'aluno' && S.treino; if (!T || Date.now() - T.inicio < 4 * 36e5 || iso(T.inicio) === iso(Date.now())) return;
+  const nome = treinoDe(T.id)?.nome, ex = Object.fromEntries(Object.entries(T.feitas || {}).filter(([, s]) => s?.some?.(Boolean))), vale = Object.keys(ex).length || T.fase === 'fim';
+  if (vale) registrar({ data: T.inicio, id: T.id, min: T.min || 0, ex });
+  S.treino = null; vendo = null; if (folha.open) fechar(); desenhar(); if (nome && vale) avisar(`${nome}: guardei o que estava marcado`);
+}
+setInterval(() => { fecharVelho(); contar(); }, 250);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { contar(); MU.acesa(); } });
 
 // treino em andamento: fora da tela Hoje, uma barra que leva de volta
@@ -225,7 +233,7 @@ document.querySelectorAll('#abas button').forEach(b => { b.insertAdjacentHTML('a
 function comecar(dados) {
   if (window.faltou) return; // faltou um arquivo: a página recarrega sozinha, e meio aplicativo na tela só daria botão que não funciona
   if (MU.valido(dados)) MU.trocarTudo(dados); else { const d = MU.ler(); if (MU.valido(d)) { MU.trocarTudo(d); S.pilha = [MU.casa()]; } } // abre sempre na primeira aba
-  MU.tema(); desenhar(); MU.nuvem.ligar(); MU.registros.ligar(); MU.abrirConvite();
+  MU.tema(); desenhar(); MU.nuvem.ligar(); MU.registros.ligar(); MU.abrirConvite(); window.abertura?.();
 }
 const quente = window.claude?.hot; quente?.snapshot?.(() => S);
 if (quente?.ready) quente.ready(comecar); else comecar(quente?.data ?? {});

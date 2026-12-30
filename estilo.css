@@ -448,7 +448,7 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 #boneco { filter: var(--filtro); }
 
 /* ---------- postar: a imagem em cima, as ferramentas embaixo, tudo sem rolar a página */
-#quadro[data-fase=postar] #tela { padding: 0; overflow: hidden; }
+#quadro:is([data-fase=postar], [data-fase=camera]) #tela { padding: 0; overflow: hidden; }
 .post { height: 100%; display: flex; flex-direction: column; padding-bottom: calc(6px + var(--baixo)); }
 .post header { display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 6px; flex: none; }
 .po-formato { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 22px; font-weight: 650; margin-right: auto; }
@@ -461,6 +461,8 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 #po-tela.xadrez { background: repeating-conic-gradient(#8f8d86 0 25%, #a5a39b 0 50%) 0 0 / 28px 28px; }
 #quadro #po-tela { touch-action: none; }
 .po-volta { position: absolute; right: 24px; bottom: 10px; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: #161615d9; color: #fff; }
+/* a parte de baixo tem sempre a mesma altura: assim a imagem não muda de tamanho quando a pessoa toca em outra coisa */
+.po-baixo { flex: none; height: 210px; display: flex; flex-direction: column; justify-content: center; min-width: 0; } .po-baixo > .po-frase { margin-top: 0; min-height: 44px; } .po-baixo > .po-frase input { height: 44px; }
 .po-painel { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 12px 12px 4px; min-height: 104px; align-items: flex-start; overscroll-behavior: contain; }
 #quadro .po-painel, #quadro .po-painel * { touch-action: pan-x; }
 .po-painel.dois { flex-direction: column; gap: 4px; overflow: hidden; padding: 6px 0 0; }
@@ -483,8 +485,8 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-segs button { flex: 1; display: grid; place-items: center; text-align: center; min-height: 44px; font-size: .9375rem; font-weight: 650; color: var(--fraco); border-radius: 22px; }
 .po-linha.po-ajuda { overflow: visible; } .po-ajuda b { flex: 1; } @media (max-width: 350px) { .po-ajuda .nome span { display: none; } }
 .po-segs.rola { overflow-x: auto; scrollbar-width: none; } .po-segs.rola button { flex: 1 0 auto; padding: 0 12px; }
-.po-grade { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 78px); gap: 8px; justify-content: start; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 5px 14px 6px; overscroll-behavior: contain; }
-.po-wid { flex: none; width: 104px; height: 78px; border-radius: 14px; overflow: hidden; background: linear-gradient(150deg, #8b857a, #4c4843); cursor: pointer; display: grid; place-items: center; position: relative; }
+.po-grade { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 66px); gap: 8px; justify-content: start; overflow-x: auto; scrollbar-width: none; width: 100%; padding: 5px 14px 6px; overscroll-behavior: contain; }
+.po-wid { flex: none; width: 96px; height: 66px; border-radius: 14px; overflow: hidden; background: linear-gradient(150deg, #8b857a, #4c4843); cursor: pointer; display: grid; place-items: center; position: relative; }
 .po-wid canvas { width: 100%; height: 100%; }
 .po-wid[data-tem] { outline: 3px solid var(--texto-acao); outline-offset: 1px; }
 .po-wid.emo { width: 60px; font-size: 2rem; background: var(--cartao); }
@@ -501,15 +503,35 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-forca input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--campo); } .po-forca input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--texto-acao); }
 .po-forca input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 1px 5px #0006; }
 .po-forca input:focus-visible { outline: 3px solid var(--texto-acao); outline-offset: -8px; border-radius: 22px; }
-/* a peça escolhida ganha um contorno, que é só da tela */
-.po-sel { position: absolute; pointer-events: none; border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 1.5px #000a, inset 0 0 0 1px #0006; }
-.po-falta { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; }
-.po-chama { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; min-width: 164px; padding: 0 22px; border-radius: 26px; background: #161615; color: #fff; font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px #0005; }
-.po-chama + .po-chama { background: #fff; color: #161615; } .po-chama input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 0; cursor: pointer; } .po-chama:focus-within { outline: 3px solid var(--texto-acao); outline-offset: 3px; }
+.po-palco { overflow: clip; touch-action: none; }
+/* o que está marcado ganha o contorno na cor da marca, com a bolinha de aumentar num canto */
+.po-sel { position: absolute; left: 0; top: 0; pointer-events: none; border: 2.5px solid var(--marca); border-radius: 12px; box-shadow: 0 0 0 1.5px #fffd, inset 0 0 0 1.5px #fffd; will-change: transform; }
+.po-sel > i { position: absolute; width: 11px; height: 11px; margin: -6.5px; border-radius: 50%; background: #fff; border: 2.5px solid var(--marca); }
+.po-sel > i:nth-of-type(1) { left: 0; top: 0; } .po-sel > i:nth-of-type(2) { left: 100%; top: 0; } .po-sel > i:nth-of-type(3) { left: 0; top: 100%; }
+#po-alca { position: absolute; width: 28px; height: 28px; margin: -14px; left: 100%; top: 100%; border-radius: 50%; background: var(--marca); border: 3px solid #fff; box-shadow: 0 2px 8px #0006; transition: scale 140ms var(--sai); }
+.po-sel[data-canto=be] #po-alca { left: 0; } .po-sel[data-canto=cd] #po-alca { top: 0; } .po-sel[data-canto=ce] #po-alca { left: 0; top: 0; } .po-sel.puxa #po-alca { scale: 1.2; }
+.po-janela { position: absolute; overflow: hidden; border-radius: 14px; pointer-events: none; } #po-vivo { position: absolute; left: 0; top: 0; will-change: transform; max-width: none; }
+/* os cantos do visor: sempre à vista na câmera; no resto, só enquanto a foto anda */
+.po-mira { position: absolute; pointer-events: none; opacity: 0; transition: opacity 200ms ease; } .po-mira.on, .camera .po-mira { opacity: 1; }
+.po-mira i { position: absolute; width: 30px; height: 30px; border: 3px solid #fff; filter: drop-shadow(0 1px 3px #0008); }
+.po-mira i:nth-child(1) { left: 14px; top: 14px; border-width: 3px 0 0 3px; border-radius: 9px 0 0; } .po-mira i:nth-child(2) { right: 14px; top: 14px; border-width: 3px 3px 0 0; border-radius: 0 9px 0 0; }
+.po-mira i:nth-child(3) { left: 14px; bottom: 14px; border-width: 0 0 3px 3px; border-radius: 0 0 0 9px; } .po-mira i:nth-child(4) { right: 14px; bottom: 14px; border-width: 0 3px 3px 0; border-radius: 0 0 9px; }
+/* a câmera: visor grande e o botão de tirar no meio */
+.post.camera { background: #121211; color: #f6f5f1; } .post.camera #po-tela { cursor: pointer; background: #191816; }
+.po-pose { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: clamp(1.75rem, 9cqw, 2.5rem); font-weight: 800; letter-spacing: -.02em; color: #fff; text-shadow: 0 2px 14px #0008; cursor: pointer; padding: 24px 0; }
+.po-botoes { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; flex: none; padding: 14px 16px 10px; }
+.po-lado, .po-disparo { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 72px; min-height: 64px; align-content: center; font-size: .875rem; font-weight: 650; color: inherit; cursor: pointer; transition: transform 140ms var(--sai); }
+.po-lado i { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: #ffffff1f; } .po-lado .ic { width: 22px; height: 22px; }
+.po-disparo i { width: 76px; height: 76px; border-radius: 50%; background: var(--marca); border: 4px solid #121211; box-shadow: 0 0 0 4px #fff; margin: 4px; transition: transform 140ms var(--sai); } .po-disparo span { font-size: 1rem; font-weight: 750; }
+:is(.po-lado, .po-disparo) input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 0; cursor: pointer; } .po-lado:active { transform: scale(.96); } .po-disparo:active i { transform: scale(.9); }
+:is(.po-lado, .po-disparo):focus-within:has(:focus-visible), .po-lado:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 18px; }
+@media (max-height: 620px) { .po-disparo i { width: 60px; height: 60px; } .po-botoes { padding: 8px 16px 4px; } .po-pose { top: 24%; } }
+@media (prefers-reduced-motion: reduce) { .po-lado, .po-disparo i, #po-alca { transition: none; } }
 .po-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 12px 0; flex: none; } .po-campos .po-frase { margin: 0; min-width: 0; padding: 0 12px; }
 .po-letra.nome { display: inline-flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 650; padding: 0 14px; white-space: nowrap; } .po-letra.nome .ic { width: 20px; height: 20px; } .po-letra.emoji { font-size: 1.5rem; padding: 0 8px; }
 .po-letra em { font-style: normal; font-weight: 800; } .j-contorno em { color: transparent; -webkit-text-stroke: 1.3px var(--tinta); } .j-sombra em { text-shadow: 2px 2px 0 var(--texto-acao); } .j-inclinada em { display: inline-block; transform: skewX(-12deg); } .j-fundo em { background: var(--tinta); color: var(--fundo); padding: 1px 5px; }
-@media (max-height: 640px) { .po-grade { grid-template-rows: 72px; } .po-wid { height: 72px; width: 96px; } .po-fila .po-op.po-alta :is(canvas, .po-mais) { height: 76px; } .po-fila .po-mais { width: 48px; } .po-fila .po-op { min-width: 56px; } }
+.po-painel:has(.po-forca) { gap: 2px; padding-top: 4px; } .po-painel:has(.po-forca) .po-op.po-alta canvas { height: 80px; }
+@media (max-height: 640px) { .po-baixo { height: auto; min-height: 168px; } .po-painel:has(.po-forca) .po-op.po-alta canvas { height: 46px !important; } .po-painel:has(.po-forca) { gap: 0; } .po-grade { grid-template-rows: 72px; } .po-wid { height: 72px; width: 96px; } .po-fila .po-op.po-alta :is(canvas, .po-mais) { height: 76px; } .po-fila .po-mais { width: 48px; } .po-fila .po-op { min-width: 56px; } }
 .po-corte { flex: none; width: 1px; height: 36px; background: var(--linha); margin: 0 6px; }
 .po-painel > .po-corte { margin-top: 10px; }
 .po-cor { flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; cursor: pointer; }
@@ -529,9 +551,9 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .po-ferr button { display: grid; justify-items: center; gap: 3px; min-height: 54px; min-width: 0; align-content: center; font-size: .75rem; font-weight: 600; color: var(--fraco); border-radius: 14px; }
 .po-ferr [aria-selected=true] { color: var(--texto-acao); }
 @media (max-width: 359px) { .po-ferr button { font-size: .6875rem; } }
-:is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: transform 140ms var(--sai); }
-:is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button):active { transform: scale(.96); }
-@media (prefers-reduced-motion: reduce) { :is(.po-op, .po-wid, .po-chama, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: none; } }
+:is(.po-op, .po-wid, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: transform 140ms var(--sai); }
+:is(.po-op, .po-wid, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button):active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { :is(.po-op, .po-wid, .po-segs button, .po-cor, .po-letra, .po-ir, .po-formato, .po-volta, .po-ferr button) { transition: none; } }
 
 /* ---------- abas do aluno: só o desenho */
 #app[data-fora="0"] #abas[data-lado=aluno] button { height: 64px; color: var(--fraco); } #abas[data-lado=aluno] button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -642,3 +664,20 @@ h1, h2, .letra { font-family: var(--letra); font-weight: var(--peso); letter-spa
 .linha-logo { display: flex; align-items: center; gap: 14px; margin-top: 8px; } .logo-dele { width: 72px; height: 72px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: var(--cartao); cursor: pointer; } .logo-dele:not(.tem) { box-shadow: inset 0 0 0 1.5px var(--fraco); } .logo-dele img { width: 100%; height: 100%; object-fit: contain; } .logo-dele:focus-within { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .lista .foto.cor-dele { background: var(--marca); color: var(--sobre-marca); }
 .cores-marca .livre[data-tem=true]::before { background: var(--c); }
+/* no lugar do botão de começar, quando o treino não é o de hoje */
+.fora-do-dia { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin: 0; font-weight: 650; color: var(--fraco); }
+.fora-do-dia svg { width: 20px; height: 20px; }
+/* ---------- a chegada: rosto, cumprimento e o dia de hoje */
+.chegada { display: flex; align-items: center; gap: 14px; padding: 4px 0 2px; } .chegada > button { position: relative; flex: none; border-radius: 50%; } .chegada .avatar { width: 64px; height: 64px; font-size: 1.5rem; }
+.chegada > button i { position: absolute; right: -4px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: var(--sobre-marca); box-shadow: 0 0 0 3px var(--papel); } .chegada i .ic { width: 16px; height: 16px; }
+.chegada h1 { font-size: 2rem; line-height: 1.05; min-width: 0; overflow-wrap: anywhere; } .chegada h1 small { display: block; font: 600 1rem/1.3 system-ui, sans-serif; letter-spacing: 0; color: var(--fraco); }
+#do-dia { display: grid; gap: 12px; min-width: 0; } .noticia { margin: 0; font-size: 1.1875rem; line-height: 1.35; color: var(--fraco); text-wrap: balance; } .noticia b { color: var(--tinta); font-weight: 680; }
+.hoje-fila { list-style: none; display: flex; gap: 6px; margin: 0 -16px; padding: 4px 10px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; } .hoje-fila::-webkit-scrollbar { display: none; }
+.hoje-fila button { width: 76px; display: grid; justify-items: center; gap: 8px; padding: 4px 0; border-radius: 16px; }
+.anel { position: relative; padding: 4px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--linha); } .anel .avatar { width: 56px; height: 56px; font-size: 1.125rem; } .foi .anel { box-shadow: inset 0 0 0 3px var(--marca); padding: 6px; } .foi .anel .avatar { width: 52px; height: 52px; }
+.anel i { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--marca); color: var(--sobre-marca); box-shadow: 0 0 0 3px var(--papel); } .anel i .ic { width: 14px; height: 14px; }
+.hoje-fila .nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; line-height: 1.2; font-weight: 600; color: var(--fraco); } .hoje-fila .foi .nome { color: var(--tinta); }
+/* no aluno: o rosto do personal e o recado dele, como numa conversa */
+.rosto { position: relative; flex: none; } .rosto > .avatar:not(:first-child) { position: absolute; right: -8px; bottom: -6px; width: 26px; height: 26px; font-size: .625rem; box-shadow: 0 0 0 2px var(--papel); }
+.rosto > i { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--marca); box-shadow: 0 0 0 3px var(--papel); }
+.quem .txt { min-width: 0; display: grid; gap: 1px; text-align: left; } .quem .txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9375rem; color: var(--fraco); } .quem .com-recado .txt small { color: var(--tinta); font-weight: 600; }

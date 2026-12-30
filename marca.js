@@ -34,17 +34,20 @@ const estilo = m => {
 // de quem é a marca agora: no aplicativo do aluno, a do personal dele. Na primeira tela, a do Mais Uma
 const daVez = () => ['comeco', 'trazer'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
 const folha = document.createElement('style'); document.head.append(folha); let posta = null;
-const aplicar = (m = daVez()) => { const e = estilo(m); if (e === posta) return; posta = e; folha.textContent = `:root{${e}}`; };
+let lembrada = ''; // para a abertura do próximo dia já nascer na cor e no tema certos (ver index.html)
+const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };
+const aplicar = prova => { const e = estilo(prova === undefined ? daVez() : prova); if (prova === undefined) lembrar(e); if (e === posta) return; posta = e; folha.textContent = `:root{${e}}`; };
 const corDe = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 // a cor já resolvida para claro ou escuro, para quem precisa do número (a barra do celular e a imagem para postar)
 const cores = (m = daVez()) => { const p = paleta(valida(m?.cor) ? m.cor : COR), n = MU.escuro(); return { marca: n ? p.escuro : p.claro, sobre: n ? p.sobreEscuro : p.sobreClaro, papel: n ? NOITE : PAPEL, giro: p.h == null ? 0 : p.h - 16 }; };
 
-const MAIS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.500 3h5v6.500H21v5h-6.500V21h-5v-6.500H3v-5h6.500z"/></svg>';
+// o símbolo do Mais Uma, "+1": o mais na cor do texto e o um na cor pedida
+const simbolo = (um = 'currentColor', classe = '') => `<svg class="${classe}" viewBox="8 15 81 70" fill="currentColor" aria-hidden="true"><rect x="10" y="49" width="36" height="12" rx="3"/><rect x="22" y="37" width="12" height="36" rx="3"/><path fill="${um}" d="M73 17h11a3 3 0 0 1 3 3v60a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V39l-7.500 4.400a3 3 0 0 1-4.500-2.600v-9.600a3 3 0 0 1 1.400-2.500L70 18z"/></svg>`, MAIS = simbolo();
 // o selo: a logo que o personal mandou; sem ela, a foto ou as iniciais dele; sem personal, o sinal do Mais Uma
 const selo = (p = S.papel === 'personal' ? S.treinador : S.personal, classe = '') => p?.marca?.logo ? `<span class="selo-marca ${classe}"><img src="${esc(p.marca.logo)}" alt=""></span>` : p && !p.exemplo ? MU.retrato(classe, p) : `<span class="selo-marca cheia ${classe}">${MAIS}</span>`;
 
 // título gigante que sempre cabe: mede uma vez e encolhe só o necessário
 const cabe = (el, maximo, minimo = 28) => { if (!el) return; el.style.fontSize = `${maximo}px`; const l = el.clientWidth, t = el.scrollWidth; if (t > l) el.style.fontSize = `${Math.max(minimo, Math.floor(maximo * l / t) - 1)}px`; };
 
-MU.marca = { CORES, LETRAS, COR, PAPEL, NOITE, paleta, sobre, contraste, mistura, valida, estilo, aplicar, cores, corDe, selo, cabe, daVez, MAIS };
+MU.marca = { simbolo, CORES, LETRAS, COR, PAPEL, NOITE, paleta, sobre, contraste, mistura, valida, estilo, aplicar, cores, corDe, selo, cabe, daVez, MAIS };
 }

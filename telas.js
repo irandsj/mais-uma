@@ -1,7 +1,7 @@
 // As telas do aluno. São quatro abas: Hoje (o boneco e o treino do dia), Ficha (um quadro por treino), Evolução e Perfil.
 // O treino em si ocupa a tela toda (treino.js). As outras telas abrem a partir delas.
 {
-const { S, EX, TR, $, tela, fmt, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, contasDe, frase, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, avisos, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, treinoFeito } = MU;
+const { S, EX, TR, $, tela, fmt, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, iso, diaMes, quando, diaLongo, treinoDe, itensDe, nomes, musculosDe, minutosDe, resumoDe, letraDe, contasDe, frase, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, podeHoje, porQueNao, avisos, avisar, paginas, acoes, mudou, desenhar, ir, abrir, fechar, numero, ic, treinoFeito } = MU;
 const seta = ic('seta'), foto = (m, m2) => `<span class="foto">${window.CORPO.recorte(m, m2)}</span>`;
 const linha = (rota, img, nome, sub, fim = seta, classe = '') => `<li><button class="linha ${classe}" data-a="ir" data-v="${rota}">${img}<span class="txt"><b>${nome}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="fim">${fim}</span></button></li>`;
 const temExemplo = () => S.historico.some(h => h.exemplo) || S.pesos.some(p => p.exemplo) || S.medidas.some(m => m.exemplo);
@@ -21,7 +21,7 @@ function hoje() {
   if (d.treino) { const t = d.treino; return { estado: 'fazer', t, nome: t.nome, bt: ['comecar', t.id, 'Começar', 'toca'], mus: musculosDe(t), pisca: true }; }
   for (let i = 1; i < 8; i++) { const q = somaDias(Date.now(), i), t = treinoDe(S.agenda[q.getDay()]); if (t) return { estado: 'descanso', t, em: `${ic('lua')}Hoje`, nome: 'Descanso', quando: i === 1 ? 'Amanhã' : DIAS[q.getDay()], bt: ['ir', `treino:${t.id}`, `${i === 1 ? 'Amanhã' : DIAS[q.getDay()]}: ${minuscula(t.nome)}`, ''], calmo: true, mais: extra, mus: [] }; }
   if (!TR.length) return { estado: 'livre', nome: 'Quase lá', sub: 'Seu personal está montando sua ficha.', bt: ['ir', 'personal', 'Meu personal', ''], mus: [] };
-  return { estado: 'livre', nome: 'Semana livre', bt: ['ir', 'dias', 'Escolher dias', 'calendario'], mais: extra, mus: [] };
+  return porTipo('semana').length ? { estado: 'livre', nome: 'Escolha o treino', bt: ['aba', 'trilha', 'Ver treinos', 'treinos'], mais: extra, mus: [] } : { estado: 'livre', nome: 'Treino extra', bt: ['ir', 'extras', 'Ver treinos', 'treinos'], mus: [] };
 }
 MU.hoje = hoje;
 const dados = t => `${ic('relogio')}<b>${minutosDe(t)} min</b>${t.itens ? `${ic('halter')}<b><span class="so-voz">, </span>${t.itens.length}<span class="so-voz"> exercícios</span></b>` : ''}`;
@@ -45,7 +45,7 @@ function dias7() {
 // a marca do personal, o WhatsApp e os avisos
 function cabeca() {
   const novos = avisos().filter(a => !S.vistos.includes(a.id)).length;
-  return `<header class="quem"><button data-a="ir" data-v="personal" aria-label="Meu personal: ${esc(S.personal.nome)}">${MU.marca.selo()}<b class="letra">${esc(S.personal.nome)}</b></button>
+  return `<header class="quem">${MU.chegada.aluno()}
     ${MU.zap('icone', ic('conversa'), 'Chamar no WhatsApp')}
     <button class="icone" data-a="ir" data-v="avisos" aria-label="Avisos${novos ? `, ${quantos(novos, 'novo', 'novos')}` : ''}">${ic('sino')}${novos ? `<i>${novos}</i>` : ''}</button></header>`;
 }
@@ -60,7 +60,7 @@ paginas.trilha = () => {
   const quadro = x => { const { d, t } = x, foi = d?.feito, falta = d && !foi && d.passou && d.treino, a = foi ? `feito:${foi.data}` : `treino:${t.id}`, dito = [t.nome, d ? DIAS[d.data.getDay()].toLowerCase() : '', foi ? 'feito' : falta ? 'sem registro' : ''].filter(Boolean).join(', ');
     return `<li><button class="quadro-treino${foi ? ' foi' : ''}" data-a="ir" data-v="${a}" aria-label="${dito}">${retrato(t)}<b>${t.nome}</b><span class="dia">${foi ? ic('visto') : d ? CURTO(d) : ''}</span></button></li>`; };
   const grande = () => { const { d, t } = eh, foi = d?.feito, vai = S.treino?.id === t.id && d?.hoje, dia = d?.hoje ? 'Hoje' : eh.quando || (+d.data - +zero(Date.now()) < 1.5 * 864e5 ? 'Amanhã' : DIAS[d.data.getDay()]);
-    return `<div class="quadro-hoje">${retrato(t)}<button class="abre" data-a="ir" data-v="${foi ? `feito:${foi.data}` : `treino:${t.id}`}"><b class="letra">${t.nome}</b><small>${vai ? 'Em andamento' : foi ? 'Feito hoje' : dia}</small></button>${foi ? `<span class="toca">${ic('visto')}</span>` : `<button class="toca" data-a="comecar" data-v="${t.id}" aria-label="${vai ? 'Continuar' : 'Começar'} ${minuscula(t.nome)}">${ic('toca', 'cheio')}</button>`}</div>`; };
+    return `<div class="quadro-hoje">${retrato(t)}<button class="abre" data-a="ir" data-v="${foi ? `feito:${foi.data}` : `treino:${t.id}`}"><b class="letra">${t.nome}</b><small>${vai ? 'Em andamento' : foi ? 'Feito hoje' : dia}</small></button>${foi ? `<span class="toca">${ic('visto')}</span>` : d?.hoje && podeHoje(t.id) ? `<button class="toca" data-a="comecar" data-v="${t.id}" aria-label="${vai ? 'Continuar' : 'Começar'} ${minuscula(t.nome)}">${ic('toca', 'cheio')}</button>` : ''}</div>`; };
   const atalho = (rota, icone, nome) => `<button data-a="ir" data-v="${rota}">${ic(icone)}<span>${nome}</span></button>`;
   return { html: `<header class="titulo"><h1 class="letra" tabindex="-1">Ficha</h1>${ate ? `<button class="ate${venceu ? ' venceu' : ''}" data-a="ir" data-v="personal">${ic(venceu ? 'alerta' : 'calendario')}${venceu ? 'Venceu' : 'até'} ${diaMes(ate)}</button>` : ''}</header>${lembra}
     <section class="quadros-ficha">${eh ? grande() : ''}${resto.length ? `<ul>${resto.map(quadro).join('')}</ul>` : ''}<nav class="atalhos" aria-label="Ver também">${atalho('dias', 'calendario', 'Dias')}${TR.some(t => t.itens) ? atalho('exercicios', 'halter', 'Exercícios') : ''}${extras ? atalho('extras', 'mais', 'Extras') : ''}</nav></section>`,
@@ -80,7 +80,8 @@ paginas.extras = () => ({ titulo: 'Treinos extras', html: `<section class="bloco
 paginas.exercicios = () => { const meus = window.GRUPOS.flatMap(g => g.ids).filter(id => TR.some(t => t.itens?.some(i => i[0] === id))); return { titulo: 'Exercícios da ficha', html: MU.porMusculo(meus).map(([m, l]) => `<section class="bloco"><h2>${MU.nomeRegiao(m)}</h2><ul class="lista">${l.map(id => [id, EX[id]]).map(([id, e]) => linha(`exercicio:${id}`, foto(e.mus, e.mus2), e.nome, '')).join('')}</ul></section>`).join('') || vazio('halter', 'Nenhum exercício ainda') }; };
 const opcoes = (acao, l, v, rotulo = '') => `<div class="opcoes" role="group"${rotulo ? ` aria-labelledby="${rotulo}"` : ''}>${l.map(([id, n]) => `<button data-a="${acao}" data-v="${id}" aria-pressed="${id === v}">${n}</button>`).join('')}</div>`;
 
-// ---------- um treino
+// ---------- um treino. O botão de começar só existe no dia dele
+const foraDoDia = id => { const q = porQueNao(id); return `<p class="fora-do-dia">${ic(q === 'Feito' ? 'visto' : 'cadeado')}${q}</p>`; };
 paginas.treino = id => {
   const t = treinoDe(id); if (!t) return null;
   const l = vezes(id), mus = musculosDe(t), aqui = S.treino?.id === id;
@@ -90,9 +91,8 @@ paginas.treino = id => {
   return { titulo: '', html: `
     <section class="bloco capa"><div><h1 class="nome" tabindex="-1">${t.nome}</h1><p class="dados-treino">${dados(t)}</p></div>${window.CORPO.inteiro(mus)}</section>
     <section class="bloco">${corpo}</section>
-    ${l.length ? `<section class="bloco"><h2>Últimas vezes</h2><ul class="lista">${l.slice(0, 4).map(h => linha(`feito:${h.data}`, '', diaLongo(h.data), `${frase(h)}${h.exemplo ? ', exemplo' : ''}`)).join('')}</ul></section>` : ''}
-    <section class="bloco"><button class="contorno" data-a="esquecido" data-v="${id}">Anotar treino feito</button></section>`,
-    rodape: `<button class="grande" data-a="comecar" data-v="${id}">${aqui ? 'Continuar' : 'Começar'}</button>` };
+    ${l.length ? `<section class="bloco"><h2>Últimas vezes</h2><ul class="lista">${l.slice(0, 4).map(h => linha(`feito:${h.data}`, '', diaLongo(h.data), `${frase(h)}${h.exemplo ? ', exemplo' : ''}`)).join('')}</ul></section>` : ''}`,
+    rodape: podeHoje(id) ? `<button class="grande" data-a="comecar" data-v="${id}">${aqui ? 'Continuar' : 'Começar'}</button>` : foraDoDia(id) };
 };
 
 // ---------- um exercício
@@ -246,8 +246,7 @@ paginas.perfil = () => {
 paginas.arquivos = () => ({ titulo: 'Arquivos', html: vazio('arquivo', 'Em breve', 'Dieta e exames do seu personal.') });
 
 const escolha = (c, nome, l, v) => `<select data-c="${c}" name="${nome}">${l.map(([id, n]) => `<option value="${id}"${id === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-mudou.dia = el => { S.agenda[el.name] = el.value; avisar('Semana atualizada'); };
-paginas.dias = () => ({ titulo: 'Dias de treino', html: !TR.length ? vazio('calendario', 'Quase lá', 'Seu personal está montando sua ficha.') : `<section class="bloco"><ul class="lista">${[1, 2, 3, 4, 5, 6, 0].map(d => `<li><label class="linha"><span class="txt"><b>${DIAS[d]}</b></span>${escolha('dia', d, [['', 'Descanso'], ...TR.map(t => [t.id, t.nome])], S.agenda[d])}</label></li>`).join('')}</ul></section>` });
+paginas.dias = () => ({ titulo: 'Dias de treino', html: !TR.length ? vazio('calendario', 'Quase lá', 'Seu personal está montando sua ficha.') : `<section class="bloco"><ul class="lista">${[1, 2, 3, 4, 5, 6, 0].map(d => { const t = treinoDe(S.agenda[d]); return t ? linha(`treino:${t.id}`, '', DIAS[d], '', `<span class="num">${t.nome}</span>${seta}`) : `<li><div class="linha"><span class="txt"><b>${DIAS[d]}</b></span><span class="fim">Descanso</span></div></li>`; }).join('')}</ul></section>` });
 paginas.mensalidade = () => {
   const v = i => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + i, 10); }, prox = v(new Date().getDate() > 10 ? 1 : 0);
   return { titulo: 'Mensalidade', html: `<p class="faixa"><span>Exemplo. Ainda não funciona.</span></p><section class="bloco"><div class="destaque"><p class="valor">R$ 150</p><p class="fraco">Vence em ${prox.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}</p></div></section>
@@ -273,22 +272,5 @@ acoes.zerar = () => S.papel === 'personal'
   : apagar('Apagar meus registros?', MU.registros.tem() ? 'Treinos feitos, pesos, medidas e seus dados saem deste celular e do servidor, e o seu personal deixa de ver. A ficha continua.' : 'Treinos feitos, pesos, medidas e seus dados saem deste celular. A ficha do seu personal continua.', () => { const { leva } = S; Object.assign(S, MU.branco(MU.meuAluno()), { leva }); MU.sincronizar(); // com a lista do que o servidor tem, tudo some de lá também
  avisar('Registros apagados'); });
 
-// ---------- anotar um treino que já foi feito
-acoes.esquecido = v => { // "treino" ou "treino|dia"
-  const [id, dia] = v.split('|'), t = treinoDe(id), l = itensDe(t), ontem = dia || iso(somaDias(Date.now(), -1)), hoje = iso(Date.now());
-  abrir('Anotar treino', `<p class="fraco">${t.nome}</p><label class="campo">Quando foi?<input type="date" id="eq-data" value="${ontem}" max="${hoje}"></label>
-    ${t.etapas ? `<label class="campo">Quantos minutos?<input id="eq-min" inputmode="numeric" autocomplete="off" value="${minutosDe(t)}"></label>` : `<div><div class="reg cab" aria-hidden="true"><span></span><b>Exercício</b><span>Carga</span><span>Reps</span></div>${l.map(e => { const kg = anterior(e.id)?.[0] ?? e.combinado, n = minuscula(e.nome); return `<div class="reg"><input type="checkbox" id="eq-${e.id}" checked aria-label="Fiz ${n}"><label for="eq-${e.id}">${e.nome}<small>${quantos(e.series, 'série', 'séries')}${e.un ? `, em ${unDe(e).mais}` : ''}</small></label>${e.tipo === 'corpo' ? '<span></span>' : `<input id="eq-kg-${e.id}" inputmode="decimal" autocomplete="off" aria-label="Carga em ${n}, em kg" value="${fmt(kg)}">`}<input id="eq-r-${e.id}" inputmode="numeric" autocomplete="off" aria-label="${maiuscula(unDe(e).mais)} em ${n}" value="${e.reps}"></div>`; }).join('')}</div>`}
-    <p id="eq-erro" class="erro" role="alert" hidden></p><button class="grande" data-f="salvar">Salvar treino</button>`, {
-    salvar() {
-      const d = $('eq-data').value, data = +new Date(`${d}T12:00`), falha = x => { $('eq-erro').textContent = x; $('eq-erro').hidden = false; };
-      if (!d || !Number.isFinite(data)) return falha('Escolha o dia do treino.');
-      if (d > hoje) return falha('Esse dia ainda não chegou. Escolha hoje ou antes.');
-      const ex = {}; for (const e of l) if ($(`eq-${e.id}`).checked) ex[e.id] = Array.from({ length: e.series }, () => [e.tipo === 'corpo' ? 0 : numero(`eq-kg-${e.id}`, 0, 500, .25) ?? e.combinado, numero(`eq-r-${e.id}`, 1, unDe(e).max) ?? e.reps]);
-      if (!t.etapas && !Object.keys(ex).length) return falha('Marque pelo menos um exercício.');
-      let quandoFoi = Math.min(data, Date.now()); while (S.historico.some(h => h.data === quandoFoi)) quandoFoi--;
-      registrar({ data: quandoFoi, id, min: t.etapas ? numero('eq-min', 1, 600) ?? minutosDe(t) : 0, ex, depois: true }); fechar(); desenhar(); avisar('Treino anotado');
-    }
-  });
-};
 Object.assign(MU, { linha, foto, vazio }); // treinador.js usa as mesmas peças
 }

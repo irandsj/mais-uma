@@ -16,7 +16,8 @@ async function olhar(ja) {
   if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); return; }
   ultimo = r.ultimos; respostas = r.anam || {}; sei = meu; MU.feedback.chegou(r.novos); MU.atencao.chegou();
   if (topo() === 'atencao') return; // lá a linha diz o motivo, não a situação
-  if (topo() === 'alunos') for (const a of S.alunos) MU.trocar(`aluno:${a.id}`, MU.dasFichas.linhaDe(a));
+  if (topo() === 'alunos') MU.chegada.refaz();
+  if (topo() === 'alunos') for (const a of S.alunos) MU.trocar(`aluno:${a.id}`, MU.dasFichas.linhaDe(a), '.lista');
   const [rota, id] = topo().split(':'), a = rota === 'aluno' && alunoDe(id); if (a) for (const q of [entrada(a), ...MU.cad.entradas(a)]) MU.trocar(q[0], MU.quadros([q]));
 }
 const entrada = a => [`feitos:${a.id}`, 'evolucao', 'Treinos feitos', selo(a.id) || dado('', 'Nenhum'), treinou(a.id) || 'nenhum ainda'];
@@ -65,5 +66,5 @@ paginas.registro = arg => {
   return { titulo: 'Treino feito', html: MU.feitoHtml(h, { nome: h.nome, mus: cardio(h) ? null : musculos(h) }, `${esc(a.nome)}, ${minuscula(diaLongo(h.data))}${h.depois ? ', anotado depois' : ''}${h.exemplo ? ', exemplo' : ''}`, h.humor ? `Achou ${minuscula(h.humor)}` : '', '', MU.feedback.conversa(a, h)) };
 };
 const quem = () => ({ sabe: !!sei && sei === S.nuvem?.chave, erro: S.nuvem?.chave ? erro : '', errou }), ultima = id => ultimo[id];
-MU.acompanhar = { olhar, quem, ultima, achar, noServidor, treinou, selo, entrada, ver, falhou, esperando, dados: id => visto[id], anam: id => respostas[id], esquece: id => { delete visto[id]; delete ultimo[id]; delete respostas[id]; } };
+MU.acompanhar = { olhar, dataDe, quem, ultima, achar, noServidor, treinou, selo, entrada, ver, falhou, esperando, dados: id => visto[id], anam: id => respostas[id], esquece: id => { delete visto[id]; delete ultimo[id]; delete respostas[id]; } };
 }
