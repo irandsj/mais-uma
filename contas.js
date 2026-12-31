@@ -59,3 +59,27 @@ const cref = v => {
 const crefTemBusca = c => /\/(GO|TO|BA)$/.test(c); // os estados que o servidor consulta sozinho (servidor/src/conselho.js)
 MU.contas = { cref, crefTemBusca, FITA, DOBRAS, BALANCA, TRES, RITMO, idade, analisar };
 }
+// ---------- o protocolo que o personal escolheu manda na conta. Fica aqui para o resumo da IA, no servidor, seguir igual
+{ const C = MU.contas; if (!C.GUEDES) {
+  const antes = C.analisar, NOME = { p7: 'Dobras (7)', p3: 'Dobras (3)', g3: 'Guedes (3)', bio: 'Balança' };
+  C.GUEDES = { m: ['triceps', 'suprailiaca', 'abdominal'], f: ['subescapular', 'suprailiaca', 'coxa'] };
+  C.analisar = (av, cad = {}) => {
+    const r = antes(av, cad), l = av.protocolo === 'g3' && C.GUEDES[cad.sexo];
+    if (l && l.every(k => av.dobras?.[k] > 0)) { // Guedes (1985): densidade pelo logaritmo da soma das 3 dobras, e Siri
+      const [a, b] = cad.sexo === 'm' ? [1.1714, .0671] : [1.1665, .0706], g = 495 / (a - b * Math.log10(l.reduce((s, k) => s + av.dobras[k], 0))) - 450; if (g >= 2 && g <= 70) r.metodos.push(['Guedes (3)', g]);
+    }
+    const m = r.metodos.find(m => m[0] === NOME[av.protocolo]);
+    if (m && r.metodo !== m[0]) { // o que depende da gordura sai de novo, com a do método escolhido
+      const t = antes({ ...av, dobras: {}, balanca: { ...av.balanca, gordura: m[1] } }, cad); for (const k of ['gordura', 'gorduraTxt', 'gorda', 'magra', 'ffmi', 'pesoMeta', 'tmb', 'tmbDe', 'gasto']) r[k] = t[k];
+      r.metodo = m[0]; r.metodos = [m, ...r.metodos.filter(x => x !== m)];
+    }
+    return r;
+  };
+} }
+
+// cargas antigas (anotadas pelo aluno em Evolução): valem de "última vez" enquanto não há treino daquele exercício. Só no aplicativo: o servidor não tem MU.anterior
+if (globalThis.MU?.anterior) {
+  const MU = globalThis.MU, { anterior, ultimaVez } = MU, velha = id => (MU.S.perfil.antigas || []).filter(x => x.ex === id).sort((a, b) => b.data - a.data)[0];
+  MU.anterior = (id, i) => anterior(id, i) || (v => v && [v.kg, v.reps])(velha(id));
+  MU.ultimaVez = id => ultimaVez(id) || (v => v && [[v.kg, v.reps]])(velha(id));
+}

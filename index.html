@@ -21,7 +21,7 @@
 // o ícone acompanha a cor do personal (ver icone.js). Já aqui no alto, porque o celular lê o ícone assim que a página abre
 window.porIcone = i => { for (const [r, f] of [['manifest', '.webmanifest'], ['apple-touch-icon', '-180.png'], ['icon', '-512.png']]) document.querySelector(`link[rel=${r}]`).href = `icones/${i}${f}`; };
 window.corConvite = /^#senha=\d{8}/.test(location.hash) ? /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search)?.[1] : undefined;
-try { const i = window.corConvite || JSON.parse(localStorage.getItem('mais-uma-abre')).icone; if (/^[0-9a-f]{6}$/.test(i)) window.porIcone(i); } catch { /* ninguém entrou ainda: fica o neutro */ }
+try { const i = window.corConvite ? /[?&]icone=([0-9a-f]{6})(?:&|$)/.exec(location.search)?.[1] : JSON.parse(localStorage.getItem('mais-uma-abre')).icone; if (/^[0-9a-f]{6}$/.test(i)) window.porIcone(i); } catch { /* ninguém entrou ainda: fica o neutro */ }
 </script>
 <script>
 // internet fraca: se um arquivo do aplicativo não chegar, tenta de novo sozinho. Sem ele, o aplicativo abriria pela metade.
@@ -41,6 +41,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 #vinheta g, #vinheta path { transform-box: fill-box; transform-origin: 50% 50%; }
 #vinheta g { fill: currentColor; animation: v-mais .4s var(--sai) both; }
 #vinheta path { fill: var(--marca); animation: v-um .4s var(--sai) .24s both; }
+#vinheta .v-logo { width: clamp(140px, 44vw, 200px); height: clamp(116px, 36vw, 156px); object-fit: contain; animation: v-surge .4s var(--sai) both; }
 #vinheta b { font-size: 2.1rem; font-weight: 850; line-height: 1.1; letter-spacing: -.035em; animation: v-nome .42s var(--sai) .62s both; }
 #vinheta[data-sai] { pointer-events: none; animation: v-corte .5s cubic-bezier(.77, 0, .175, 1) both; }
 #vinheta[data-quieta] :is(g, path, b) { animation: none; }
@@ -65,6 +66,8 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
   const v = document.getElementById('vinheta'), raiz = document.documentElement; let foi = false, pulou = false, pronto = false;
   // a cor do personal e o claro ou escuro que a pessoa escolheu, já no primeiro quadro (quem guarda é marca.js)
   try { const a = JSON.parse(localStorage.getItem('mais-uma-abre')); if (a?.cor) v.style.setProperty('--marca', a.cor); if (['claro', 'escuro'].includes(a?.tema) && !raiz.dataset.theme) { raiz.dataset.theme = a.tema === 'claro' ? 'light' : 'dark'; window.temaPosto = true; } } catch {}
+  // a logo do personal no lugar do sinal, se ela já está guardada neste aparelho
+  try { const l = JSON.parse(localStorage.getItem('mais-uma-abre')).logo; if (!window.corConvite && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(l)) { const i = new Image(); i.src = l; i.alt = ''; i.className = 'v-logo'; v.querySelector('svg').replaceWith(i); } } catch {}
   if (window.corConvite) v.style.setProperty('--marca', `light-dark(color-mix(in srgb, #${corConvite} 90%, #000), color-mix(in srgb, #${corConvite} 76%, #fff))`); // chegou pelo convite: já abre na cor do personal
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(v).backgroundColor;
   if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') v.dataset.quieta = 1; // recarregou (versão nova ou internet fraca): não repete a animação
@@ -106,6 +109,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="movimentos.js"></script>
 <script src="movimentos-mais.js"></script>
 <script src="movimentos-novos.js"></script>
+<script src="movimentos-leves.js"></script>
 <script src="figura.js"></script>
 <script src="dados.js"></script>
 <script src="dados-mais.js"></script>
@@ -119,28 +123,42 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="acesso.js"></script><script src="carteira.js"></script>
 <script src="telas.js"></script>
 <script src="sua-marca.js"></script>
+<script src="evitar.js"></script>
 <script src="treinador.js"></script>
+<script src="meus-exercicios.js"></script>
+<script src="fabrica.js"></script>
 <script src="fichas.js"></script>
+<script src="tabela.js"></script>
 <script src="nuvem.js"></script>
 <script src="conta.js"></script>
 <script src="duvidas.js"></script>
 <script src="ajuda.js"></script>
 <script src="registros.js"></script>
 <script src="acompanhar.js"></script>
+<script src="estudio.js"></script>
 <script src="feedback.js"></script>
+<script src="conquistas.js"></script>
+<script src="cobranca.js"></script>
 <script src="atencao.js"></script>
 <script src="chegada.js"></script>
 <script src="cadastro.js"></script>
+<script src="importar.js"></script>
+<script src="fotos-dele.js"></script>
+<script src="privacidade.js"></script>
 <script src="avaliacao.js"></script>
+<script src="papel.js"></script>
 <script src="cartaz.js"></script>
 <script src="filtros.js"></script>
 <script src="cartaz-mais.js"></script>
 <script src="cartaz-novos.js"></script>
 <script src="widgets.js"></script>
 <script src="prontos.js"></script>
+<script src="camera.js"></script>
 <script src="postar-dedo.js"></script>
 <script src="postar.js"></script>
 <script src="deslizar.js"></script>
+<script src="tempo.js"></script>
 <script src="treino.js"></script>
+<script src="previa.js"></script>
 </body>
 </html>

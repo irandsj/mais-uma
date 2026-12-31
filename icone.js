@@ -20,7 +20,34 @@ const perto = cor => { const a = lab(cor.slice(1).toLowerCase()); return TODAS.r
 
 const daVez = () => S.papel ? perto([(S.papel === 'personal' ? S.treinador : S.personal)?.marca?.cor].find(valida) || COR).c : S.convite && valida(S.corConvite) ? perto(S.corConvite).c : NEUTRO;
 const desenho = (cor, classe = '') => { const i = perto(cor), [mais, um] = DESENHO[i.tipo]; return `<span class="icone-app ${classe}" role="img" aria-label="Ícone do aplicativo" style="background:#${i.c};color:${mais}">${simbolo(um)}</span>`; };
-let posto = '';
-const aplicar = () => { const i = daVez(); if (i === posto) return i; posto = i; if (window.Aparelho) window.Aparelho.icone?.(i); else window.porIcone?.(i); return i; };
+let posto = '', manifesto = '';
+// pelo navegador o ícone pode levar a logo do personal. No APK não: os ícones de lá já vêm prontos
+const logoDaVez = () => !window.Aparelho && S.papel ? (S.papel === 'personal' ? S.treinador : S.personal)?.marca?.logo || '' : '';
+// a logo num quadrado: fundo da própria imagem quando ela tem um; transparente ganha branco, ou escuro se a logo for clara. Comprida cabe inteira
+function quadrado(img) {
+  const w = img.naturalWidth || 320, h = img.naturalHeight || 320, tela = l => Object.assign(document.createElement('canvas'), { width: l, height: l });
+  const m = tela(64).getContext('2d', { willReadFrequently: true }); m.drawImage(img, 0, 0, 64, 64); const p = m.getImageData(0, 0, 64, 64).data;
+  let luz = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 128) { luz += (p[i] * .2126 + p[i + 1] * .7152 + p[i + 2] * .0722) / 255; n++; }
+  const cantos = [0, 63, 64 * 63, 64 * 64 - 1].map(k => k * 4), cheio = cantos.every(k => p[k + 3] > 250) && cantos.every(k => [0, 1, 2].every(c => Math.abs(p[k + c] - p[c]) < 12));
+  const fundo = cheio ? `rgb(${p[0]},${p[1]},${p[2]})` : n && luz / n > .72 ? '#161615' : '#ffffff';
+  return lado => { const t = tela(lado), c = t.getContext('2d'), k = Math.min(400 / w, 400 / h, 420 / Math.hypot(w, h)) * lado / 512; c.fillStyle = fundo; c.fillRect(0, 0, lado, lado); c.imageSmoothingQuality = 'high'; c.drawImage(img, (lado - w * k) / 2, (lado - h * k) / 2, w * k, h * k); return t.toDataURL('image/png'); };
+}
+const link = rel => document.querySelector(`link[rel=${rel}]`);
+function poeLogo(logo, chave) {
+  const img = new Image(); img.onload = () => {
+    if (posto !== chave) return; const q = quadrado(img), grande = q(512), aqui = new URL('./', location.href).href;
+    link('apple-touch-icon').href = q(180); link('icon').href = grande;
+    if (matchMedia('(display-mode: standalone)').matches) return; // já instalado: não mexe no cadastro do aplicativo
+    if (manifesto) URL.revokeObjectURL(manifesto);
+    manifesto = URL.createObjectURL(new Blob([JSON.stringify({ name: 'Mais Uma', short_name: 'Mais Uma', lang: 'pt-BR', id: aqui, start_url: aqui, scope: aqui, display: 'standalone', orientation: 'portrait', background_color: '#ecebe7', theme_color: '#ecebe7', icons: ['any', 'maskable'].map(purpose => ({ src: grande, sizes: '512x512', type: 'image/png', purpose })) })], { type: 'application/manifest+json' }));
+    link('manifest').href = manifesto;
+  };
+  img.src = logo;
+}
+const aplicar = () => {
+  const i = daVez(), logo = logoDaVez(), chave = i + logo; if (chave === posto) return i; posto = chave;
+  if (window.Aparelho) window.Aparelho.icone?.(i); else window.porIcone?.(i); // sem logo (ou se ela não abrir), o ícone da cor
+  if (logo) poeLogo(logo, chave); return i;
+};
 MU.icone = { aplicar, desenho, perto, daVez, NEUTRO, TODAS };
 }

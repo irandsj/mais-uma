@@ -11,6 +11,11 @@ MU.dedo = (() => {
   // passou do tamanho permitido: segura aos poucos, em vez de parar seco
   const macio = (e, [a, b]) => e > b ? b * (e / b) ** .35 : e < a ? a * (e / a) ** .35 : e, semMacio = (e, [a, b]) => e > b ? b * (e / b) ** (1 / .35) : e < a ? a * (e / a) ** (1 / .35) : e;
 
+  // o widget fica sempre inteiro dentro da imagem, mesmo girado: quanto encolher (k) e onde fica o meio
+  const cabe = (c, r, W, H) => { const a = (r || 0) * PI, C = Math.abs(Math.cos(a)), S = Math.abs(Math.sin(a)), M = 8, w = c.w * C + c.h * S, h = c.w * S + c.h * C, k = Math.min(1, (W - 2 * M) / w, (H - 2 * M) / h), x = w * k / 2 + M, y = h * k / 2 + M; return { k, x: lim(c.x, x, W - x), y: lim(c.y, y, H - y) }; };
+  let base = null; // tamanho do widget em 1x, medido quando o gesto começa
+  const guarda = v => { if (alvo !== 'peca' || !base) return v; const H = o.onde().H, d = cabe({ x: v.fx * o.W, y: v.fy * H, w: base[0] * v.e, h: base[1] * v.e }, v.r, o.W, H); return { ...v, e: v.e * d.k, fx: d.x / o.W, fy: d.y / H }; };
+
   let o = null, palco = null, area = null, k = 1; // k = pixels da tela por unidade da imagem
   const dedos = new Map();
   let alvo = null, cand = null, anterior = null, ini = null, inicio = null, era = '', andou = false, decidido = false, pincou = false, espera = 0, quando = 0, longe = 0, naAlca = false, vivo = null, raf = 0, assentando = 0, girando = 0;
@@ -78,6 +83,7 @@ MU.dedo = (() => {
   function marco(m) {
     ini = null; m = m || meio(); ini = { m, giro: 0, ult: m.r, tira: null, c: naAlca ? { x: m.x, y: m.y } : null }; if (!alvo) return;
     const v = ini.v = o.valor(alvo), T = IMA / k;
+    if (alvo === 'peca' && !base) { const c = caixa('peca', o.indice()); if (c) base = [c.w / (v.e || 1), c.h / (v.e || 1)]; }
     if (alvo === 'naFoto') { const l = MU.cartaz.lugarDaFoto(o.foto(), o.onde().area, v); Object.assign(ini, { x: l.cx, y: l.cy, z: v.z || 1 }); return; }
     const p = Math.round((v.r || 0) / 90) * 90; ini.r = p + semIma((v.r || 0) - p, IMA_GIRO); ini.e = semMacio(v.e, LIMITE[alvo]);
     if (alvo === 'peca') { ini.x = o.W / 2 + semIma(v.fx * o.W - o.W / 2, T); ini.y = v.fy * o.onde().H; } else { ini.x = semIma(v.x, T); ini.y = semIma(v.y, T); }
@@ -85,20 +91,20 @@ MU.dedo = (() => {
   function mexe(m = meio()) {
     const H = o.onde().H, T = IMA / k, q = ini.m.d && m.d ? m.d / Math.max(ini.m.d, 20 / k) : 1, dx = m.x - ini.m.x, dy = m.y - ini.m.y;
     if (alvo === 'naFoto') { // aumenta em volta dos dedos
-      const z = lim(ini.z * q, 1, 5), f = z / ini.z, A = o.onde().area, l = MU.cartaz.lugarDaFoto(o.foto(), A, { x: 0, y: 0, z }), X = m.x + (ini.x - ini.m.x) * f - A[0] - A[2] / 2, Y = m.y + (ini.y - ini.m.y) * f - A[1] - A[3] / 2;
+      let z = lim(ini.z * q, MU.cartaz.zMin(o.foto(), o.onde().area), 5); if (Math.abs(z - 1) < .05) z = 1; const f = z / ini.z, A = o.onde().area, l = MU.cartaz.lugarDaFoto(o.foto(), A, { x: 0, y: 0, z }), X = m.x + (ini.x - ini.m.x) * f - A[0] - A[2] / 2, Y = m.y + (ini.y - ini.m.y) * f - A[1] - A[3] / 2;
       o.poe('naFoto', { x: lim(X, -l.lx, l.lx), y: lim(Y, -l.ly, l.ly) - l.ly * .82, z }); return;
     }
     // girar só começa depois de uns graus: quem só quer aumentar não entorta a peça
     ini.giro += volta(m.r - ini.ult); ini.ult = m.r; const solta = naAlca ? 4 : 6; if (ini.tira === null && m.d && Math.abs(ini.giro) > solta) ini.tira = Math.sign(ini.giro) * solta;
     const g = ini.tira === null ? 0 : ini.giro - ini.tira, R = ini.r + g, p = Math.round(R / 90) * 90, v = { ...ini.v, e: macio(ini.e * q, LIMITE[alvo]), r: volta(p + ima(R - p, IMA_GIRO)) };
-    if (alvo === 'peca') { v.fx = lim((o.W / 2 + ima(ini.x + dx - o.W / 2, T)) / o.W, .02, .98); v.fy = lim((ini.y + dy) / H, .02, .98); } else { v.x = lim(ima(ini.x + dx, T), -o.W, o.W); v.y = lim(ima(ini.y + dy, T), -H, H); }
-    o.poe(alvo, v);
+    if (alvo === 'peca') { delete v.a; delete v.m; v.fx = lim((o.W / 2 + ima(ini.x + dx - o.W / 2, T)) / o.W, .02, .98); v.fy = lim((ini.y + dy) / H, .02, .98); } else { v.x = lim(ima(ini.x + dx, T), -o.W, o.W); v.y = lim(ima(ini.y + dy, T), -H, H); }
+    o.poe(alvo, guarda(v));
   }
 
   // ---------- os dedos
   const marcar = c => { const sim = c && (c.alvo === 'peca' || c.alvo === 'noTexto'); o.marcar(sim ? c.alvo : null, sim ? c.i : -1); contorno(); };
   // o gesto mudou de dono no começo (chegou o segundo dedo): o que tinha andado sem querer volta para o lugar
-  function troca(c) { if (andou && alvo) { o.poe(alvo, inicio); baixa(); andou = false; } marcar(c.alvo === 'naFoto' ? null : c); alvo = c.alvo; inicio = alvo && o.valor(alvo); }
+  function troca(c) { if (andou && alvo) { o.poe(alvo, inicio); baixa(); andou = false; } base = null; marcar(c.alvo === 'naFoto' ? null : c); alvo = c.alvo; inicio = alvo && o.valor(alvo); }
 
   function desce(ev) {
     if (ev.target.closest('button, label, input') || ev.pointerType === 'mouse' && ev.button || dedos.size > 1) return;
@@ -106,7 +112,7 @@ MU.dedo = (() => {
     palco.setPointerCapture(ev.pointerId); mede(); const q = px(ev);
     if (!dedos.size) {
       era = o.retrato(); quando = Date.now(); andou = decidido = pincou = naAlca = false; longe = 0; espera = ANDA; alvo = null; vivo = null;
-      anterior = o.marcado() ? { alvo: o.marcado(), i: o.indice() } : null; naAlca = pega(ev); dedos.set(ev.pointerId, q);
+      anterior = o.marcado() ? { alvo: o.marcado(), i: o.indice() } : null; base = null; naAlca = pega(ev); dedos.set(ev.pointerId, q);
       if (naAlca) { cand = { ...anterior }; alvo = anterior.alvo; decidido = true; espera = 3; $('po-sel').classList.add('puxa'); }
       else { cand = acha(q); if (cand.alvo === 'peca' || cand.alvo === 'noTexto' && !anterior) { marcar(cand); alvo = cand.alvo; } else if (anterior && cand.alvo !== 'noTexto') { alvo = anterior.alvo; decidido = true; } }
       inicio = alvo && o.valor(alvo); marco(); return;
@@ -139,15 +145,15 @@ MU.dedo = (() => {
   // soltou maior ou menor do que pode: volta sozinho para o limite
   function assenta() {
     const l = LIMITE[alvo], v = o.valor(alvo), para = l ? lim(v.e, ...l) : 0; if (!l || Math.abs(para - v.e) < .001 || calmo()) return fecha();
-    const t0 = performance.now(), passo = t => { const p = lim((t - t0) / 180, 0, 1); o.poe(alvo, { ...v, e: v.e + (para - v.e) * (1 - (1 - p) ** 3) }); quadro(); if (p < 1) assentando = requestAnimationFrame(passo); else { assentando = 0; fecha(); } }; assentando = requestAnimationFrame(passo);
+    const t0 = performance.now(), passo = t => { const p = lim((t - t0) / 180, 0, 1); o.poe(alvo, guarda({ ...v, e: v.e + (para - v.e) * (1 - (1 - p) ** 3) })); quadro(); if (p < 1) assentando = requestAnimationFrame(passo); else { assentando = 0; fecha(); } }; assentando = requestAnimationFrame(passo);
   }
-  function fecha(calado) { const l = LIMITE[alvo], a = alvo; if (l) { const v = o.valor(a); o.poe(a, { ...v, e: lim(v.e, ...l) }); } baixa(); o.acaba(era); andou = false; alvo = null; if (!calado) requestAnimationFrame(() => { if (!dedos.size) o.abre(a, false); }); }
+  function fecha(calado) { const l = LIMITE[alvo], a = alvo; if (l) { const v = o.valor(a); o.poe(a, guarda({ ...v, e: lim(v.e, ...l) })); } baixa(); o.acaba(era); andou = false; alvo = null; if (!calado) requestAnimationFrame(() => { if (!dedos.size) o.abre(a, false); }); }
 
   // no computador, a rodinha aumenta e diminui, com a mesma regra
   const fimDaRoda = () => { clearTimeout(girando); girando = 0; fecha(true); };
   function roda(ev) {
     ev.preventDefault(); if (dedos.size || assentando) return; mede(); const q = px(ev);
-    if (!girando) { const c = o.marcado() ? { alvo: o.marcado(), i: o.indice() } : acha(q); if (!c.alvo) return; era = o.retrato(); if (c.alvo !== 'naFoto') marcar(c); alvo = c.alvo; o.comeca(); }
+    if (!girando) { const c = o.marcado() ? { alvo: o.marcado(), i: o.indice() } : acha(q); if (!c.alvo) return; era = o.retrato(); if (c.alvo !== 'naFoto') marcar(c); alvo = c.alvo; base = null; o.comeca(); }
     naAlca = false; marco({ ...q, d: 200 / k, r: 0 }); mexe({ ...q, d: 200 / k * Math.exp(-ev.deltaY / 700), r: 0 }); pede(); clearTimeout(girando); girando = setTimeout(fimDaRoda, 500);
   }
 
@@ -155,5 +161,5 @@ MU.dedo = (() => {
     o = n; palco = o.tela.parentElement; dedos.clear(); clearTimeout(girando); cancelAnimationFrame(raf); cancelAnimationFrame(assentando); raf = girando = assentando = 0; alvo = cand = ini = vivo = null; andou = false;
     palco.onpointerdown = desce; palco.onpointermove = anda; palco.onpointerup = palco.onpointercancel = sobe; palco.onwheel = roda; contorno();
   }
-  return { ligar, contorno };
+  return { ligar, contorno, cabe };
 })();

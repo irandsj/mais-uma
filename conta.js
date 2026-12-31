@@ -64,7 +64,7 @@ paginas.cadastro = () => ({ semAbas: true, azul: true, sobre: MU.VOLTAR, html: `
   <label class="campo">Nome<input id="k-nome" name="nome" autocomplete="name" maxlength="40" enterkeyhint="next" value="${esc(rascunho.nome)}" aria-describedby="k-erro"></label>
   ${email(rascunho.email, 'email')}${olho(NOVA)}${ERRO}
   <button class="grande claro" type="submit">Criar conta</button>
-  <button class="link so" type="button" data-a="ir" data-v="login">Já tenho conta</button></form>`,
+  <button class="link so" type="button" data-a="ir" data-v="login">Já tenho conta</button><button class="link so" type="button" data-a="privacidade">Privacidade</button></form>`,
   depois() {
     MU.tela.querySelector('form').addEventListener('input', ev => { if (ev.target.name in rascunho) rascunho[ev.target.name] = ev.target.value; }); trazNome();
     liga('Criando…', true, async v => { const r = await MU.nuvem.conta(v.email, v.senha, { nome: v.nome, zap: '', foto: '', ...(v.cref ? { cref: MU.contas.cref(v.cref) } : {}) }); return r.erro ? r : { segue() { rascunho = { cref: '', nome: '', email: '' }; MU.comoPersonal(); } }; });
@@ -116,7 +116,7 @@ acoes.outroCodigo = async (_, b) => {
 };
 // a conta foi para outro celular e aqui vai começar outra, do zero
 acoes.doZero = () => abrir('Começar uma conta nova?', '<p>Os alunos e as fichas que ficaram aqui saem deste celular. No outro, nada muda.</p><div class="dupla"><button class="contorno" data-f="fechar">Manter</button><button class="contorno perigo" data-f="sim">Começar</button></div>', { sim() {
-  fechar(); S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.analises = {}; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
+  fechar(); MU.avaliacao.esqueceTudo(); S.meusEx = []; delete S.listasEvitar; S.alunos = S.alunos.filter(a => a.exemplo); S.fichas = []; S.analises = {}; S.treinador = S.nuvem = null; S.pilha = ['comeco']; MU.ir('cadastro');
 } });
 
 // ---------- Perfil, E-mail e senha

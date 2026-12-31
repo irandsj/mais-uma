@@ -10,6 +10,7 @@ const PR = .299, PG = .587, PB = .114;
 // pb: preto e branco, com quanto cada cor pesa · luz: quanto a foto escura ou clara demais é acertada antes
 // vin: beirada escura · grao: grão de filme. "marca" no lugar da cor é a cor do personal
 Z.FILTROS = {
+  clarear: ['Clarear', { tom: [[0, .02], [.25, .32], [.5, .6], [.75, .82], [1, 1]], def: 1.15, sat: 1.04, luz: .75 }],
   definido: ['Definido', { tom: [[0, 0], [.22, .165], [.5, .485], [.78, .79], [1, .97]], def: 2.1, sat: .9, pele: .97, luz: .45, vin: .16 }],
   noir: ['Noir', { tom: [[0, 0], [.25, .115], [.5, .375], [.75, .69], [1, .94]], def: 1.9, sat: .4, pele: .8, luz: .62, escuros: ['#27313a', .1], vin: .38, grao: .1 }],
   bronze: ['Bronze', { tom: [[0, .005], [.25, .16], [.5, .43], [.75, .73], [1, .96]], def: 1.75, sat: .78, pele: 1.18, luz: .4, bronze: ['#b5651d', .1], escuros: ['#3a2412', .12], claros: ['#ffd9a0', .1], vin: .28 }],
@@ -76,11 +77,21 @@ function mapa(foto, pesos) {
   return da[chave] = { w, h, a: janela(a, w, h, r), b: janela(b, w, h, r), centro: meio[meio.length >> 1] || .5 };
 }
 
+// ---------- foto escura é clareada antes do filtro, senão ele só escurece mais
+const claras = new WeakMap();
+function clara(foto) {
+  let c = claras.get(foto); if (c) return c; const meio = mapa(foto, [PR, PG, PB]).centro; if (meio >= .34) return foto;
+  const q = Math.min(1, X1 / Math.max(foto.width, foto.height)); c = papel(foto.width * q, foto.height * q); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(foto, 0, 0, c.width, c.height);
+  const gama = lim(Math.log(.42) / Math.log(Math.max(meio, .06)), .5, 1), F = new Float32Array(256); for (let k = 0; k < 256; k++) { const x = Math.max(k, 6) / 255; F[k] = Math.min(3.2, Math.pow(x, gama) / x); }
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const k = F[(d[i] * PR + d[i + 1] * PG + d[i + 2] * PB) | 0]; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+  g.putImageData(im, 0, 0); c.escura = true; claras.set(foto, c); return c;
+}
+
 // ---------- revelar: devolve a foto inteira com o filtro
 const ruido = new Float32Array(4096); for (let i = 0, s = 11; i < 4096; i++) { s = (s * 16807) % 2147483647; ruido[i] = (s % 1000) / 1000; }
 const X0 = 2, X1 = 1920; // o lado maior da foto pronta: é o que a imagem usa
-function revelar(foto, id, marca) {
-  const { R, T, curva: C, pele: P } = receita(id, marca), q = Math.min(1, X1 / Math.max(foto.width, foto.height)), t = papel(foto.width * q, foto.height * q), w = t.width, h = t.height, g = t.getContext('2d', { willReadFrequently: true });
+function revelar(original, id, marca) {
+  const foto = clara(original), { R, T, curva: C, pele: P } = receita(id, marca), q = Math.min(1, X1 / Math.max(foto.width, foto.height)), t = papel(foto.width * q, foto.height * q), w = t.width, h = t.height, g = t.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingQuality = 'high'; g.drawImage(foto, 0, 0, w, h); const im = g.getImageData(0, 0, w, h), d = im.data, pesos = R.pb || [PR, PG, PB], [pr, pg, pb] = pesos, m = mapa(foto, pesos);
   // acerta a luz antes: metade do caminho até uma foto bem exposta, para o mesmo filtro servir em foto escura e em foto clara
   const alvo = Math.pow(.44, 1), cen = lim(m.centro, .08, .85), gama = lim(1 + (Math.log(alvo) / Math.log(cen) - 1) * (R.luz || 0), .62, 1.5), LUZ = new Float32Array(N + 1); for (let k = 0; k <= N; k++) LUZ[k] = C[Math.round(lim(Math.pow(k / N, gama)) * N)];
@@ -106,7 +117,7 @@ function revelar(foto, id, marca) {
       d[i] = (R1 + rz) * 255 + .5; d[i + 1] = (G1 + rz) * 255 + .5; d[i + 2] = (B1 + rz) * 255 + .5;
     }
   }
-  g.putImageData(im, 0, 0); return t;
+  g.putImageData(im, 0, 0); t.escura = !!foto.escura; return t;
 }
 // cada foto guarda as últimas reveladas: arrastar, mexer na força e trocar de widget não revelam de novo
 const guardadas = new WeakMap();
@@ -115,11 +126,14 @@ Z.revela = (foto, id, marca) => {
   t = revelar(foto, id, marca); l.set(chave, t); const cabe = Math.max(foto.width, foto.height) > 1000 ? X0 : 26; while (l.size > cabe) { const v = l.keys().next().value; const velha = l.get(v); velha.width = velha.height = 0; l.delete(v); } return t;
 };
 
+// a câmera ao vivo pinta sempre na mesma folha: o que se sabia dela não vale mais
+Z.larga = foto => { mapas.delete(foto); claras.delete(foto); guardadas.get(foto)?.forEach(t => { t.width = t.height = 0; }); guardadas.delete(foto); };
+
 // ---------- o acabamento, que é da imagem e não da foto: beirada escura e grão
 let filme = null; const graos = () => { if (filme) return filme; const n = 256, a = papel(n, n), g = a.getContext('2d'), i = g.createImageData(n, n); let s = 23; const sorte = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let k = 0; k < i.data.length; k += 4) { const v = 128 + (sorte() + sorte() + sorte() - 1.5) * 118; i.data[k] = i.data[k + 1] = i.data[k + 2] = v; i.data[k + 3] = 255; } g.putImageData(i, 0, 0); return filme = a; };
-Z.acaba = (c, [x, y, w, h], id, forca = 1) => {
+Z.acaba = (c, [x, y, w, h], id, forca = 1, escura = false) => {
   const R = Z.FILTROS[id]?.[1]; if (!R || !forca) return;
-  if (R.vin) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x + w / 2, y + h * .46); c.scale(w / 2, h / 2); const g = c.createRadialGradient(0, 0, .55, 0, 0, 1.5), a = R.vin * forca; g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, `rgba(0,0,0,${a * .45})`); g.addColorStop(1, `rgba(0,0,0,${Math.min(.95, a * 1.35)})`); c.fillStyle = g; c.fillRect(-1.2, -1.2, 2.4, 2.4); c.restore(); }
+  if (R.vin) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x + w / 2, y + h * .46); c.scale(w / 2, h / 2); const g = c.createRadialGradient(0, 0, .55, 0, 0, 1.5), a = R.vin * forca * (escura ? .35 : 1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.45, `rgba(0,0,0,${a * .45})`); g.addColorStop(1, `rgba(0,0,0,${Math.min(.95, a * 1.35)})`); c.fillStyle = g; c.fillRect(-1.2, -1.2, 2.4, 2.4); c.restore(); }
   if (R.grao) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = R.grao * forca; c.translate(x, y); c.scale(1.5, 1.5); c.fillStyle = c.createPattern(graos(), 'repeat'); c.fillRect(0, 0, w / 1.5, h / 1.5); c.restore(); }
 };
 }

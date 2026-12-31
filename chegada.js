@@ -3,13 +3,18 @@
 {
 const { S, esc, iso, topo, ic, tela, desenhar } = MU, { temExercicio } = MU.dasFichas, { dataDe } = MU.acompanhar;
 const oi = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; };
+// "Dona Maria" é Maria: o tratamento não é o nome. Vale para o app todo (saudação, listas e mensagens)
+const TRATAMENTO = new Set(['dona', 'd', 'seu', 'sr', 'sra', 'srta', 'senhor', 'senhora', 'prof', 'profa', 'professor', 'professora', 'dr', 'dra', 'doutor', 'doutora']);
+MU.tratamento = TRATAMENTO;
+MU.primeiro = a => { const l = a.nome.replace(/\p{Cs}/gu, '').trim().split(/\s+/); return l.find(p => !TRATAMENTO.has(p.normalize('NFD').replace(/[\p{M}.ºª°]/gu, '').toLowerCase())) || l[0]; };
 const nome = p => !p?.nome || p.exemplo ? '' : esc(MU.primeiro(p)), curto = a => esc(a.exemplo ? 'Exemplo' : MU.primeiro(a) || a.nome);
 
 // ---------- personal
 // quem treinou hoje primeiro (o mais recente na frente), depois quem ainda tem treino hoje
 function doDia() {
-  const hoje = iso(Date.now()), dia = new Date().getDay(), foi = [], falta = [];
-  for (const a of S.alunos) { const t = dataDe(a.id); if (t && iso(t) === hoje) foi.push([a, t]); else if (a.agenda?.[dia] && temExercicio(a)) falta.push(a); }
+  const hoje = iso(Date.now()), dia = new Date().getDay(), foi = [], falta = [], so = S.alunos.every(a => a.exemplo);
+  for (const a of S.alunos) { if (a.exemplo && !so) continue; // com alunos de verdade, o de exemplo sai da notícia
+    const t = dataDe(a.id); if (t && iso(t) === hoje) foi.push([a, t]); else if (a.agenda?.[dia] && temExercicio(a)) falta.push(a); }
   return { foi: foi.sort((x, y) => y[1] - x[1]).map(x => x[0]), falta };
 }
 // "Ana", "Ana e Bruno", "Ana, Bruno e mais 3"
@@ -42,12 +47,19 @@ function refaz() {
 // a resposta do personal que ainda não foi lida: a mais nova
 const recado = () => { const h = S.historico.filter(h => S.respostas[h.data]?.nova).sort((a, b) => b.data - a.data)[0]; return h && { data: h.data, txt: S.respostas[h.data].txt }; };
 function aluno() {
-  const p = S.personal, r = recado(), n = nome(S.perfil.nome === 'Aluno de exemplo' ? null : S.perfil); dito = oi();
+  const p = S.personal, dele = p.marca?.nome ? esc(p.marca.nome) : esc(p.nome) + MU.verificado(p), r = recado(), n = nome(S.perfil.nome === 'Aluno de exemplo' ? null : S.perfil); dito = oi();
   const rosto = `<span class="rosto">${MU.marca.selo()}${p.marca?.logo && p.foto ? MU.retrato('', p) : ''}${r ? '<i></i>' : ''}</span>`;
-  return r ? `<button data-a="ir" data-v="feito:${r.data}" class="com-recado" aria-label="${esc(p.nome)} respondeu: ${esc(r.txt)}">${rosto}<span class="txt"><b class="letra">${esc(p.nome)}${MU.verificado(p)}</b><small>${esc(r.txt)}</small></span></button>`
-    : `<button data-a="ir" data-v="personal" aria-label="Meu personal: ${esc(p.nome)}${p.verificado ? ', verificado' : ''}">${rosto}<span class="txt"><b class="letra">${dito}${n ? `, ${n}` : ''}</b><small>${esc(p.nome)}${MU.verificado(p)}</small></span></button>`;
+  return r ? `<button data-a="ir" data-v="feito:${r.data}" class="com-recado" aria-label="${esc(p.nome)} respondeu: ${esc(r.txt)}">${rosto}<span class="txt"><b class="letra">${dele}</b><small>${esc(r.txt)}</small></span></button>`
+    : `<button data-a="ir" data-v="personal" aria-label="Meu personal: ${esc(p.nome)}${p.verificado ? ', verificado' : ''}">${rosto}<span class="txt"><b class="letra">${dito}${n ? `, ${n}` : ''}</b><small>${dele}</small></span></button>`;
 }
 // o app fica horas aberto por trás: ao voltar, "Bom dia" não pode sobrar de noite
-document.addEventListener('visibilitychange', () => { if (!document.hidden && dito && dito !== oi() && ['alunos', 'inicio'].includes(topo()) && !document.querySelector('dialog[open]')) desenhar(); });
+// e o dia também vira com ele aberto: o "Feito" de ontem não pode ficar na tela de hoje
+let ontem = iso(Date.now());
+const virou = () => {
+  if (document.hidden || document.querySelector('dialog[open]') || MU.nuvem.escrevendo() || S.treino && ['treino', 'postar'].includes(topo())) return;
+  const outro = iso(Date.now()) !== ontem, fala = dito && dito !== oi() && ['alunos', 'inicio'].includes(topo());
+  if (outro || fala) { ontem = iso(Date.now()); desenhar(); }
+};
+document.addEventListener('visibilitychange', virou); addEventListener('pageshow', virou); setInterval(virou, 30000);
 MU.chegada = { oi, personal, aluno, refaz, doDia };
 }

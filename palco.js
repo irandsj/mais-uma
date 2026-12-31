@@ -11,11 +11,11 @@ MU.palco = (() => {
   function escrever(t) { if (t !== escrito) { escrito = t; $('fase').textContent = t; } }
   function aoMudar(q) {
     if (errando) marca.style.transform = `translate(${tela3d.offsetLeft + q.x * tela3d.clientWidth}px,${tela3d.offsetTop + q.y * tela3d.clientHeight}px)`;
-    escrever(errando ? EX[atual.ex].erro : q.fase || legenda);
+    escrever(errando && EX[atual.ex].erro || q.fase || legenda);
   }
   function tocar(v) { tocando = v; fig?.tocar(v); botao('b-pausa', v ? 'pausa' : 'toca', v ? 'Pausar' : 'Mover'); }
   function erro(v) { errando = v; fig?.erro(v); if (v) tocar(true); $('b-erro').setAttribute('aria-pressed', v); caixa.dataset.erro = v ? 1 : 0; marca.hidden = !v; }
-  function botao(id, icone, nome) { const b = $(id); b.innerHTML = ic(icone); b.title = nome; b.setAttribute('aria-label', nome); }
+  function botao(id, icone, nome, escrito) { const b = $(id); b.innerHTML = ic(icone) + (escrito ? `<span>${nome}</span>` : ''); b.title = nome; b.setAttribute('aria-label', nome); }
   const pintura = (mus, mus2) => { const a = {}; for (const [l, v] of [[mus2, .5], [mus, 1]]) for (const m of l) for (const k of NA_FIGURA[m] || [m]) a[k] = v; return a; };
   // de que lado olhar: começa pelo lado do primeiro músculo e, se tem dos dois, vai alternando
   function giros(mus) { const l = [...new Set(mus.map(m => ATRAS.includes(m)))]; return (l.length ? l : [false]).map(tras => tras ? Math.PI + FRENTE : FRENTE); }
@@ -46,7 +46,7 @@ MU.palco = (() => {
   $('b-erro').addEventListener('click', () => erro(!errando));
   $('b-pausa').addEventListener('click', () => tocar(!tocando));
   $('b-girar').addEventListener('click', () => fig?.virar());
-  botao('b-como', 'ajuda', 'Como fazer'); botao('b-erro', 'alerta', 'Erro comum'); botao('b-girar', 'girar', 'Virar'); botao('b-perto', 'lupa', 'Ver de perto'); botao('b-sair', 'x', 'Fechar'); tocar(tocando);
+  botao('b-como', 'ajuda', 'Como fazer', true); botao('b-erro', 'alerta', 'Erro comum', true); botao('b-girar', 'girar', 'Virar'); botao('b-perto', 'lupa', 'Ver de perto'); botao('b-sair', 'x', 'Fechar'); tocar(tocando);
   return { PERNAS, pintura, giros, mostrar, carga, figura: () => fig && !tela3d.hidden && !caixa.hidden ? fig : null, copiar: () => fig && !tela3d.hidden && !caixa.hidden ? fig.copiar() : null };
 })();
 

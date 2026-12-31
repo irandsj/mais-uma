@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.30';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.31';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -22,12 +22,14 @@ window.MU = (() => {
 
   // ---------- treinos e exercícios
   const treinoDe = id => TR.find(t => t.id === id);
-  // exercícios alternados: o sexto valor do item (1) diz "junto com o de cima". Até três seguidos, com descanso só no fim da volta
-  const JUNTOS = 3, blocosDe = l => l.reduce((b, i) => { if (i[5] && b.length && b[b.length - 1].length < JUNTOS) b[b.length - 1].push(i); else b.push([i]); return b; }, []);
-  const seguidos = blocos => blocos.flatMap(b => b.map((i, k) => { i[4] ??= 0; i.length = 5; if (k) i[5] = 1; return i; }));
-  const itensDe = t => blocosDe(t.itens || []).flatMap(b => { const g = b.map(([id, series, reps, descanso, kg]) => ({ ...EX[id], id, series, reps, descanso, combinado: kg })); for (const e of g) e.junto = g; return g; });
+  // exercícios alternados: o sexto valor do item (1) diz "junto com o de cima". Até doze seguidos, com descanso no fim da volta; mais de três é circuito. O extra também leva: segundos (u), drop-set (dp), cadência (c) e troca no circuito (d)
+  const JUNTOS = 12, circuito = g => g.length > 3 || g.length > 1 && (g.some(e => e.volta || e.amrap || e.emom) || g.every(e => e.porTempo)), juntoNome = g => circuito(g) ? 'Circuito' : 'Alternados', blocosDe = l => l.reduce((b, i) => { if (i[5] && b.length && b[b.length - 1].length < JUNTOS) b[b.length - 1].push(i); else b.push([i]); return b; }, []);
+  const seguidos = blocos => blocos.flatMap(b => b.map((i, k) => { i[4] ??= 0; soltar(i); if (k) i[5] = 1; return i; })), soltar = i => { if (i[6] && Object.keys(i[6]).length) i[5] = 0; else i.length = 5; };
+  const itensDe = t => blocosDe(t.itens || []).flatMap(b => { const g = b.map(([id, series, reps, descanso, kg, , x]) => ({ ...EX[id], id, series, reps, descanso, combinado: kg, ate: x?.a > reps ? x.a : 0, falha: !!x?.f, nota: x?.n || '', reserva: EX[x?.t] ? x.t : '', porTempo: !!x?.u, ...(x?.u && !EX[id].un ? { un: 'seg' } : {}), drop: !!x?.dp, cadencia: x?.c || '', pausa: x?.d || 0, volta: !!x?.o, varia: x?.s?.length > 1 && x.s.length === series && x.s[0][0] === reps && x.s[0][1] === kg ? x.s : null, amrap: b.length > 1 && x?.am || 0, emom: b.length > 1 && x?.em || 0 })); const am = g.find(e => e.amrap)?.amrap || 0, em = !am && g.find(e => e.emom)?.emom || 0; for (const e of g) { e.junto = g; e.amrap = am; e.emom = em; if (e.varia) { e.ate = 0; e.falha = false; } } return g; }); // varia: cada série com reps e carga próprias; vale só enquanto bate com os campos de sempre
   // uma lista com os alternados dentro do mesmo quadro
   const porJunto = (l, li, topo) => [...new Set(l.map(e => e.junto))].map(g => { const h = g.map(e => li(e, l.indexOf(e))).join(''); return g.length < 2 ? h : `<li class="alterna">${topo(g)}<ul class="lista">${h}</ul></li>`; }).join('');
+  // o aviso em cima de quem é feito junto: alternados ou circuito
+  const topoJunto = g => `<p class="rotulo"><b>${juntoNome(g)}</b> ${g[0].amrap ? `Máximo de voltas em ${g[0].amrap} min.` : g[0].emom ? `A cada minuto, por ${g[0].emom} min.` : circuito(g) ? `${quantos(g[0].series, 'volta', 'voltas')}, descanso no fim.` : 'Descanso só no fim.'}</p>`;
   const juntos = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`;
   const falta = (n, txt = n) => `${n > 1 ? 'Faltam' : 'Falta'} ${txt}`; // falta(1), falta(3), falta(2, 'nome e WhatsApp')
   const zapTxt = v => { const n = v.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, ''); return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : v.trim(); };
@@ -38,20 +40,24 @@ window.MU = (() => {
   const CARDIO = new Set(window.GRUPOS.find(g => g.nome === 'Cardio').ids), regioesDe = id => CARDIO.has(id) ? ['cardio'] : EX[id].mus, nomeRegiao = m => m === 'cardio' ? 'Cardio' : window.MUSCULOS[m];
   const porMusculo = (ids, quais = []) => PARTES.flatMap(p => p[1]).map(m => [m, ids.filter(id => regioesDe(id).find(x => !quais.length || quais.includes(x)) === m)]).filter(([, l]) => l.length);
   const musculosDe = t => t.itens ? [...new Set(itensDe(t).flatMap(e => e.mus))] : ['quadriceps', 'panturrilha', 'gluteo'];
-  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.max(5, Math.round(itensDe(t).reduce((s, e) => s + e.series * ((e.un === 'min' ? e.reps * 60 : e.un === 'seg' ? e.reps : 45) + (e.junto[e.junto.length - 1] === e ? e.descanso : 10)) + 120, 0) / 300) * 5);
+  const minutosDe = t => t.etapas ? t.etapas.reduce((s, e) => s + e[1], 0) : Math.max(5, Math.round(itensDe(t).reduce((s, e) => s + (e.amrap || e.emom ? (e.amrap || e.emom) * 60 / e.junto.length : e.series * ((e.un === 'min' ? e.reps * 60 : e.un === 'seg' ? e.reps : 45) + (e.junto[e.junto.length - 1] === e ? e.descanso : 10))) + 120, 0) / 300) * 5);
   const resumoDe = t => t.etapas ? `Cardio, ${minutosDe(t)} min` : `${quantos(t.itens.length, 'exercício', 'exercícios')}, uns ${minutosDe(t)} min`;
   const LETRAS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   const letraDe = t => { const i = TR.filter(x => x.grupo === 'semana').indexOf(t); return i < 0 ? '' : LETRAS[i] || i + 1; }; // os treinos da ficha são A, B, C...
   // o treino de um registro antigo pode ter saído da ficha: aí ele é remontado pelo que foi anotado
   const treinoFeito = h => { const ex = Object.entries(h.ex || {}).filter(([id]) => EX[id]); return treinoDe(h.id) || { id: h.id, nome: h.nome || 'Treino antigo', grupo: 'antigo', ...(ex.length ? { itens: ex.map(([id, s]) => [id, s.length, s.find(Boolean)?.[1] || 0, 60, s.find(Boolean)?.[0] || 0]) } : { etapas: [['Cardio', h.min]] }) }; };
-  const volume = (id, series) => series.reduce((s, x) => s + (x ? x[0] * x[1] * (EX[id].tipo === 'halter' ? 2 : 1) : 0), 0); // halter: um em cada mão
+  const volume = (id, series) => series.reduce((s, x) => s + (x && !x[2] ? x[0] * x[1] * (EX[id].tipo === 'halter' ? 2 : 1) : 0), 0); // halter: um em cada mão
 
   // o que se conta em cada série: repetições, segundos (prancha) ou minutos (esteira)
   const UNIDADES = { rep: ['repetição', 'repetições', '', 1, 100], seg: ['segundo', 'segundos', ' s', 5, 600], min: ['minuto', 'minutos', ' min', 1, 180] };
   const unDe = e => { const [um, mais, curto, passo, max] = UNIDADES[e.un] || UNIDADES.rep; return { um, mais, curto, passo, max }; };
   const contagem = (e, n) => quantos(n, unDe(e).um, unDe(e).mais);
-  const serieTxt = (e, s) => e.tipo === 'corpo' ? contagem(e, s[1]) : `${fmt(s[0])} kg × ${s[1]}`;
-  const seriesTxt = e => `${quantos(e.series, 'série', 'séries')} de ${e.un ? contagem(e, e.reps) : e.reps}`;
+  // terceiro valor da série feita: 1 quando foi por segundos num exercício que normalmente conta repetições
+  const comoFoi = (e, s) => s[2] ? { ...e, un: 'seg' } : e;
+  const serieTxt = (e, s) => e.tipo === 'corpo' ? contagem(comoFoi(e, s), s[1]) : `${s[2] && !s[0] ? "" : `${fmt(s[0])} kg × `}${s[1]}${unDe(comoFoi(e, s)).curto}`;
+  // as repetições pedidas: um número, uma faixa ou até falhar
+  const pedidas = e => e.ate ? `${e.reps} a ${e.ate}` : String(e.reps);
+  const repsVaria = e => e.varia.map(x => x[0]).join('/') + (e.un ? ` ${unDe(e).curto.trim()}` : ''), seriesTxt = e => e.amrap || e.emom ? e.un ? contagem(e, e.reps) : quantos(e.reps, 'repetição', 'repetições') : e.varia ? `${quantos(e.series, e.junto && circuito(e.junto) ? 'volta' : 'série', e.junto && circuito(e.junto) ? 'voltas' : 'séries')}: ${repsVaria(e)}` : `${e.junto && circuito(e.junto) ? quantos(e.series, 'volta', 'voltas') : quantos(e.series, 'série', 'séries')} ${e.falha ? 'até falhar' : `de ${e.un ? e.ate ? `${e.reps} a ${contagem(e, e.ate)}` : contagem(e, e.reps) : pedidas(e)}`}`;
 
   // ---------- dados guardados
   function exemplos() {
@@ -76,7 +82,7 @@ window.MU = (() => {
     [16, 81.1, { pescoco: 39, cintura: 88, quadril: 100, bracoD: 34, coxaD: 56.5 }, { peitoral: 12, abdominal: 21, coxa: 14 }, 'A cintura baixou e a massa magra se manteve. Continue assim.']
   ].map(([d, peso, fita, dobras, txt]) => ({ data: +somaDias(zero(Date.now()), -d), peso, altura: 178, fita, dobras, balanca: {}, ritmo: 2, meta: 15, txt })) });
   const novo = () => ({
-    v: 5, pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, convite: '', corConvite: '', troca: null, pedeEmail: '', leva: null, chamados: {}, // sem papel, só as telas de entrada aparecem
+    v: 6, meusEx: [], pilha: ['comeco'], papel: null, personal: null, treino: null, fichas: [], nuvem: null, fins: [], recebida: null, convite: '', corConvite: '', troca: null, pedeEmail: '', leva: null, chamados: {}, // sem papel, só as telas de entrada aparecem
     treinador: null, aluno: 'exemplo', alunos: [{ id: 'exemplo', nome: 'Aluno de exemplo', senha: '1234', exemplo: true, treinos: copia(BASE.treinos), agenda: { ...SEM_DIAS, ...BASE.agenda }, ate: fimDoMesQueVem(), ...avaliado() }], guardados: {},
     vistos: [], respostas: {}, // respostas: o que o personal escreveu sobre cada treino, pela data dele
     saude: { r: {}, d: {}, data: 0 }, meucad: [], anamnese: [], autoriza: [], // saude: o rascunho da anamnese; as outras três têm no máximo um item, o que já foi mandado
@@ -106,12 +112,30 @@ window.MU = (() => {
   }
   // põe em uso a ficha que o personal montou para o aluno que entrou
   const molde = t => JSON.stringify(t.itens || t.etapas);
+  // ---------- rascunho: o personal mexe à vontade em a.treinos e a.agenda; o aluno só recebe o que foi mandado, guardado em a.mandada
+  const igualAo = (a, m) => !!m && JSON.stringify([a.treinos, a.agenda]) === JSON.stringify([m.treinos, m.agenda]);
+  const mandou = (a, em = Date.now()) => { a.mandada = { em, ...copia({ treinos: a.treinos, agenda: a.agenda }) }; };
+  const temRascunho = a => !a.exemplo && !igualAo(a, a.mandada) && (!!a.mandada?.treinos.length || a.treinos.some(t => (t.itens || t.etapas).length));
+  const magro = a => a.mandada && igualAo(a, a.mandada) ? { ...a, mandada: { em: a.mandada.em, igual: 1 } } : a; // no celular, a cópia só ocupa lugar enquanto há rascunho
+  // ---------- exercícios do personal: os que ele criou entram junto dos outros; nos que já existiam, entram só o vídeo e a dica
+  const limpo = v => String(v ?? '').replace(/[<>&"`]/g, ' ').replace(/\s+/g, ' ').trim(), POSTOS = new Set(), TIPOS = { halter: ['Halter', 2], barra: ['Barra', 2.5], maquina: ['Máquina ou polia', 5], corpo: ['Peso do corpo', 1] };
+  const poeEx = l => {
+    for (const id of POSTOS) if (id.startsWith('m-')) delete EX[id]; else if (EX[id]) { delete EX[id].link; delete EX[id].dica; }
+    POSTOS.clear();
+    for (const e of l || []) {
+      const link = /^https:\/\/[^\s"'<>`\\]+$/.test(e.link || '') ? e.link : '', dica = limpo(e.dica);
+      if (e.id.startsWith('m-')) { const tipo = TIPOS[e.tipo] ? e.tipo : 'corpo', mus = (e.mus || []).filter(m => window.MUSCULOS[m]); EX[e.id] = { nome: limpo(e.nome) || 'Exercício', apar: TIPOS[tipo][0], tipo, passo: TIPOS[tipo][1], mus: mus.length ? mus : ['abdomen'], mus2: [], ...(e.un ? { un: e.un } : {}), passos: [], erro: '', correcao: '', meu: true, fora: !!e.fora }; }
+      if (!EX[e.id]) continue;
+      if (link) EX[e.id].link = link; if (dica) EX[e.id].dica = dica; POSTOS.add(e.id);
+    }
+  };
   function sincronizar() {
-    const a = S.papel === 'aluno' && meuAluno(); S.personal = null; if (!a) { if (S.papel === 'aluno') S.papel = null; return; }
+    poeEx(S.papel === 'aluno' && veio() ? veio().personal.exs : S.meusEx);
+    const a = S.papel === 'aluno' && meuAluno(), f = !a || MU.previa || a.exemplo || !a.mandada ? a : a.mandada; S.personal = null; if (!a) { if (S.papel === 'aluno') S.papel = null; return; }
     S.personal = veio() ? { ...veio().personal } : S.treinador ? { ...S.treinador } : { ...MU.PERSONAL_EXEMPLO };
     // os nomes escritos pelo personal entram direto no HTML das telas do aluno: já vão escapados daqui
-    TR.splice(0, TR.length, ...copia(a.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: seguidos(blocosDe(t.itens).map(b => b.filter(i => EX[i[0]]))) }) })).filter(t => (t.itens || t.etapas).length));
-    S.agenda = { ...a.agenda }; S.ficha = { ate: a.ate, desde: a.desde || '' }; // quem marca os dias é o personal: o aluno só vê
+    TR.splice(0, TR.length, ...copia(f.treinos).map(t => ({ ...t, nome: esc(t.nome), ...(t.etapas ? { etapas: t.etapas.map(([n, m]) => [esc(n), m]) } : { itens: seguidos(blocosDe(t.itens).map(b => b.filter(i => EX[i[0]]))) }) })).filter(t => (t.itens || t.etapas).length));
+    S.agenda = { ...f.agenda }; S.nao = a.nao || a.evita || []; S.ficha = { ate: a.ate, desde: a.desde || '' }; // quem marca os dias é o personal: o aluno só vê
     for (const d in S.agenda) if (!treinoDe(S.agenda[d])) S.agenda[d] = '';
     const t = S.treino && treinoDe(S.treino.id); if (S.treino && (!t || S.treino.molde && S.treino.molde !== molde(t))) S.treino = null;
   }
@@ -120,38 +144,46 @@ window.MU = (() => {
     if (d.historico && !(d.v >= 5)) { S.papel = d.personal ? 'aluno' : null; S.ficha.dias = JSON.stringify(S.alunos[0].agenda); }
     for (const h of S.historico) h.nome ??= BASE.treinos.find(t => t.id === h.id)?.nome || 'Treino antigo';
     for (const a of S.alunos) if (a.exemplo && !a.cad && !a.avs) Object.assign(a, avaliado());
+    for (const a of S.alunos) if (a.mandada?.igual) mandou(a, a.mandada.em); else if (!a.exemplo && !a.mandada && d.v && !(d.v >= 6)) mandou(a, 0); // até a 0.30, tudo o que se escrevia ia na hora
     sincronizar(); };
   const valido = d => d && Array.isArray(d.historico) && Array.isArray(d.pesos) && d.config;
-  const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); MU.registros?.logo(); };
+  const guardar = () => { if (MU.previa) return; try { localStorage.setItem(CHAVE, JSON.stringify({ ...S, alunos: S.alunos.map(magro) })); } catch { /* sem espaço ou bloqueado: segue só na memória */ } MU.nuvem?.logo(); MU.registros?.logo(); };
   const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
 
-  const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b ? b[1] : 0), 0)), 0) }; };
-  const frase = h => { if (treinoFeito(h).etapas) return `${h.min} min`; const c = contasDe(h); return [quantos(c.series, 'série', 'séries'), c.kg ? `${fmt(c.kg, 0)} kg` : c.reps && quantos(c.reps, 'repetição', 'repetições')].filter(Boolean).join(', '); };
+  const contasDe = h => { const l = Object.entries(h.ex || {}); return { series: l.reduce((s, [, x]) => s + x.filter(Boolean).length, 0), kg: l.reduce((s, [id, x]) => s + volume(id, x), 0), reps: l.reduce((s, [id, x]) => s + (EX[id]?.un ? 0 : x.reduce((a, b) => a + (b && !b[2] ? b[1] : 0), 0)), 0) }; };
+  const frase = h => { if (h.aviso) return 'só o recado'; const f = h.falta ? `, ${h.falta > 1 ? 'faltaram' : 'faltou'} ${h.falta}${treinoFeito(h).etapas ? ' min' : ''}` : ''; return dito(h) + f; }, dito = h => { if (treinoFeito(h).etapas) return `${h.min} min`; const c = contasDe(h); return [quantos(c.series, 'série', 'séries'), c.kg ? `${fmt(c.kg, 0)} kg` : c.reps && quantos(c.reps, 'repetição', 'repetições')].filter(Boolean).join(', '); };
   // a hora em que começou e terminou. No cardio o relógio para nas pausas, então só dá para dizer o começo
   const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const horas = h => h.depois ? [] : [hora(h.data), ...(h.min && Object.keys(h.ex || {}).length ? [hora(h.data + h.min * 6e4)] : [])];
   const horario = h => { const [a, b] = horas(h); return !a ? '' : b ? `Das ${a} às ${b}` : `Começou às ${a}`; };
   const curto = (t, n = 90) => t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}...` : t;
-  const vezes = id => S.historico.filter(h => h.id === id);
+  // aviso: recado mandado sem nenhuma série. Chega ao personal, mas não conta como treino
+  const feitos = () => S.historico.filter(h => !h.aviso);
+  const vezes = id => feitos().filter(h => h.id === id);
   const comExercicio = id => S.historico.filter(h => h.ex?.[id]?.some(Boolean));
   const ultimaVez = id => comExercicio(id)[0]?.ex[id].filter(Boolean);
   const anterior = (id, i = 0) => { const s = comExercicio(id)[0]?.ex[id].filter(Boolean); return s && (s[i] || s[s.length - 1]); };
   const registrar = h => { h.nome ??= treinoDe(h.id)?.nome; while (S.historico.some(x => x.data === h.data)) h.data++; S.historico = [h, ...S.historico].sort((a, b) => b.data - a.data); };
-  const cargaTxt = (e, kg) => e.tipo === 'corpo' || !kg ? '' : `${fmt(kg)} kg`; // 0 é carga livre: o personal não marcou peso
+  const cargaTxt = (e, kg) => { const l = e.varia?.map(x => x[1]).filter(Boolean); if (l?.length && e.tipo !== 'corpo') { const a = Math.min(...l), b = Math.max(...l); return `${a < b ? `${fmt(a)}–` : ''}${fmt(b)} kg`; } return e.tipo === 'corpo' || !kg ? '' : `${fmt(kg)} kg`; }; // 0 é carga livre: o personal não marcou peso
 
   // ---------- semana, de segunda a domingo
   function semana() {
-    const hoje = zero(Date.now()), seg = somaDias(hoje, -((hoje.getDay() + 6) % 7)), sobra = S.historico.filter(h => h.data >= +seg);
+    const hoje = zero(Date.now()), seg = somaDias(hoje, -((hoje.getDay() + 6) % 7)), sobra = feitos().filter(h => h.data >= +seg);
     const dias = Array.from({ length: 7 }, (_, i) => { const data = somaDias(seg, i); return { data, hoje: +data === +hoje, passou: data < hoje && iso(data) >= (S.ficha.desde || ''), treino: treinoDe(S.agenda[data.getDay()]) || null, feito: null }; });
     const pega = (d, f) => { const i = sobra.findIndex(h => h.id === d.treino.id && f(h)); if (i >= 0) d.feito = sobra.splice(i, 1)[0]; };
     for (const d of dias) if (d.treino) pega(d, h => iso(h.data) === iso(d.data)); // primeiro o que foi feito no dia certo
     for (const d of dias) if (d.treino && !d.feito) pega(d, () => true); // depois o que foi feito em outro dia da semana
+    // dia de treino que passou em branco. Não conta o que veio antes de a ficha chegar aqui, nem o tempo de quem ficou 14 dias ou mais parado
+    if (S.papel === 'aluno' && (!S.perfil.chegou || !TR.length)) S.perfil.chegou = iso(Date.now());
+    const l = feitos(), ini = [S.perfil.chegou || '', ...(l.length ? [iso(l[l.length - 1].data)] : [])].sort()[0];
+    const parou = d => { const a = l.find(h => h.data < +d), b = l.findLast(h => h.data >= +d); return !!a && (b ? b.data : Date.now()) - a.data >= 14 * 864e5; };
+    for (const d of dias) d.falta = !!d.treino && !d.feito && d.passou && iso(d.data) >= ini && !parou(d.data);
     return dias;
   }
 
   // ---------- o aluno só faz o treino do dia dele. Extra não tem dia; ficha sem nenhum dia marcado pelo personal deixa escolher
   const semDias = () => !Object.values(S.agenda).some(Boolean);
-  const feitoHoje = id => S.historico.some(h => h.id === id && iso(h.data) === iso(Date.now()));
+  const feitoHoje = id => S.historico.some(h => h.id === id && !h.aviso && iso(h.data) === iso(Date.now()));
   function podeHoje(id) {
     const t = treinoDe(id); if (!t) return false;
     if (S.treino?.id === id || t.grupo !== 'semana') return true;
@@ -184,11 +216,13 @@ window.MU = (() => {
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.start(t); o.stop(t + .18);
     });
   }
+  // sem botão, some no próximo toque: não fica cobrindo o que a pessoa quer apertar
+  let someAviso = null; document.addEventListener('pointerdown', () => { someAviso?.(); someAviso = null; }, true);
   // botao: [nome, o que faz], para desfazer sem precisar perguntar antes. Com ele o aviso fica mais tempo
   const avisar = (txt, alto = false, botao = null) => {
-    const a = $('aviso'), some = () => { a.classList.remove('on'); a.inert = true; }; a.textContent = txt; a.inert = false; a.classList.toggle('alto', alto); a.classList.toggle('acao', !!botao); a.classList.add('on');
+    const a = $('aviso'), some = () => { a.classList.remove('on'); a.inert = true; }; a.textContent = txt; a.inert = false; a.classList.toggle('alto', !!alto); a.classList.toggle('topo', alto === 'topo'); a.classList.toggle('acao', !!botao); a.classList.add('on');
     if (botao) { const b = document.createElement('button'); b.textContent = botao[0]; b.onclick = () => { clearTimeout(tAviso); some(); botao[1](); }; a.append(b); }
-    clearTimeout(tAviso); tAviso = setTimeout(some, botao ? 6500 : 2600);
+    clearTimeout(tAviso); tAviso = setTimeout(some, botao ? 6500 : 2200); someAviso = botao ? null : some;
   };
   const raiz = document.documentElement, escuroDoSistema = matchMedia('(prefers-color-scheme:dark)');
   let temaMeu = !!window.temaPosto; // a abertura já pode ter posto
@@ -271,7 +305,7 @@ window.MU = (() => {
   // ---------- ícones, todos com o mesmo traço
   const TRACOS = {
     hoje: 'M6.500 3.500h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM10 8.800l5 3.200-5 3.200z', trilha: 'M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19h7.500a3.500 3.500 0 0 0 0-7h-7a3.500 3.500 0 0 1 0-7H16', ajuda: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.500v.200M12 16.800v.100', alerta: 'M12 4l9 16H3zM12 10v4.500M12 17.300v.100', inicio: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', treinos: 'M8 5H5.500v16h13V5H16M9 3h6v4H9zM9 12h6M9 16h6', halter: 'M3 9.500v5M6.500 7v10M17.500 7v10M21 9.500v5M6.500 12h11', mais: 'M12 5v14M5 12h14', sino: 'M6 17v-6a6 6 0 0 1 12 0v6l1.500 2h-15zM10 22h4', zap: 'M3.500 20.500l1.300-4.600A8.500 8.500 0 1 1 8.100 19.200zM9 8.200c-.300 3.700 3 7 6.800 6.800l.400-1.900-2-.900-1 1c-1-.500-1.700-1.200-2.200-2.200l1-1-.900-2z', regua: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M18.500 8v3', arquivo: 'M6 3h8l4 4v14H6zM14 3v4h4', avaliacao: 'M8 5H5.500v16h13V5H16M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5', evolucao: 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7', perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c1-4 4-5.5 7.500-5.500s6.500 1.500 7.500 5.500',
-    voltar: 'M15 5l-7 7 7 7', volta: 'M4 9h13l-3.500-3.500M20 15H7l3.500 3.500', seta: 'M9 6l6 6-6 6', rosto1: 'M12 3a9 9 0 1 0 .01 0M9 9.500v.6M15 9.500v.6M7.800 13.200q4.200 5.400 8.400 0z', rosto2: 'M12 3a9 9 0 1 0 .01 0M9 9.500v.6M15 9.500v.6M8.500 14.500q3.500 2 7 0', rosto3: 'M12 3a9 9 0 1 0 .01 0M8 9l2.200 1M16 9l-2.200 1M8.500 16q3.500-3 7 0', pausa: 'M8.500 5v14M15.500 5v14', x: 'M6 6l12 12M18 6L6 18', visto: 'M5 13l5 5L20 7', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20', lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20M10.500 8v5M8 10.500h5', girar: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v4h-4', pausa: 'M9 6v12M15 6v12', toca: 'M8 5l11 7-11 7z', lista: 'M4 6h16M4 12h16M4 18h10', lapis: 'M4 20l1-4L16 5l3 3L8 19z',
+    voltar: 'M15 5l-7 7 7 7', volta: 'M4 9h13l-3.500-3.500M20 15H7l3.500 3.500', seta: 'M9 6l6 6-6 6', rosto1: 'M12 3a9 9 0 1 0 .01 0M9 9.500v.6M15 9.500v.6M7.800 13.200q4.200 5.400 8.400 0z', rosto2: 'M12 3a9 9 0 1 0 .01 0M9 9.500v.6M15 9.500v.6M8.500 14.500q3.500 2 7 0', rosto3: 'M12 3a9 9 0 1 0 .01 0M8 9l2.200 1M16 9l-2.200 1M8.500 16q3.500-3 7 0', pausa: 'M8.500 5v14M15.500 5v14', x: 'M6 6l12 12M18 6L6 18', visto: 'M5 13l5 5L20 7', meio: 'M6 12h12', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20', lupa: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20M10.500 8v5M8 10.500h5', vira: 'M4 9.500A8.500 8.500 0 0 1 19 7M20 3v5h-5M20 14.500A8.500 8.500 0 0 1 5 17M4 21v-5h5', girar: 'M20 12a8 8 0 1 1-2.600-5.900M20 3v4h-4', pausa: 'M9 6v12M15 6v12', toca: 'M8 5l11 7-11 7z', lista: 'M4 6h16M4 12h16M4 18h10', lapis: 'M4 20l1-4L16 5l3 3L8 19z',
     calendario: 'M5 6h14v14H5zM5 10h14M9 3.500V7M15 3.500V7', conversa: 'M4 5h16v11H10l-5 4v-4H4z', recibo: 'M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9.500 8.500h5M9.500 12.500h5', ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', lua: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
     alunos: 'M9 11.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 19.500c.800-3.300 3.300-5 6.500-5s5.700 1.700 6.500 5M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c1.900.700 3 2.200 3.500 4.500', copiar: 'M9 9h11v11H9zM5.500 15H4V4h11v1.500', sobe: 'M12 19V5M6 11l6-6 6 6', desce: 'M12 5v14M6 13l6 6 6-6', lixo: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', busca: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.300 15.300L20 20'
   };
@@ -298,5 +332,5 @@ window.MU = (() => {
     if (n.innerHTML !== v.innerHTML) v.innerHTML = n.innerHTML; v.className = n.className; const l = n.getAttribute('aria-label'); if (l) v.setAttribute('aria-label', l); else v.removeAttribute('aria-label');
   };
 
-  return { S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, blocosDe, seguidos, porJunto, juntos, falta, zapTxt, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, semDias, podeHoje, porQueNao, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
+  return { repsVaria, feitos, temRascunho, mandou, poeEx, limpo, TIPOS, copia, S, EX, TR, ultimaVez, escuro, dado, quadros, dono, trocar, VERSAO, vibra, $, app, tela, folha, lim, fmt, relogio, esc, minuscula, maiuscula, quantos, DIAS, zero, somaDias, distancia, iso, diaMes, quando, diaLongo, treinoDe, itensDe, JUNTOS, circuito, juntoNome, topoJunto, blocosDe, seguidos, soltar, pedidas, porJunto, juntos, falta, zapTxt, nomes, PARTES, regioesDe, nomeRegiao, porMusculo, musculosDe, minutosDe, resumoDe, letraDe, volume, novo, trocarTudo, valido, guardar, ler, contasDe, frase, horas, horario, vezes, comExercicio, anterior, registrar, cargaTxt, unDe, contagem, serieTxt, seriesTxt, semana, semDias, podeHoje, porQueNao, avisos, ligarAudio, bip, avisar, tema, acesa, paginas, acoes, mudou, abas: abasDe, casa, dentro, treinoFeito, alunoDe, meuAluno, trocarAluno, sincronizar, molde, branco, copia, SEM_DIAS, fimDoMesQueVem, topo, desenhar, ir, voltar, aba, abrir, fechar, numero, ic, calmo, quadro, travado: () => performance.now() < travado, travar: ms => { travado = performance.now() + ms; } };
 })();

@@ -7,8 +7,8 @@ const lista = () => MU.duvidas[S.papel === 'personal' ? 'personal' : 'aluno'];
 let texto = '', falas = [], dono = '', indo = false; // a conversa fica só na memória e some ao fechar
 
 // ---------- a tela que resolve
-const ROTAS = { novo: 'Cadastrar aluno', eu: 'Abrir Perfil', fichas: 'Abrir Fichas', avals: 'Abrir Avaliações', medidas: 'Abrir Evolução', config: 'Abrir Ajustes', conta: 'Abrir E-mail e senha', marca: 'Abrir Sua marca', feedbacks: 'Abrir Feedbacks' };
-acoes.ajudaAbre = v => { if (v === 'novo') { MU.aba('alunos'); acoes.novoAluno(); } else if (v === 'medidas') MU.aba('evolucao'); else if (['eu', 'fichas', 'avals'].includes(v)) MU.aba(v); else MU.ir(v); };
+const ROTAS = { novo: 'Cadastrar aluno', eu: 'Abrir Perfil', perfil: 'Abrir Perfil', fichas: 'Abrir Fichas', avals: 'Abrir Avaliações', medidas: 'Abrir Evolução', config: 'Abrir Ajustes', conta: 'Abrir E-mail e senha', marca: 'Abrir Sua marca', feedbacks: 'Abrir Feedbacks' };
+acoes.ajudaAbre = v => { if (v === 'novo') { MU.aba('alunos'); acoes.novoAluno(); } else if (v === 'medidas') MU.aba('evolucao'); else if (['eu', 'perfil', 'fichas', 'avals'].includes(v)) MU.aba(v); else MU.ir(v); };
 
 // ---------- as perguntas prontas
 const item = ([p, r, , rota]) => `<details class="grupo" name="aj"><summary>${esc(p)}${ic('desce')}</summary><p>${esc(r)}</p>${rota ? `<button class="contorno" type="button" data-a="ajudaAbre" data-v="${rota}">${ROTAS[rota]}</button>` : ''}</details>`;

@@ -124,10 +124,27 @@ x('abdominal-maquina', 'Abdominal na máquina', 'Máquina', 'maquina', 5, 'abdom
 x('polichinelo', 'Polichinelo', LIVRE, 'corpo', 0, 'panturrilha', 'ombro quadriceps', 'Fique em pé com os pés juntos e os braços para baixo.|Pule abrindo as pernas e levantando os braços.|Pule de novo e volte ao começo.', 'Deixar os joelhos caírem para dentro', 'Caia com a ponta dos pés e os joelhos para fora.');
 x('burpee', 'Burpee', LIVRE, 'corpo', 0, 'quadriceps peito', 'triceps ombro abdomen', 'Agache e ponha as mãos no chão.|Jogue os pés para trás e fique na posição de flexão.|Traga os pés de volta e pule com os braços para cima.', 'Deixar o quadril cair', 'Aperte a barriga quando os pés forem para trás.');
 x('corda-pular', 'Pular corda', 'Corda', 'corpo', 0, 'panturrilha', 'quadriceps antebraco', 'Deixe os cotovelos perto do corpo e gire a corda com os punhos.|Dê pulos baixos, na ponta dos pés.|Mantenha o ritmo até o tempo acabar.', 'Pular alto demais', 'Pule só o bastante para a corda passar.', SEG);
+x('caminhada', 'Caminhada', LIVRE, 'corpo', 0, 'quadriceps panturrilha', 'posterior gluteo', 'Comece devagar.|Mantenha um passo firme, com os braços soltos.|No fim, diminua aos poucos.', 'Olhar para o chão', 'Olhe para a frente e deixe os ombros soltos.', MIN);
 x('esteira', 'Corrida na esteira', 'Máquina', 'corpo', 0, 'quadriceps panturrilha', 'posterior gluteo', 'Comece andando e aumente a velocidade aos poucos.|Corra com o tronco reto e o olhar para a frente.|No fim, diminua devagar antes de parar.', 'Inclinar o corpo para a frente', 'Deixe o tronco reto e dê passos mais curtos.', MIN);
 x('bicicleta', 'Bicicleta ergométrica', 'Máquina', 'corpo', 0, 'quadriceps', 'gluteo posterior panturrilha', 'Ajuste o banco: com o pedal embaixo, o joelho fica quase reto.|Pedale em um ritmo que dê para manter.|No fim, diminua devagar antes de parar.', 'Abrir os joelhos para fora', 'Deixe os joelhos apontando para a frente, em cima dos pés.', MIN);
 x('eliptico', 'Elíptico', 'Máquina', 'corpo', 0, 'quadriceps gluteo', 'posterior ombro', 'Suba com calma e segure nas alças.|Empurre com o pé inteiro, com o tronco reto.|Mantenha o ritmo até o tempo acabar.', 'Debruçar na máquina', 'Fique reto e segure as alças de leve.', MIN);
 x('escada', 'Escada', 'Máquina', 'corpo', 0, 'quadriceps gluteo', 'panturrilha', 'Comece em uma velocidade baixa.|Pise com o pé inteiro em cada degrau.|Mantenha o tronco reto até o tempo acabar.', 'Debruçar no corrimão', 'Encoste as mãos só para se equilibrar. Se precisar, diminua a velocidade.', MIN);
+
+// mobilidade e respiração. busca: palavras a mais que acham o exercício na procura
+const GP = 'gestante gravida gestacao gravidez pos-parto pos parto posparto mobilidade', AP = `${GP} pelvico assoalho kegel perineo`, ASSOALHO = 'O assoalho pélvico fica por dentro: o boneco acende o abdômen, que trabalha junto.';
+x('respiracao-deitado', 'Respiração com a barriga, deitado', LIVRE, 'corpo', 0, 'abdomen', '', 'Deite com os joelhos dobrados e as mãos na barriga.|Puxe o ar pelo nariz e deixe a barriga subir.|Solte o ar pela boca, devagar, e sinta a barriga descer.', 'Encher só o peito e subir os ombros', 'Leve o ar para baixo das mãos. Os ombros ficam soltos.', { ...SEG, busca: `${AP} respiracao diafragma` });
+x('respiracao-sentado', 'Respiração com a barriga, sentado', LIVRE, 'corpo', 0, 'abdomen', '', 'Sente com os pés no chão e as mãos na barriga.|Puxe o ar pelo nariz e deixe a barriga crescer.|Solte o ar pela boca, devagar.', 'Encher só o peito e subir os ombros', 'Leve o ar para baixo das mãos. Os ombros ficam soltos.', { ...SEG, busca: `${AP} respiracao diafragma` });
+x('assoalho-pelvico', 'Contração do assoalho pélvico', LIVRE, 'corpo', 0, 'abdomen', '', `Sente com os pés no chão e as mãos nas coxas.|Expire e contraia como se segurasse o xixi, sem prender o ar.|Solte tudo e descanse antes de repetir. ${ASSOALHO}`, 'Prender o ar e apertar o corpo todo', 'Continue respirando. Ombros, pernas e glúteos ficam soltos.', { busca: `${AP} respiracao sentado` });
+x('gato-camelo', 'Gato e camelo', LIVRE, 'corpo', 0, 'lombar', 'abdomen', 'Fique em quatro apoios, mãos embaixo dos ombros e joelhos embaixo do quadril.|Solte o ar e arredonde as costas, olhando para baixo.|Puxe o ar, desça a barriga devagar e olhe para a frente.', 'Mexer só o pescoço', 'Comece pelo quadril e deixe a coluna inteira acompanhar.', { busca: `${GP} coluna costas pelvico alongamento` });
+x('quatro-braco-perna', 'Braço e perna em quatro apoios', LIVRE, 'corpo', 0, 'lombar', 'gluteo ombro abdomen', 'Fique em quatro apoios, com as costas retas.|Estique um braço para a frente e a perna do outro lado para trás.|Volte devagar e troque de lado.', 'Subir demais e afundar a lombar', 'Braço e perna só até a altura das costas.', { busca: `${GP} perdigueiro equilibrio quatro apoios` });
+x('agachamento-bola', 'Agachamento com bola na parede', 'Bola', 'corpo', 0, 'quadriceps', 'gluteo', 'Encoste a bola na parede, na altura do meio das costas, com os pés um pouco à frente.|Desça devagar, deixando a bola rolar nas costas.|Empurre o chão e suba.', 'Ficar com os pés muito perto da parede', 'Leve os pés para a frente. O joelho fica em cima do pé.', { busca: `${GP} apoio bola suica pilates` });
+x('alongamento-quadril', 'Alongamento de quadril ajoelhado', LIVRE, 'corpo', 0, 'quadriceps', 'gluteo', 'Apoie um joelho no chão e o outro pé à frente.|Leve o quadril um pouco para a frente, com o tronco reto.|Segure respirando. Termine um lado e troque.', 'Jogar o tronco para a frente', 'Tronco em pé. Quem vai para a frente é o quadril.', { ...SEG, busca: `${GP} alongar flexor virilha` });
+x('levantar-sentar', 'Levantar e sentar no banco', 'Banco', 'corpo', 0, 'quadriceps', 'gluteo posterior', 'Sente na frente do banco, com os pés no chão, um pouco para trás dos joelhos.|Incline o tronco para a frente e levante, empurrando o chão.|Sente devagar, sem desabar.', 'Desabar no banco', 'Desça contando até três. Se precisar, comece com um banco mais alto.', { busca: `${GP} idoso equilibrio cadeira levantar sentar funcional` });
+x('rotacao-sentado', 'Rotação do tronco sentado', LIVRE, 'corpo', 0, 'abdomen', 'lombar', 'Sente com os pés no chão e as mãos cruzadas no peito.|Gire o tronco devagar para um lado, soltando o ar.|Volte ao meio e gire para o outro.', 'Girar o quadril junto', 'O quadril e os joelhos ficam para a frente. Só o tronco gira.', { busca: `${GP} coluna costas alongamento girar` });
+x('marcha-sentada', 'Marcha sentada', LIVRE, 'corpo', 0, 'quadriceps', 'abdomen', 'Sente na frente do banco, com o tronco reto.|Suba um joelho e desça o pé devagar.|Troque de perna, no ritmo de uma caminhada calma.', 'Jogar o tronco para trás', 'Fique reto e suba o joelho só até onde o tronco não sai do lugar.', { ...SEG, busca: `${GP} aquecimento caminhada sentado` });
+x('concha', 'Concha deitado de lado', LIVRE, 'corpo', 0, 'gluteo', '', 'Deite de lado, com os joelhos dobrados e um pé em cima do outro.|Abra o joelho de cima, sem separar os pés.|Desça devagar. Termine um lado e troque.', 'Rolar o quadril para trás', 'O quadril não se mexe. Abra só até onde ele fica parado.', { busca: `${AP} abducao quadril ostra` });
+// os que já existiam e também entram na procura
+Object.assign(EX.ponte, { busca: `${AP} elevacao de quadril` }); EX['abducao-deitado'].busca = `${GP} abducao de quadril lado`;
 
 window.MUSCULOS.adutores = 'Parte de dentro da coxa';
 // Os grupos da lista completa, na ordem em que aparecem para o personal.
@@ -141,6 +158,20 @@ window.GRUPOS = [
   ['Posterior e glúteos', 'flexora cadeira-flexora flexora-pe stiff stiff-halteres stiff-unilateral romeno terra-sumo sumo pelvica ponte ponte-unilateral abdutora adutora gluteo-maquina gluteo-polia quatro-apoios abducao-deitado'],
   ['Panturrilha', 'panturrilha panturrilha-sentado panturrilha-leg panturrilha-unilateral'],
   ['Abdômen', 'abdominal infra pernas pernas-barra obliquo bicicleta-solo remador giro-russo prancha prancha-lateral escalador inseto roda abdominal-polia abdominal-maquina'],
-  ['Cardio', 'esteira bicicleta eliptico escada corda-pular polichinelo burpee']
+  ['Mobilidade e respiração', 'respiracao-deitado respiracao-sentado assoalho-pelvico gato-camelo quatro-braco-perna agachamento-bola alongamento-quadril rotacao-sentado marcha-sentada levantar-sentar concha'],
+  ['Cardio', 'caminhada esteira bicicleta eliptico escada corda-pular polichinelo burpee']
 ].map(([nome, ids]) => ({ nome, ids: ids.split(' ') }));
+}
+
+// exercícios em que dá para ficar preso: como tirar e devolver a barra, e o que fazer se não aguentar (mostrado em "Como fazer")
+{
+const T = onde => `Ponha as travas de segurança ${onde}. Se não aguentar subir, `, BAIXO = T('um pouco abaixo do ponto mais baixo da barra'), PEITO = `Tire e devolva a barra no suporte com os braços esticados, com alguém por perto. ${T('um pouco abaixo da altura do peito')}apoie a barra nelas e peça ajuda.`;
+for (const [ids, texto] of [
+  ['agachamento agachamento-frontal', `Tire a barra do suporte e, no fim, dê um passo à frente para devolver. ${BAIXO}agache até a barra apoiar nelas.`],
+  ['supino-barra inclinado-barra declinado supino-fechado', PEITO],
+  ['desenvolvimento-barra', `Tire a barra do suporte e devolva nele com calma. ${T('na altura dos ombros')}desça a barra devagar até elas.`],
+  ['bom-dia', `Tire a barra do suporte e, no fim, devolva nele. ${BAIXO}dobre os joelhos até a barra apoiar nelas.`],
+  ['testa', 'Peça alguém por perto para entregar e pegar a barra. Desça devagar. Se não aguentar subir, peça ajuda antes que ela desça no rosto.'],
+  ['supino-smith agachamento-smith', 'Gire a barra para soltar e para prender nos ganchos. Ponha as travas de segurança um pouco abaixo do ponto mais baixo da barra. Se não aguentar subir, prenda no gancho mais perto.']
+]) for (const id of ids.split(' ')) if (window.EXERCICIOS[id]) window.EXERCICIOS[id].seguro = texto;
 }

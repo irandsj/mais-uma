@@ -35,7 +35,7 @@ const estilo = m => {
 const daVez = () => !S.papel && S.convite && valida(S.corConvite) ? { cor: S.corConvite } : ['comeco', 'login'].includes(S.pilha?.[0]) && S.pilha.length === 1 ? null : (S.papel === 'personal' ? S.treinador : S.personal || S.treinador)?.marca || null;
 const folha = document.createElement('style'); document.head.append(folha); let posta = null;
 let lembrada = ''; // para a abertura do próximo dia já nascer na cor e no tema certos (ver index.html)
-const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema, icone: MU.icone.aplicar() }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };
+const lembrar = e => { const t = JSON.stringify({ cor: e.match(/--marca:([^;]+)/)[1], tema: S.config.tema, icone: MU.icone.aplicar(), logo: daVez()?.logo }); if (t === lembrada) return; lembrada = t; try { localStorage.setItem('mais-uma-abre', t); } catch { /* sem espaço: abre na cor do Mais Uma */ } };
 const aplicar = prova => { const e = estilo(prova === undefined ? daVez() : prova); if (prova === undefined) lembrar(e); if (e === posta) return; posta = e; folha.textContent = `:root{${e}}`; };
 const corDe = nome => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 // a cor já resolvida para claro ou escuro, para quem precisa do número (a barra do celular e a imagem para postar)
@@ -49,5 +49,8 @@ const selo = (p = S.papel === 'personal' ? S.treinador : S.personal, classe = ''
 // título gigante que sempre cabe: mede uma vez e encolhe só o necessário
 const cabe = (el, maximo, minimo = 28) => { if (!el) return; el.style.fontSize = `${maximo}px`; const l = el.clientWidth, t = el.scrollWidth; if (t > l) el.style.fontSize = `${Math.max(minimo, Math.floor(maximo * l / t) - 1)}px`; };
 
-MU.marca = { simbolo, CORES, LETRAS, COR, PAPEL, NOITE, paleta, sobre, contraste, mistura, valida, estilo, aplicar, cores, corDe, selo, cabe, daVez, MAIS };
+// o nome que o aluno vê: o da marca, se o personal escreveu um; senão o dele
+const nome = p => p?.marca?.nome || p?.nome || '';
+
+MU.marca = { nome, simbolo, CORES, LETRAS, COR, PAPEL, NOITE, paleta, sobre, contraste, mistura, valida, estilo, aplicar, cores, corDe, selo, cabe, daVez, MAIS };
 }

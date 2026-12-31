@@ -6,7 +6,7 @@ const p = (t, fx, fy, s, e = 1, r = 0, mais) => ({ t, fx, fy, s, e, r, ...mais }
 MU.PRONTOS = {
   foto: [
     ['classico', 'Clássico', { modelo: 'rodape' }],
-    ['mosaico', 'Mosaico', { modelo: 'livre', soltas: [p('quilos', .276, .669, 1, 1.12), p('anel', .724, .669, 3, 1.067), p('semana', .5, .867, 3, 1.165)] }],
+    ['mosaico', 'Mosaico', { modelo: 'livre', soltas: [p('quilos', .276, .705, 1, 1.12), p('anel', .724, .705, 3, 1.067), p('semana', .5, .897, 3, 1.165)] }],
     ['numero', 'Só o número', { modelo: 'quilos' }],
     ['rasgado', 'Papel rasgado', { modelo: 'rasgado' }],
     ['vidro', 'Vidro', { modelo: 'vidro' }],

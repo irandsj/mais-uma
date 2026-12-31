@@ -45,7 +45,7 @@ const chave = x => `${x.id}/${x.h.data}`, ordem = (a, b) => b.h.data - a.h.data 
 const casa = id => id === S.aluno ? S : S.guardados[id];
 const locais = () => S.alunos.filter(a => a.exemplo).flatMap(a => { let n = 0; const d = casa(a.id); return (d?.historico || []).filter(h => h.exemplo ? n++ < 2 : h.data > Date.now() - DIAS30).map(h => ({ id: a.id, h, r: d.respostas?.[h.data]?.txt || '', local: true })); });
 const naAba = q => [...F[q].l.filter(x => alunoDe(x.id)), ...locais().filter(x => !!x.h.resolvido === (q === 'resolvidos'))].sort(ordem);
-const total = () => noServidor + locais().filter(x => !x.h.resolvido).length;
+const total = () => noServidor; // o aluno de exemplo não conta: o número parecia recado de gente de verdade
 
 // a entrada fica no alto da aba Alunos e se atualiza sem mexer no resto da tela
 const conta = n => n ? `<i class="conta-n">${n > 99 ? '99+' : n}</i>` : '';
@@ -74,7 +74,7 @@ const botoes = (k, r, novo) => { const b = `<button class="contorno" data-a="res
 function cartao(x) {
   const a = alunoDe(x.id), k = chave(x);
   return `<li class="retorno" data-k="${k}"><button class="linha" data-a="ir" data-v="registro:${k}">${doAluno(a)}<span class="txt"><b>${esc(a.nome)}</b><small>${dado('', x.h.nome)}${dado('', quando(x.h.data))}</small></span><span class="fim">${ic('seta')}</span></button>
-    ${tempos(x.h)}${x.h.obs ? `<p class="balao">${esc(x.h.obs)}</p>` : ''}${x.r ? `<p class="balao meu"><b>Você</b>${esc(x.r)}</p>` : ''}${botoes(k, x.r, aba === 'novos')}</li>`;
+    ${tempos(x.h)}${MU.voltasTxt?.(x.h) || ''}${x.h.obs ? `<p class="balao">${esc(x.h.obs)}</p>` : ''}${x.r ? `<p class="balao meu"><b>Você</b>${esc(x.r)}</p>` : ''}${botoes(k, x.r, aba === 'novos')}</li>`;
 }
 const esqueleto = `<p class="oculto" role="status">Buscando os treinos</p><ul class="lista esperando" aria-hidden="true">${'<li><div class="linha"><span class="foto"></span><span class="txt"><i></i><i></i></span></div></li>'.repeat(4)}</ul>`;
 paginas.feedbacks = () => {
