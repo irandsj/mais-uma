@@ -87,7 +87,7 @@ function dias7() {
 // treino que ainda não chegou ao personal: só aparece enquanto espera
 function espera() {
   const h = MU.feitos()[0], v = h && !S.treino && MU.registros.foi(h.data);
-  return v && !v.includes('Enviado ao personal') && !MU.semana().some(d => d.hoje && d.feito) ? `<p class="nota meio legenda-dias"><span>${ic('relogio')}Último treino: espera a internet</span></p>` : '';
+  return v && !v.includes('Enviado ao personal') && !MU.semana().some(d => d.hoje && d.feito) ? `<p class="nota meio legenda-dias" id="esperando"><span>${ic('relogio')}Último treino: espera a internet</span></p>` : '';
 }
 // a marca do personal, o WhatsApp e os avisos
 function cabeca() {
@@ -389,7 +389,7 @@ paginas.perfil = () => {
       ['dados', 'perfil', 'Meus dados'],
       ['avaliacoes', 'avaliacao', 'Avaliações'],
       ['config', 'ajustes', 'Ajustes'],
-      ['ajuda', 'ajuda', 'Ajuda']])}${MU.letraHtml()}</section>
+      ['ajuda', 'ajuda', 'Ajuda']])}${MU.botaoExemplo('aluno')}${MU.letraHtml()}</section>
     <section class="bloco"><button class="contorno" data-a="sair">Sair</button><p class="nota meio">Mais Uma ${MU.VERSAO}, teste</p></section>` };
 };
 paginas.arquivos = () => ({ titulo: 'Arquivos', html: vazio('arquivo', 'Em breve', 'Dieta e exames do seu personal.') });

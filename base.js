@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.32';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.33';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));

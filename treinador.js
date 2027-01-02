@@ -30,7 +30,7 @@ const ligaAlunos = () => {
   if (Date.now() - digitou < 2500) { c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); } // a lista se atualizou no meio da digitação
 };
 paginas.alunos = () => ({ depois() { MU.acompanhar.olhar(); ligaAlunos(); }, html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${temAluno() ? `${MU.atencao.inicio()}${MU.cobranca.entrada()}<div class="lado"><h2>Alunos</h2>${MU.botaoConvidarVarios()}</div>${buscaAluno()}${listaAlunos()}` : ''}</section>
-  ${!temAluno() && S.alunos.length ? `<section class="bloco"><h2>Veja como fica</h2>${listaAlunos()}${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}</section>` : ''}`,
+  ${!temAluno() && S.alunos.length ? `<section class="bloco"><h2>Veja como fica</h2>${MU.botaoExemplo('personal', 'contorno')}${listaAlunos()}${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}</section>` : ''}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
 function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota = '' }, feito) {
   const criar = () => {
@@ -374,6 +374,6 @@ MU.novoId = novoId; MU.dasFichas = { acha, cuidadosDe, poeNaFicha, novoId, junto
 
 // ---------- Perfil do personal
 paginas.eu = () => ({ html: `<section class="bloco"><h1 tabindex="-1">Perfil</h1>${MU.camposDele()}${MU.letraHtml()}</section>
-  <section class="bloco"><ul class="lista">${linha('marca', `<span class="foto cor-dele">${ic('imagem')}</span>`, 'Sua marca')}${linha('conta', `<span class="foto">${ic('cadeado')}</span>`, 'E-mail e senha', S.nuvem?.email ? '' : dado('alerta', 'Falta cadastrar', 'olho'))}${linha('mensalidades', `<span class="foto">${ic('recibo')}</span>`, 'Mensalidades')}${S.alunos.some(a => !a.exemplo) ? `<li><button class="linha" data-a="planilhaMes"><span class="foto">${ic('calendario')}</span><span class="txt"><b>Planilha do mês</b></span></button></li>` : ''}${linha('estudio', `<span class="foto">${ic('alunos')}</span>`, 'Estúdio')}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Ajustes')}${linha('ajuda', `<span class="foto">${ic('ajuda')}</span>`, 'Ajuda')}</ul>
+  <section class="bloco"><ul class="lista">${linha('marca', `<span class="foto cor-dele">${ic('imagem')}</span>`, 'Sua marca')}${linha('conta', `<span class="foto">${ic('cadeado')}</span>`, 'E-mail e senha', S.nuvem?.email ? '' : dado('alerta', 'Falta cadastrar', 'olho'))}${linha('mensalidades', `<span class="foto">${ic('recibo')}</span>`, 'Mensalidades')}${S.alunos.some(a => !a.exemplo) ? `<li><button class="linha" data-a="planilhaMes"><span class="foto">${ic('calendario')}</span><span class="txt"><b>Planilha do mês</b></span></button></li>` : ''}${linha('estudio', `<span class="foto">${ic('alunos')}</span>`, 'Estúdio')}${linha('config', `<span class="foto">${ic('ajustes')}</span>`, 'Ajustes')}${linha('ajuda', `<span class="foto">${ic('ajuda')}</span>`, 'Ajuda')}</ul>${MU.botaoExemplo('personal')}
   <button class="link perigo so" data-a="sair">Sair</button><p class="nota meio">Mais Uma ${MU.VERSAO}</p></section>` });
 }

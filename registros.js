@@ -69,7 +69,7 @@ async function conversa(id) {
       if (!antes && !novo || antes && novo && marca(PARA_FORA[tipo](antes)) === m) continue;
       poe(d, l, [...pega(d, l).filter(x => x !== antes), ...(novo ? [novo] : [])].sort(ordem[tipo])); mudou++;
     }
-    L.n = r.n; veio += mudou; guardar(); if (mudou) mostra(id);
+    L.n = r.n; veio += mudou; guardar(); if (mudou || mando.length && document.getElementById('esperando')) mostra(id); // chegou lá: o aviso de espera sai da tela
     if (!r.mais && !lote(d, seu).length) break;
   }
   if (vazio && veio && id === S.aluno && S.papel === 'aluno') vivos(S).length && avisar(S.historico.length ? 'Seus treinos voltaram' : 'Seus registros voltaram', true);

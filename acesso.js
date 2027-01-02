@@ -126,7 +126,7 @@ paginas.entrar = () => ({ semAbas: true, azul: true, sobre: VOLTAR, html: `<sect
   <button class="grande claro" data-a="entrar">Entrar</button>
   ${S.convite && noSafari() ? `<button class="convite" data-a="instalar"><span class="txt"><b>Instalar no iPhone antes</b></span>${ic('seta')}</button>` : ''}
   <p class="ve">${ic('olho')}Seu personal vê seus treinos, peso e medidas.</p>
-  ${MU.alunoDe('exemplo') && !S.convite ? '<button class="link so" data-a="verExemplo">Ver um exemplo</button>' : ''}
+  ${MU.alunoDe('exemplo') && !S.convite ? '<button class="link so" data-a="verExemplo" data-v="aluno">Ver um exemplo</button>' : ''}
   <button class="link so" data-a="privacidade">Privacidade</button></section>`,
   depois() { $('senha').addEventListener('keydown', ev => { if (ev.key === 'Enter') acoes.entrar(); }); poeLogo(); } });
 // a logo de quem convidou, acima do título. Sem internet, sem logo ou em servidor antigo, a tela fica como sempre
@@ -137,7 +137,9 @@ async function poeLogo() {
   const t = document.querySelector('.entrada h1'); if (!t || document.querySelector('.entrada .logo-convite') || !/^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(vitrine.logo || '')) return;
   const i = new Image(); i.className = 'logo-convite'; i.src = vitrine.logo; i.alt = vitrine.nome || ''; t.before(i);
 }
-acoes.verExemplo = () => { $('senha').value = '1234'; acoes.entrar(); };
+// o modo exemplo: gente inventada, sem mexer no que está guardado aqui (ver exemplo.js). Só existe como página à parte, por isso o endereço muda
+acoes.verExemplo = v => { MU.guardar(); location.assign(`?exemplo=${v === 'personal' ? v : 'aluno'}`); };
+MU.botaoExemplo = (v, classe = 'link so') => window.EXEMPLO ? '' : `<button class="${classe}" data-a="verExemplo" data-v="${v}">Ver com exemplo</button>`;
 let entrando = false;
 const naoEntrou = r => r.erro === 'senha' || r.erro === 'formato' ? 'Essa senha não existe. Confira com o seu personal.'
   : r.erro === 'espere' ? `Muitas tentativas. Espere ${quantos(r.minutos || 10, 'minuto', 'minutos')} e tente de novo.`

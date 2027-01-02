@@ -241,7 +241,7 @@ acoes.salvarAvaliacao = arg => {
   S.pilha.pop(); if (/^avaliacao:/.test(MU.topo())) S.pilha.pop(); ir(`avaliacao:${id}/${t}`); avisar('Avaliação salva');
 };
 
-const entrada = a => { const l = emOrdem(a), u = l[l.length - 1], p = u ? null : a.cad?.pa?.at(-1); return [`avaliacoesDe:${a.id}`, 'regua', 'Avaliações', dado('', u ? dataTxt(u.data) : p ? 'Só pressão' : 'Nenhuma'), u ? `última ${quando(u.data)}` : p ? `só pressão, ${quando(p[0])}` : 'nenhuma ainda']; };
+const entrada = a => { const l = emOrdem(a), u = l[l.length - 1], p = u ? null : a.cad?.pa?.at(-1); return [`avaliacoesDe:${a.id}`, 'regua', 'Avaliações', dado('', u ? Date.now() - u.data < 300 * 864e5 ? diaMes(u.data) : dataTxt(u.data).split(' de ').pop() : p ? 'Só pressão' : 'Nenhuma'), u ? `última ${quando(u.data)}` : p ? `só pressão, ${quando(p[0])}` : 'nenhuma ainda']; };
 // quem exclui o aluno chama esquece; quem limpa a conta, esqueceTudo
 MU.avaliacao = { entrada, series, esquece: id => MU.fotos.tira(`${id}/`).catch(() => {}), esqueceTudo: () => MU.fotos.tudo().catch(() => {}) };
 }

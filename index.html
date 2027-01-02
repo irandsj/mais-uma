@@ -18,6 +18,10 @@
 <link rel="apple-touch-icon" href="icones/iphone-180.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script>
+// o modo exemplo entra antes de tudo (ver exemplo.js). Sem ele no endereço, nada disso é carregado
+if (/[?&]exemplo=(personal|aluno)(&|$)/.test(location.search)) document.write('<script src="exemplo.js"><\/script>');
+</script>
+<script>
 // o ícone acompanha a cor do personal (ver icone.js). Já aqui no alto, porque o celular lê o ícone assim que a página abre
 window.porIcone = i => { for (const [r, f] of [['manifest', '.webmanifest'], ['apple-touch-icon', '-180.png'], ['icon', '-512.png']]) document.querySelector(`link[rel=${r}]`).href = `icones/${i}${f}`; };
 window.corConvite = /^#senha=\d{8}/.test(location.hash) ? /[?&]cor=([0-9a-f]{6})(?:&|$)/.exec(location.search)?.[1] : undefined;
@@ -70,7 +74,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
   try { const l = JSON.parse(localStorage.getItem('mais-uma-abre')).logo; if (!window.corConvite && /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]+$/.test(l)) { const i = new Image(); i.src = l; i.alt = ''; i.className = 'v-logo'; v.querySelector('svg').replaceWith(i); } } catch {}
   if (window.corConvite) v.style.setProperty('--marca', `light-dark(color-mix(in srgb, #${corConvite} 90%, #000), color-mix(in srgb, #${corConvite} 76%, #fff))`); // chegou pelo convite: já abre na cor do personal
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(v).backgroundColor;
-  if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload') v.dataset.quieta = 1; // recarregou (versão nova ou internet fraca): não repete a animação
+  if (performance.getEntriesByType?.('navigation')[0]?.type === 'reload' || window.EXEMPLO?.jaViu) v.dataset.quieta = 1; // recarregou (versão nova ou internet fraca): não repete a animação
   const sair = () => { if (foi || window.faltou) return; foi = true; v.dataset.sai = 1; const fim = () => v.remove(); v.addEventListener('animationend', e => { if (e.target === v) fim(); }); setTimeout(fim, 900); };
   window.abertura = () => { pronto = true; if (pulou) return sair();
     const entrou = Promise.allSettled(v.getAnimations({ subtree: true }).map(a => a.finished));
@@ -158,6 +162,7 @@ addEventListener('load', () => { if (!window.faltou) try { sessionStorage.remove
 <script src="postar.js"></script>
 <script src="deslizar.js"></script>
 <script src="tempo.js"></script>
+<script>if (window.EXEMPLO) document.write('<script src="exemplo-gente.js"><\/script>');</script>
 <script src="treino.js"></script>
 <script src="previa.js"></script>
 </body>

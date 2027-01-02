@@ -46,6 +46,7 @@ function poeLogo(logo, chave) {
 }
 const aplicar = () => {
   const i = daVez(), logo = logoDaVez(), chave = i + logo; if (chave === posto) return i; posto = chave;
+  if (window.EXEMPLO) return i; // no exemplo, o ícone do aparelho fica como está
   if (window.Aparelho) window.Aparelho.icone?.(i); else window.porIcone?.(i); // sem logo (ou se ela não abrir), o ícone da cor
   if (logo) poeLogo(logo, chave); return i;
 };
