@@ -30,12 +30,39 @@ const CORRIDA = () => porTipo('extra').length ? `<button class="dados so" data-a
 paginas.inicio = () => {
   const h = hoje(), [a, v, nome, icone] = h.bt, mostra = h.estado === 'fazer' || h.estado === 'andando';
   const volta = sumido() && (h.estado !== 'feito' && h.estado !== 'andando'), dito = h.estado !== 'feito' && h.estado !== 'andando' ? recadoDoDia() : '', em = dito ? '' : volta ? 'Que bom te ver de novo' : h.em;
-  return { azul: true, cheio: true, sobre: cabeca() + dias7(), palco: { mus: h.mus, pisca: h.pisca, legenda: '', perto: 74 }, html: `
+  return { azul: true, cheio: true, sobre: cabeca() + dias7() + lados(), palco: { mus: h.mus, pisca: h.pisca, legenda: '', perto: 74 }, html: `
     <section class="agora-hoje">${dito}${em ? `<p class="em">${em}</p>` : ''}<h1 class="letra" id="nome-hoje" tabindex="-1">${h.nome}</h1>
       ${mostra ? `<div class="linha-dados"><button class="dados" data-a="${S.treino ? 'ir' : 'aba'}" data-v="${S.treino ? `treino:${h.t.id}` : 'hoje'}" aria-label="Ver o treino: ${minutosDe(h.t)} minutos${h.t.itens ? `, ${quantos(h.t.itens.length, 'exercício', 'exercícios')}` : ''}">${dados(h.t)}${seta}</button>${h.estado === 'fazer' ? CORRIDA() : ''}</div>` : h.sub ? `<p>${h.sub}</p>` : ''}
-      <div class="par"><button class="${h.calmo ? 'contorno' : 'grande'} alta" data-a="${a}" data-v="${v}">${icone ? ic(icone, icone === 'toca' ? 'cheio' : '') : ''}<span>${nome}</span>${h.estado === 'andando' ? '<i id="conta" hidden></i>' : ''}</button>${h.mais ? `<button class="contorno alta curta" data-a="${h.mais[0]}" data-v="${h.mais[1]}" aria-label="${h.mais[2]}" title="${h.mais[2]}">${ic(h.mais[3])}</button>` : ''}</div>${h.estado === 'feito' || h.anota && !h.mais ? '<button class="link so" data-a="atividade">Anotar corrida ou outra</button>' : ''}${combine(h)}${S.historico.length || combine(h) ? '' : `<p class="nota meio">${SEM_REDE}</p>`}</section>`,
-    depois() { MU.marca.cabe($('nome-hoje'), 60, 26); } };
+      <div class="par"><button class="${h.calmo ? 'contorno' : 'grande'} alta" data-a="${a}" data-v="${v}">${icone ? ic(icone, icone === 'toca' ? 'cheio' : '') : ''}<span>${nome}</span>${h.estado === 'andando' ? '<i id="conta" hidden></i>' : ''}</button>${h.mais ? `<button class="contorno alta curta" data-a="${h.mais[0]}" data-v="${h.mais[1]}" aria-label="${h.mais[2]}" title="${h.mais[2]}">${ic(h.mais[3])}</button>` : ''}</div>${h.estado === 'feito' || h.anota && !h.mais ? '<button class="link so" data-a="atividade">Anotar corrida ou outra</button>' : ''}${combine(h)}${S.historico.length || combine(h) ? '' : `<p class="nota meio">${SEM_REDE}</p>`}</section>${faixa(h)}${proximos(h)}${MU.conquistas.falta()}`,
+    depois() { MU.marca.cabe($('nome-hoje'), 60, 26); cabeLados(); MU.bonecos(tela); } };
 };
+// ao lado do boneco: o que a pessoa já tem. Só entra número que existe, então quem está começando vê só o boneco
+function lados() {
+  const l = MU.feitos(), mes = l.filter(h => Date.now() - h.data < 30 * 864e5), n = seguidas(), kg = mes.reduce((s, h) => s + (/^atv-/.test(h.id) ? 0 : contasDe(h).kg), 0), m = cargas().filter(x => !x.corpo && x.dif > 0).sort((a, b) => b.dif - a.dif || b.ate - a.ate)[0];
+  const um = (acao, v, icone, num, un, txt, dito) => `<button data-a="${acao}" data-v="${v}" aria-label="${dito}"><b>${icone}${num}${un ? `<i>${un}</i>` : ''}</b><small>${txt}</small></button>`;
+  const q = [n > 1 && um('aba', 'evolucao', ic('fogo', 'cheio'), n, '', 'semanas seguidas', `${n} semanas seguidas treinando`), mes.length > 1 && um('ir', 'calendario', '', mes.length, '', 'treinos em 30 dias', `${mes.length} treinos nos últimos 30 dias`),
+    m && um('ir', `carga:${m.id}`, '', `+${fmt(m.dif)}`, 'kg', EX[m.id].nome, `${EX[m.id].nome}: subiu ${fmt(m.dif)} quilos`), kg >= 1000 && um('ir', 'cargas', '', fmt(kg / 1000, kg < 1e4 ? 1 : 0), 't', 'levantadas em 30 dias', `${fmt(kg / 1000, 1)} toneladas levantadas nos últimos 30 dias`)];
+  const col = l => `<div>${l.join('')}</div>`; const tem = q.filter(Boolean), meio = Math.ceil(tem.length / 2); // com um número só, ele fica à esquerda
+  return tem.length ? `<div class="lados">${col(tem.slice(0, meio))}${col(tem.slice(meio))}</div>` : '';
+}
+// celular baixo ou letra grande: o que encostaria no nome do treino não aparece
+function cabeLados() {
+  const t = tela.querySelector('.agora-hoje')?.firstElementChild?.getBoundingClientRect().top; if (!t) return;
+  for (const b of document.querySelectorAll('.lados button')) { b.hidden = false; b.hidden = b.getBoundingClientRect().bottom > t - 2; }
+}
+addEventListener('resize', () => { if (MU.topo() === 'inicio') cabeLados(); });
+// os próximos dias da agenda, do mais perto para o mais longe
+const aVir = () => [1, 2, 3, 4, 5, 6, 7].map(i => { const d = somaDias(Date.now(), i), t = treinoDe(S.agenda[d.getDay()]); return t && { t, dia: i === 1 ? 'Amanhã' : DIAS[d.getDay()] }; }).filter(Boolean);
+// os exercícios do treino de hoje, com a última carga. Em dia de descanso, de corrida ou depois do treino, entram os do próximo
+function faixa(h) {
+  const meu = (h.estado === 'fazer' || h.estado === 'andando') && h.t?.itens, x = meu ? { t: h.t, dia: 'Hoje' } : aVir().find(x => x.t.itens); if (!x) return '';
+  return `<section class="tira"><h2>${x.dia}${meu ? '' : `<small>${x.t.nome}</small>`}</h2><ul data-rola>${itensDe(x.t).map(e => { const kg = e.tipo === 'corpo' ? 0 : anterior(e.id)?.[0] ?? e.combinado; return `<li><button data-a="ir" data-v="exercicio:${e.id}" aria-label="${e.nome}${kg ? `, ${fmt(kg)} quilos` : ''}"><span class="retrato-treino" aria-hidden="true" data-boneco="${e.mus.join()}" data-exercicio="${e.id}" data-kg="${kg || 0}"></span><b>${e.nome}</b><small>${kg ? `${fmt(kg)} kg` : seriesTxt(e)}</small></button></li>`; }).join('')}</ul></section>`;
+}
+// os dois treinos seguintes. O que já está na faixa de cima não se repete
+function proximos(h) {
+  const meu = (h.estado === 'fazer' || h.estado === 'andando') && h.t?.itens, l = aVir(), na = meu ? null : l.find(x => x.t.itens), q = l.filter(x => x !== na && x.t.id !== (na || h).t?.id).slice(0, 2);
+  return q.length ? `<section class="a-vir"><h2>Depois</h2><ul>${q.map(({ t, dia }) => `<li><button class="quadro-treino" data-a="ir" data-v="treino:${t.id}" aria-label="${dia}: ${t.nome}"><b>${t.nome}</b><span class="dia">${dia.slice(0, 3)}</span>${retrato(t)}</button></li>`).join('')}</ul></section>` : '';
+}
 // a semana em sete bolinhas: feito, hoje e os outros. Tocar abre o treino do dia
 // quem ficou 14 dias ou mais sem treinar
 // no primeiro treino e para quem volta depois de 21 dias: o recado que o personal ligou, com o nome e a foto dele. Desligado, quem volta lê só a saudação

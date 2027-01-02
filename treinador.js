@@ -29,7 +29,7 @@ const ligaAlunos = () => {
   c.addEventListener('input', () => { procurado = c.value; digitou = Date.now(); mostra(); }); mostra();
   if (Date.now() - digitou < 2500) { c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); } // a lista se atualizou no meio da digitação
 };
-paginas.alunos = () => ({ depois() { MU.acompanhar.olhar(); ligaAlunos(); }, html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${temAluno() ? `${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}${MU.cobranca.entrada()}<div class="lado"><h2>Alunos</h2>${MU.botaoConvidarVarios()}</div>${buscaAluno()}${listaAlunos()}` : ''}</section>
+paginas.alunos = () => ({ depois() { MU.acompanhar.olhar(); ligaAlunos(); }, html: `<section class="bloco">${MU.chegada.personal()}${lembrete()}${temAluno() ? `${MU.atencao.inicio()}${MU.cobranca.entrada()}<div class="lado"><h2>Alunos</h2>${MU.botaoConvidarVarios()}</div>${buscaAluno()}${listaAlunos()}` : ''}</section>
   ${!temAluno() && S.alunos.length ? `<section class="bloco"><h2>Veja como fica</h2>${listaAlunos()}${quadros([MU.atencao.entrada(), MU.feedback.entrada()])}</section>` : ''}`,
   rodape: '<button class="grande" data-a="novoAluno">Novo aluno</button>' });
 function pedeNome({ titulo, rotulo, valor = '', exemplo = '', botao, falta, nota = '' }, feito) {

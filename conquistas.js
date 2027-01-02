@@ -24,6 +24,11 @@ MU.conquistas = {
     const v = valores(MU.feitos());
     return `<button class="quadro-evo conquistas" data-a="conquistas" aria-label="Conquistas: ${Object.keys(passos).flatMap(k => jaTem(k, v[k]).slice(-1).map(NOME[k])).join(', ') || 'nenhuma ainda'}. Ver todas"><span class="nome-quadro">Conquistas</span><span class="medalhas" aria-hidden="true">${Object.keys(passos).map(k => { const t = jaTem(k, v[k]).at(-1); return `<span>${selo(k, t)}<small>${NOME[k](t || passos[k][0])}</small></span>`; }).join('')}</span></button>`;
   },
+  // na tela inicial: o marco mais perto de chegar
+  falta() {
+    const v = valores(MU.feitos()), [k, n] = Object.keys(passos).map(k => [k, proxima(k, v[k])]).filter(x => x[1] && (x[0] === 'treinos' || v[x[0]])).sort((a, b) => v[b[0]] / b[1] - v[a[0]] / a[1])[0] || []; if (!k) return '';
+    return `<button class="falta-pouco" data-a="conquistas" aria-label="Próxima conquista: ${NOME[k](n)}. Você tem ${v[k]} de ${n}">${selo(k, v[k])}<span><b>${NOME[k](n)}</b><i class="barra-falta"><i style="width:${Math.round(v[k] / n * 100)}%"></i></i></span><small>${v[k]} de ${n}</small></button>`;
+  },
   // o que este treino acabou de trazer: só marcos de quantidade, porque carga e semana completa já têm a frase delas
   nova(h) {
     const l = MU.feitos().filter(x => x.data !== h.data && !x.exemplo), a = valores(l), b = valores([h, ...l]);

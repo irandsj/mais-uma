@@ -12,15 +12,17 @@ const treinou = id => { const t = dataDe(id); return t ? `Treinou ${quando(t)}` 
 // uma semana sem treinar já não é boa notícia: sai o visto e entra a cor de atenção
 const selo = id => { const t = dataDe(id); if (!t) return ''; const parado = MU.distancia(t) >= 7; return dado(parado ? 'relogio' : 'visto', maiuscula(quando(t)), parado ? 'olho' : 'bom', `Treinou ${quando(t)}`); };
 // na lista: os dias treinados nesta semana (de segunda a domingo) contra os dias marcados na ficha que o aluno recebeu
+// as datas dos treinos dos últimos dias, para o resumo da semana
+const datas = a => a.exemplo ? daqui(a).l.filter(h => !h.aviso).map(h => h.data) : semana[a.id] || [];
 const naLista = a => {
   const hoje = MU.zero(Date.now()), segunda = +MU.somaDias(hoje, -((hoje.getDay() + 6) % 7)), previstos = Object.values((a.mandada?.agenda || a.agenda) || {}).filter(Boolean).length;
-  const datas = a.exemplo ? daqui(a).l.filter(h => !h.aviso).map(h => h.data) : semana[a.id] || [], n = new Set(datas.filter(t => t >= segunda).map(MU.iso)).size;
+  const n = new Set(datas(a).filter(t => t >= segunda).map(MU.iso)).size;
   return previstos && n ? dado('visto', `${n} de ${previstos} na semana`, 'bom', `Treinou ${n} de ${previstos} dias nesta semana`) : selo(a.id);
 };
 async function olhar(ja) {
   const meu = S.nuvem?.chave; if (!meu || !ja && Date.now() - olhei < 4000) return; olhei = Date.now();
   const desde = S.nuvem.passou || 0, r = await pede('ultimos', { chave: meu, passou: desde }); if (S.nuvem?.chave !== meu) return; erro = r.erro || '';
-  if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); return; }
+  if (erro) { olhei = 0; errou = Date.now(); MU.atencao.chegou(); if (topo() === 'alunos') MU.chegada.refaz(); return; }
   if (MU.nuvem.soube(r)) { MU.guardar(); if (['alunos', 'eu'].includes(topo()) && !MU.nuvem.escrevendo()) MU.desenhar(); }
   // alunos que o estúdio passou daqui ou para cá. Quem está digitando não é interrompido: fica para a próxima
   const P = r.passagens; if (P && (S.nuvem.passou || 0) === desde && !MU.nuvem.escrevendo()) { const n = MU.nuvem.passagem(P); MU.nuvem.logo(0); if (n && ['alunos', 'atencao', 'eu', 'estudio'].includes(topo())) MU.desenhar(); if (P.mais) { olhei = 0; setTimeout(() => olhar(true)); } }
@@ -114,5 +116,5 @@ paginas.registro = arg => {
 };
 const quem = () => ({ sabe: !!sei && sei === S.nuvem?.chave, erro: S.nuvem?.chave ? erro : '', errou }), ultima = id => ultimo[id];
 let dores = {}; // quem marcou dor num treino ainda não respondido: [data, [[exercício, onde]]]
-MU.acompanhar = { dor: id => dores[id], naLista, olhar, dataDe, quem, ultima, achar, noServidor, treinou, selo, entrada, ver, falhou, esperando, dados: id => visto[id], anam: id => respostas[id], esquece: id => { delete visto[id]; delete ultimo[id]; delete respostas[id]; } };
+MU.acompanhar = { datas, dor: id => dores[id], naLista, olhar, dataDe, quem, ultima, achar, noServidor, treinou, selo, entrada, ver, falhou, esperando, dados: id => visto[id], anam: id => respostas[id], esquece: id => { delete visto[id]; delete ultimo[id]; delete respostas[id]; } };
 }

@@ -59,6 +59,7 @@
     if (e.target.closest('#pe')) { if (quadroRaf) pousar(alvoAtual()); return; }
     if (quadroRaf) { cancelAnimationFrame(quadroRaf); quadroRaf = 0; dedo = { id: e.pointerId, x0: e.clientX, base: x, pontos: [], solto: true }; app.setPointerCapture(e.pointerId); engole = true; return; }
     if (S.pilha.length > 1 || !anda() || e.target.closest('input, select')) return;
+    const fila = e.target.closest('[data-rola]'); if (fila && fila.scrollWidth > fila.clientWidth + 1) return; // arrastar uma fila anda a fila, não troca de aba
     dedo = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: 0, pontos: [], solto: false };
   });
   app.addEventListener('pointermove', e => {

@@ -52,7 +52,7 @@ const conta = n => n ? `<i class="conta-n">${n > 99 ? '99+' : n}</i>` : '';
 const entrada = () => { confere(); const n = total(); return ['feedbacks', 'conversa', 'Feedbacks', conta(n), n ? `${quantos(n, 'treino', 'treinos')} para ver` : 'nenhum novo', n ? 'vivo' : '']; };
 function chegou(n) {
   confere(); if (pendentes || !Number.isFinite(n)) return; if (n !== noServidor) F.novos.quando = 0; noServidor = n; // conta diferente: a lista que está guardada ficou velha
-  if (topo() === 'alunos') MU.trocar('feedbacks', MU.quadros([entrada()]));
+  if (topo() === 'alunos') MU.atencao.refaz();
 }
 async function buscar(q = aba, antes) {
   const f = F[q]; if (!ligado() || f.indo) return; f.indo = true; await fila; const era = mexi, meu = S.nuvem.chave;

@@ -23,14 +23,32 @@ function noticia({ foi, falta }) {
   if (foi.length) return `${juntos(foi)} ${foi.length > 1 ? 'treinaram' : 'treinou'} hoje.${falta.length ? ` ${falta.length > 1 ? `Faltam ${falta.length}` : `Falta ${curto(falta[0])}`}.` : ''}`;
   return falta.length ? `Hoje é dia de ${juntos(falta)}.` : 'Hoje ninguém tem treino marcado.';
 }
-const bola = (a, foi) => `<li><button data-a="ir" data-v="aluno:${a.id}" class="${foi ? 'foi' : ''}" aria-label="${esc(a.nome)}: ${foi ? 'treinou hoje' : 'tem treino hoje'}"><span class="anel">${MU.retrato('', a)}${foi ? `<i>${ic('visto')}</i>` : ''}</span><span class="nome">${curto(a)}</span></button></li>`;
+// embaixo do rosto: a que horas treinou; quem ainda não treinou, o treino do dia
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const doTreino = (a, foi) => { if (foi) return `<small>${hora(dataDe(a.id))}</small>`; const t = a.treinos?.find(t => t.id === a.agenda?.[new Date().getDay()]); return t ? `<small>${esc(t.nome)}</small>` : ''; };
+const faz = a => { const n = a.cad?.nasc; return !a.exemplo && n && n.slice(5) === iso(Date.now()).slice(5); };
+const festa = () => { const l = S.alunos.filter(faz); return l.length ? ` ${juntos(l)} ${l.length > 1 ? 'fazem' : 'faz'} aniversário hoje.` : ''; };
+const bola = (a, foi) => `<li><button data-a="ir" data-v="aluno:${a.id}" class="${foi ? 'foi' : ''}" aria-label="${esc(a.nome)}: ${foi ? 'treinou hoje' : 'tem treino hoje'}"><span class="anel">${MU.retrato('', a)}${foi ? `<i>${ic('visto')}</i>` : ''}</span><span class="nome">${curto(a)}</span>${doTreino(a, foi)}</button></li>`;
+// a semana da turma: quantos treinos, quantas pessoas e um traço por dia. Tocar no dia mostra quem treinou
+const turma = () => S.alunos.filter(a => !a.exemplo);
+const DIA = 864e5, dias7 = () => { const hoje = +MU.zero(Date.now()); return [6, 5, 4, 3, 2, 1, 0].map(i => { const d = +MU.somaDias(hoje, -i), k = iso(d), l = turma().flatMap(a => MU.acompanhar.datas(a).filter(t => iso(t) === k).map(t => [a, t])); return { d, k, l, hoje: !i }; }); };
+function equipe() {
+  const { sabe, erro } = MU.acompanhar.quem(), espera = !sabe && !erro && turma().some(MU.acompanhar.noServidor); if (!sabe && !espera) return '';
+  const l = dias7(), n = l.reduce((s, x) => s + x.l.length, 0), gente = new Set(l.flatMap(x => x.l.map(y => y[0]))).size, com = turma().filter(temExercicio).length, alto = Math.max(1, ...l.map(x => x.l.length)); if (!espera && !n) return '';
+  return `<section class="equipe"${espera ? ' aria-busy="true"' : ''}><p><b>${espera ? '' : n}</b><small>${n === 1 ? 'treino' : 'treinos'} em 7 dias</small></p><p><b>${espera ? '' : `${gente}<i>/${Math.max(com, gente)}</i>`}</b><small>alunos treinaram</small></p>
+    <ul>${l.map(x => `<li><button data-a="diaDaTurma" data-v="${x.k}" class="${x.hoje ? 'hoje' : ''}"${x.l.length ? '' : ' disabled'} aria-label="${MU.DIAS[new Date(x.d).getDay()]}: ${MU.quantos(x.l.length, 'treino', 'treinos')}">${x.l.length && (x.hoje || x.l.length === alto) ? `<em>${x.l.length}</em>` : ''}<i style="height:${Math.round(x.l.length / alto * 100)}%"></i><span>${x.hoje ? 'Hoje' : MU.DIAS[new Date(x.d).getDay()][0]}</span></button></li>`).join('')}</ul></section>`;
+}
+MU.acoes.diaDaTurma = k => {
+  const x = dias7().find(x => x.k === k); if (!x) return; const l = x.l.sort((a, b) => b[1] - a[1]);
+  MU.abrir(x.hoje ? 'Hoje' : MU.maiuscula(MU.DIAS[new Date(x.d).getDay()]), `<ul class="lista">${l.map(([a, t]) => `<li><button class="linha" data-f="aluno" data-v="${a.id}">${MU.retrato('', a)}<span class="txt"><b>${esc(a.nome)}</b><small>${hora(t)}</small></span><span class="fim">${ic('seta')}</span></button></li>`).join('')}</ul>`, { aluno: id => { MU.fechar(); MU.ir(`aluno:${id}`); } });
+};
 // ninguém cadastrado ainda: no lugar do dia, o que falta para começar. Some quando chega o primeiro aluno de verdade
 const passos = () => {
   const p = S.treinador || {}, l = [['aba', 'eu', 'camera', 'Sua foto', p.foto], ['aba', 'eu', 'perfil', 'WhatsApp e CREF', p.zap && p.cref && (p.verificado || p.crefEstado === 'fila')], ['ir', 'marca', 'imagem', 'Sua cor e logo', p.marca], ['novoAluno', '', 'alunos', 'Primeiro aluno']], n = l.filter(x => !x[4]).length;
   return `<p class="noticia">${['', 'Só falta o primeiro aluno.', 'Faltam só dois passos.', 'Faltam três passos.', 'Quatro passos e está pronto.'][n]}</p>
     <ul class="lista p-comeco">${l.map(([a, v, i, nome, ok]) => `<li><button class="linha${ok ? ' foi' : ''}" data-a="${a}" data-v="${v}"${ok ? ` aria-label="${nome}: pronto"` : ''}><span class="foto">${ic(ok ? 'visto' : i)}</span><span class="txt"><b>${nome}</b></span><span class="fim">${ic('seta')}</span></button></li>`).join('')}</ul>`;
 };
-const dia = () => { if (!S.alunos.some(a => !a.exemplo)) return passos(); const d = doDia(); return `<p class="noticia">${noticia(d)}</p>${d.foi.length + d.falta.length ? `<ul class="hoje-fila" data-rola aria-label="Treinos de hoje">${d.foi.map(a => bola(a, true)).join('')}${d.falta.map(a => bola(a)).join('')}</ul>` : ''}`; };
+const dia = () => { if (!S.alunos.some(a => !a.exemplo)) return passos(); const d = doDia(); return `<p class="noticia">${noticia(d)}${festa()}</p>${d.foi.length + d.falta.length ? `<ul class="hoje-fila" data-rola aria-label="Treinos de hoje">${d.foi.map(a => bola(a, true)).join('')}${d.falta.map(a => bola(a)).join('')}</ul>` : ''}${equipe()}`; };
 let posto = '', dito = '';
 function personal() {
   const p = S.treinador || { nome: '' }, n = nome(p); posto = dia(); dito = oi();

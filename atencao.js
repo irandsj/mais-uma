@@ -33,7 +33,23 @@ function entrada() {
 }
 function chegou() {
   if (topo() === 'atencao') { if (corpo() !== posto) desenhar(); return; }
-  if (topo() === 'alunos') MU.trocar('atencao', MU.quadros([entrada()]));
+  if (topo() === 'alunos') refaz();
+}
+// na tela inicial, quem precisa de você já aparece com o rosto e o motivo. A mensalidade fica de fora: a tela pode estar à vista de um aluno
+const MOTIVO = { dor: () => 'Sentiu dor', gest: () => 'Novo trimestre', parou: n => `${n} dias sem treinar`, ficha: n => n > 0 ? 'Ficha vencida' : n === 0 ? 'Ficha vence hoje' : n === -1 ? 'Ficha vence amanhã' : `Ficha vence em ${-n} dias`, nunca: () => 'Não começou', sem: () => 'Sem ficha' };
+function bloco() {
+  const l = todos().filter(x => !x.chamou), n = new Set(l.map(x => x.a)).size, gente = []; for (const x of l) if (x.q !== 'mens' && !gente.some(y => y.a === x.a)) gente.push(x);
+  if (!gente.length) return MU.quadros([entrada(), MU.feedback.entrada()]);
+  return `<button class="cuida-topo" data-a="ir" data-v="atencao" aria-label="Atenção: ${quantos(n, 'aluno precisa', 'alunos precisam')} de você"><h2>Atenção</h2><i class="conta-n">${n > 99 ? '99+' : n}</i>${ic('seta')}</button>
+    <ul class="cuida-fila" data-rola>${gente.slice(0, 8).map(({ a, q, n }) => `<li><button data-a="ir" data-v="aluno:${a.id}">${MU.retrato('', a)}<span><b>${esc(MU.primeiro(a) || a.nome)}</b><small>${MOTIVO[q](n)}</small></span></button></li>`).join('')}</ul>${MU.quadros([MU.feedback.entrada()])}`;
+}
+let cuida = '';
+const inicio = () => `<div id="cuida">${cuida = bloco()}</div>`;
+// chegou resposta do servidor: só troca se mudou, sem perder o lugar da fila nem o foco
+function refaz() {
+  const d = MU.tela.querySelector('#cuida'), novo = bloco(); if (!d || novo === cuida) return; cuida = novo;
+  const x = d.querySelector('.cuida-fila')?.scrollLeft || 0, foco = d.contains(document.activeElement) && document.activeElement.dataset.v; d.innerHTML = novo;
+  const f = d.querySelector('.cuida-fila'); if (f) f.scrollLeft = x; if (foco) d.querySelector(`[data-v="${foco}"]`)?.focus();
 }
 
 // ---------- a lista, separada pelo motivo. Cada pessoa tem o botão que resolve
@@ -71,5 +87,5 @@ MU.nuvem.soube = r => {
   const dentro = new Set(r.entrou || []); let novo = false; for (const a of S.alunos) if (!a.exemplo && !a.entrou && dentro.has(a.id)) novo = a.entrou = true;
   const outra = soube(r); if (novo) { guardar(); if (topo().startsWith('aluno:') && !MU.nuvem.escrevendo()) desenhar(); } return outra;
 };
-MU.atencao = { entrada, chegou };
+MU.atencao = { entrada, chegou, inicio, refaz };
 }

@@ -1,6 +1,6 @@
 // Base do aplicativo: dados guardados neste aparelho, contas, navegação entre telas, folhas que sobem, som e avisos.
 window.MU = (() => {
-  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.31';
+  const EX = window.EXERCICIOS, TR = window.TREINOS, CHAVE = 'mais-uma-2', VERSAO = '0.32';
   const copia = v => JSON.parse(JSON.stringify(v)), BASE = copia({ treinos: TR, agenda: window.AGENDA }); // a ficha do aluno de exemplo; TR vira a ficha de quem entrou
   const $ = id => document.getElementById(id), app = $('app'), quadro = $('quadro'), tela = $('tela'), folha = $('folha');
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -258,8 +258,9 @@ window.MU = (() => {
     const abas = S.pilha.length === 1 && !p.semAbas; // as abas só aparecem nas telas principais
     MU.marca.aplicar(); const d = { tela: nome, fase: p.fase || '', topo: p.cor ? 'cor' : p.azul ? 'azul' : 'papel', abas: abas ? 1 : 0, cheio: p.cheio ? 1 : 0, fora: fora ? 1 : 0 }; Object.assign(quadro.dataset, d); Object.assign(app.dataset, d);
     const f = document.activeElement, marca = !nova && quadro.contains(f) && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v ?? ''}"]` : '';
-    const y = tela.scrollTop; $('sobre').innerHTML = p.sobre || ''; tela.innerHTML = ('titulo' in p && !p.semVolta ? `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button>${p.titulo ? `<h1 tabindex="-1">${p.titulo}</h1>` : ''}${p.canto || ''}</header>` : '') + p.html;
+    const y = tela.scrollTop, filas = nova ? [] : [...quadro.querySelectorAll('#sobre [data-rola], #tela [data-rola]')].map(x => [x.className, x.scrollLeft]); $('sobre').innerHTML = p.sobre || ''; tela.innerHTML = ('titulo' in p && !p.semVolta ? `<header class="barra"><button class="icone" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button>${p.titulo ? `<h1 tabindex="-1">${p.titulo}</h1>` : ''}${p.canto || ''}</header>` : '') + p.html;
     tela.scrollTop = nova ? (sentido < 0 ? rolagem[S.pilha.length] || 0 : 0) : y; if (nova) quadro.scrollTop = 0;
+    if (filas.some(x => x[1])) [...quadro.querySelectorAll('#sobre [data-rola], #tela [data-rola]')].forEach((x, i) => { if (filas[i]?.[0] === x.className) x.scrollLeft = filas[i][1]; }); // a fila fica onde o dedo deixou
     $('rodape').innerHTML = p.rodape || ''; $('rodape').hidden = !p.rodape;
     $('abas').hidden = !abas; $('abas').dataset.n = abasDe().length; $('abas').dataset.lado = S.papel || ''; document.querySelectorAll('#abas button').forEach(b => { b.hidden = !abasDe().includes(b.dataset.v); b.dataset.v === S.pilha[0] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
     MU.palco.mostrar(p.palco || null); p.depois?.();
